@@ -1,0 +1,21 @@
+{
+  "name": "@token-schema/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "token-schema": "./dist/index.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@token-schema/core": "workspace:*",
+    "commander": "^12.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "tsup": "^8.3.0"
+  }
+}

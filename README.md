@@ -1,0 +1,106 @@
+# token-schema
+
+A design-token pipeline with three parts:
+
+1. **Schema** — a pure token tree: nested groups, values (inline literals or `color`/`number`/`string` placeholders), and path references (`{$ref}`). The tree *is* the contract — the unreferenced variant-keyed node defines the final token set.
+2. **Compiler** — `generate(schema, { data })` materializes the tree (placeholders filled from mirrored data, references resolved with provenance chains, variant contexts inherited) and projects it to:
+   - **Tailwind v4 / shadcn-ready CSS** (`:root`/`.dark` + `@theme inline`)
+   - **Figma variables JSON** (collections, modes, alias wiring)
+   - **`tokens.json`** + **`tokens.resolved.json`** (agent- and integration-facing)
+   - **`AGENTS.md`** (the token contract for AI coding agents)
+3. **Figma plugin** — imports `figma.json` (real variables, modes, `$ref` wiring) and exports file variables back to a token tree schema.
+
+The engine is generic: no shadcn knowledge in code. `shadcn.schema.json` is a complete, self-contained schema — a different target (Material, Swift-flavored, free-form) is just a different tree.
+
+## The grammar (complete)
+
+```jsonc
+{
+  "color": {
+    "schemes": { "brand": { "50": "color", ..., "950": "color" }, "ocean": { ... } },
+    "natural": { "50": "color", ..., "950": "color" },
+    "static": { "white": "#ffffff", "black": "#000000" }
+  },
+  "theme":  { "surface": { "light": {"$ref": "color.natural.50"}, "dark": {"$ref": "color.natural.950"} } },
+  "scheme": { "primary": { "light": {"$ref": "color.schemes.*.600"}, "dark": {"$ref": "color.schemes.*.400"} } },
+  "mode":   { "primary": {"$ref": "scheme.primary"}, "background": {"$ref": "scheme.background"} },
+  "radii":  { "radius": "1rem", "radius-sm": {"$base": "radii.radius", "$offset": "-4px"} },
+  "typography": { "font-sans": "Inter", "text-sm": "0.875rem" }
+}
+```
+
+| Construct | Meaning |
+| --- | --- |
+| nested objects | groups — any depth, any names (`natural.50` is just a path) |
+| `"#7c3aed"` / `"1rem"` / `16` | inline literal (hex → color, length → number, else string) |
+| `"color"` / `"number"` / `"string"` | typed placeholder — filled from `data.json`, which **mirrors the placeholder subtrees shape-for-shape** |
+| `{ "light": …, "dark": … }` | variant-keyed token — the keys *are* the variant axis (inferred from the sink node); optional `description` key feeds AGENTS.md |
+| `{$ref: "a.b.c[.variant]"}` | path reference — inherits the current variant when the target is variant-keyed; explicit key allows cross-variant refs; cycles rejected |
+| `{$ref: "a.*.b"}` | wildcard ref — one `*` segment; siblings of `*` are the color schemes; materializes as one value per sibling |
+| `{$base, $offset}` | derived token — CSS `calc(var(--base) ± offset)`, Figma computed literal |
+
+## Compiler inference (no output concerns in the schema)
+
+| Rule | Result |
+| --- | --- |
+| Top-level node referenced by no other top-level node | **exposed**: published |
+| The exposed node that expands variant-keyed tokens | **contract layer**: one Figma mode per variant (Light/Dark), tokens drive CSS/AGENTS/tokens.json, `hiddenFromPublishing = false` |
+| Nodes containing wildcard values | Figma collection with one mode per scheme (the Scheme switch); CSS uses the first scheme (default) |
+| Everything else | hidden single-mode machinery collections |
+| Variant keys anywhere | non-sink tokens flatten to `name-<variant>` variables internally — the two-toggle Figma system (Scheme × Mode) falls out of the tree |
+
+Validation is coherence only: refs resolve, variant keys complete and consistent, wildcards share one axis parent, contract node is wildcard-free, data mirrors placeholders exactly.
+
+## Usage
+
+```bash
+pnpm install && pnpm build && pnpm test
+pnpm --filter @token-schema/cli build
+
+node packages/cli/dist/index.js init -o .
+# edit shadcn.schema.json + data.json, then:
+node packages/cli/dist/index.js build --schema shadcn.schema.json --data data.json -o tokens
+# → tokens/globals.css  tokens/figma.json  tokens/tokens.json  tokens/AGENTS.md  tokens/tokens.resolved.json
+
+node packages/cli/dist/index.js validate --schema shadcn.schema.json --data data.json
+node packages/cli/dist/index.js lint src/ --schema shadcn.schema.json --data data.json
+```
+
+### Figma plugin
+
+1. Build: `pnpm --filter @token-schema/figma-plugin build`
+2. Figma: *Plugins → Development → Import plugin from manifest…* → `packages/figma-plugin/manifest.json`
+3. **Import variables**: pick `tokens/figma.json` — creates `Color → Theme → Scheme → Mode → Radii → …` collections with modes and `$ref` wiring (the plugin resolves each ref to a variable by probing the file: grouped `a/b/c` first, flattened `a/b-c` second; idempotent re-imports update values and remove stale variables)
+4. **Export schema**: reads the file's local variables and reconstructs a token tree (color values inlined, wildcard refs recovered from per-mode values) — roundtrip verified by `test/export-roundtrip.test.ts`
+5. Manual test checklist:
+   - Scheme collection has one mode per scheme; Mode collection has Light/Dark
+   - `Scheme/primary-light` shows different alias per mode column; `Scheme/background-light` shows the same alias
+   - `Mode/primary` Light → `Scheme/primary-light`, Dark → `Scheme/primary-dark`
+   - Bind a frame to `Mode/primary`, flip Mode → Dark and Scheme → Ocean: the fill follows the alias chain
+   - Color/Theme/Scheme hidden from publishing; contract + group collections publishable
+
+## Agent workflow
+
+Figma variable names, CSS variables and Tailwind classes share one canonical vocabulary (`Mode/primary` ↔ `--primary` ↔ `bg-primary`):
+
+1. Read the design via **Figma Dev Mode MCP** — fills expose their variable names.
+2. Read **`AGENTS.md`** — the contract table (with schema descriptions), groups vocabulary, hard rules (no raw colors, no invented tokens).
+3. Emit Tailwind classes mapped from variable names.
+4. **`token-schema lint`** fails on raw color literals and unknown CSS variables — drift is mechanical, not aspirational.
+
+Need a new token? Edit the schema tree and regenerate — the wiring rebuilds everywhere.
+
+## Packages
+
+| Package | Purpose |
+| --- | --- |
+| `@token-schema/core` | tree grammar (zod), materializer, emitters, reverse mapper |
+| `@token-schema/cli` | `token-schema init \| build \| validate \| lint` |
+| `@token-schema/figma-plugin` | imports figma.json / exports token tree |
+
+## Deliberate limitations (v2)
+
+- CSS resolves one default scheme (first wildcard sibling); scheme switching in CSS is a future projection.
+- Uniform-key groups are inferred as variant axes — a group of tokens that coincidentally shares key sets with the variant axis must be restructured.
+- No Tokens Studio export; sidebar/chart shadcn tokens not in the reference schema.
+- `lint` checks raw colors + unknown CSS variables only (Tailwind class scanning intentionally omitted).
