@@ -35,7 +35,10 @@
       <textarea id="outSchema" rows="20" spellcheck="false"></textarea>
       <div class="row">
         <button id="copy">Copy schema</button>
+        <button id="copyExtracted" class="ghost">Copy extracted variables</button>
       </div>
+      <p style="margin:0 0 4px; font-size:10px; color:#999;">If alpha or other modifiers are missing, copy the extracted variables and share them so the mapping can be fixed for your file's structure.</p>
+      <textarea id="outExtracted" rows="10" spellcheck="false" style="display:none"></textarea>
     </div>
     <script>
       var fileInput = document.getElementById('file')
@@ -45,6 +48,8 @@
       var exportPanel = document.getElementById('exportPanel')
       var outSchema = document.getElementById('outSchema')
       var copyButton = document.getElementById('copy')
+      var copyExtractedButton = document.getElementById('copyExtracted')
+      var outExtracted = document.getElementById('outExtracted')
       var output = null
 
       function setStatus(text, cls) {
@@ -111,6 +116,25 @@
         }
       })
 
+      copyExtractedButton.addEventListener('click', function () {
+        var text = outExtracted.value
+        function fallback2() {
+          outExtracted.focus()
+          outExtracted.select()
+          try {
+            document.execCommand('copy')
+            setStatus('copied', 'ok')
+          } catch (e2) {
+            setStatus('copy failed — select the text manually', 'err')
+          }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { setStatus('copied', 'ok') }, fallback2)
+        } else {
+          fallback2()
+        }
+      })
+
       window.onmessage = function (e) {
         var msg = e.data.pluginMessage
         if (!msg) return
@@ -118,8 +142,9 @@
         exportButton.disabled = false
         if (msg.type === 'done') {
           setStatus('✓ imported ' + msg.count + ' variables', 'ok')
-        } else         if (msg.type === 'export-result') {
+        } else if (msg.type === 'export-result') {
           outSchema.value = JSON.stringify(msg.schema, null, 2)
+          outExtracted.value = JSON.stringify(msg.extracted, null, 2)
           exportPanel.style.display = 'block'
           var warnings = msg.warnings || []
           var zodIssues = msg.zodIssues || []

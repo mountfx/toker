@@ -150,7 +150,7 @@ function isAlias(v: unknown): v is { type: 'VARIABLE_ALIAS'; id: string } {
   return v !== null && typeof v === 'object' && (v as { type?: unknown }).type === 'VARIABLE_ALIAS'
 }
 
-async function exportSchema(): Promise<{ schema: unknown; warnings: string[]; zodIssues: string[] }> {
+async function exportSchema(): Promise<{ schema: unknown; warnings: string[]; zodIssues: string[]; extracted: FigmaOutput }> {
   const warnings: string[] = []
   const collections = await figma.variables.getLocalVariableCollectionsAsync()
   const output: FigmaOutput = { collections: [] }
@@ -191,9 +191,9 @@ async function exportSchema(): Promise<{ schema: unknown; warnings: string[]; zo
       const matIssues = (e as { issues?: string[] }).issues ?? [String(e)]
       result.zodIssues = [...result.zodIssues, ...matIssues]
     }
-    return result
+    return { ...result, extracted: output }
   } catch (e) {
-    return { schema: {}, warnings: [...warnings, `reverse mapping failed: ${String(e)}`], zodIssues: [] }
+    return { schema: {}, warnings: [...warnings, `reverse mapping failed: ${String(e)}`], zodIssues: [], extracted: output }
   }
 }
 
