@@ -40,7 +40,7 @@ function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-function isRef(v: unknown): v is { $path: string; opacity?: number; offset?: string | number } {
+function isRef(v: unknown): v is { $path: string; alpha?: number; offset?: string | number } {
   return typeof v === 'object' && v !== null && !Array.isArray(v) && '$path' in v
 }
 
@@ -272,7 +272,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
   }
 
   function materializeValue(value: SchemaValue, logicalPath: string, variant: string | null, originTop: string, figmaVar: string, seen: string[]): ValueResult {
-    if (isRef(value)) return materializeRefResult(value.$path, value.opacity, value.offset, logicalPath, variant, originTop, seen)
+    if (isRef(value)) return materializeRefResult(value.$path, value.alpha, value.offset, logicalPath, variant, originTop, seen)
     if (isGroup(value) && isSchemeMapShape(value)) {
       const per: Record<string, ResolvedValue> = {}
       let first: ResolvedValue | null = null
@@ -295,7 +295,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
     return { type: 'value', value: materializeLeafValue(value, logicalPath, figmaVar, variant) }
   }
 
-  function materializeRefResult(path: string, opacity: number | undefined, offset: string | number | undefined, logicalPath: string, variant: string | null, originTop: string, seen: string[]): ValueResult {
+  function materializeRefResult(path: string, alpha: number | undefined, offset: string | number | undefined, logicalPath: string, variant: string | null, originTop: string, seen: string[]): ValueResult {
     if (seen.includes(path)) {
       issues.push(`cyclic reference chain involving "${path}"`)
       return { type: 'value', value: { kind: 'STRING', value: '', chain: [] } }
@@ -316,7 +316,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
           issues.push(`variant token "${resolvedPath}" is missing variant "${resolvedVariant}"`)
           return { type: 'value', value: { kind: 'STRING', value: '', chain: [] } }
         }
-        const applied = applyModifiers(value, opacity, offset, logicalPath, resolvedPath, resolvedVariant)
+        const applied = applyModifiers(value, alpha, offset, logicalPath, resolvedPath, resolvedVariant)
         if (offset !== undefined) return applied
         const { perScheme: _stripped, ...clean } = applied.value
         void _stripped
@@ -326,7 +326,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
       for (const key of axis) {
         const value = targetToken.variants[key]
         if (!value) continue
-        const applied = applyModifiers(value, opacity, offset, logicalPath, resolvedPath, key)
+        const applied = applyModifiers(value, alpha, offset, logicalPath, resolvedPath, key)
         if (applied.type !== 'value') continue
         const { perScheme: _clean, ...cleanValue } = applied.value as ResolvedValue & { perScheme?: ResolvedValue }
         void _clean
@@ -340,25 +340,25 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
       issues.push(`token "${resolvedPath}" did not materialize`)
       return { type: 'value', value: { kind: 'STRING', value: '', chain: [] } }
     }
-    const applied = applyModifiers(value, opacity, offset, logicalPath, resolvedPath, null)
+    const applied = applyModifiers(value, alpha, offset, logicalPath, resolvedPath, null)
     if (offset !== undefined) return { type: 'value', value: applied.value }
     const { perScheme: _strippedScheme, ...cleanValue } = applied.value
     void _strippedScheme
     return { type: 'value', value: { ...cleanValue, refTarget: resolvedPath } }
   }
 
-  function applyModifiers(base: ResolvedValue, opacity: number | undefined, offset: string | number | undefined, logicalPath: string, resolvedPath: string, resolvedVariant: string | null): { type: 'value'; value: ResolvedValue } {
-    if (opacity !== undefined) {
+  function applyModifiers(base: ResolvedValue, alpha: number | undefined, offset: string | number | undefined, logicalPath: string, resolvedPath: string, resolvedVariant: string | null): { type: 'value'; value: ResolvedValue } {
+    if (alpha !== undefined) {
       if (base.kind !== 'COLOR') {
-        issues.push(`reference "${logicalPath}" has "opacity" but its target "${resolvedPath}" is not a color token`)
+        issues.push(`reference "${logicalPath}" has "alpha" but its target "${resolvedPath}" is not a color token`)
         return { type: 'value', value: base }
       }
-      const alphaByte = Math.round(opacity * 255).toString(16).padStart(2, '0')
+      const alphaByte = Math.round(alpha * 255).toString(16).padStart(2, '0')
       const hex = `${String(base.value).slice(0, 6)}${alphaByte}`
-      const oklch = (base.oklch ?? '').replace(/\)$/, ` / ${opacity})`)
+      const oklch = (base.oklch ?? '').replace(/\)$/, ` / ${alpha})`)
       return {
         type: 'value',
-        value: { ...base, value: hex, oklch, opacity, chain: [...base.chain] }
+        value: { ...base, value: hex, oklch, alpha, chain: [...base.chain] }
       }
     }
     if (offset !== undefined) {
@@ -568,12 +568,12 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
             variable.values[capitalize(key)] = figmaValue(value)
           }
           collection.variables.push(variable)
-          if (hasOpacity(variants)) {
-            const opacityVariable: FigmaVariable = { name: `${varName}-opacity`, type: 'FLOAT', values: {} }
+          if (hasAlpha(variants)) {
+            const alphaVariable: FigmaVariable = { name: `${varName}-alpha`, type: 'FLOAT', values: {} }
             for (const [key, value] of Object.entries(variants)) {
-              opacityVariable.values[capitalize(key)] = value.opacity ?? 1
+              alphaVariable.values[capitalize(key)] = value.alpha ?? 1
             }
-            collection.variables.push(opacityVariable)
+            collection.variables.push(alphaVariable)
           }
           continue
         }
@@ -587,10 +587,10 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
             variable.values.Default = figmaValue(value)
           }
           collection.variables.push(variable)
-          if (value.opacity !== undefined) {
-            const opacityVariable: FigmaVariable = { name: `${varName}-${key}-opacity`, type: 'FLOAT', values: {} }
-            for (const mode of collection.modes) opacityVariable.values[mode] = value.opacity
-            collection.variables.push(opacityVariable)
+          if (value.alpha !== undefined) {
+            const alphaVariable: FigmaVariable = { name: `${varName}-${key}-alpha`, type: 'FLOAT', values: {} }
+            for (const mode of collection.modes) alphaVariable.values[mode] = value.alpha
+            collection.variables.push(alphaVariable)
           }
         }
         continue
@@ -608,14 +608,14 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
           variable.values.Default = figmaValue(value)
         }
         collection.variables.push(variable)
-        if (value.opacity !== undefined) {
-          const opacityVariable: FigmaVariable = { name: `${varName}-opacity`, type: 'FLOAT', values: {} }
+        if (value.alpha !== undefined) {
+          const alphaVariable: FigmaVariable = { name: `${varName}-alpha`, type: 'FLOAT', values: {} }
           if (collectionModes.length > 1) {
-            for (const mode of collectionModes) opacityVariable.values[mode] = value.opacity
+            for (const mode of collectionModes) alphaVariable.values[mode] = value.alpha
           } else {
-            opacityVariable.values.Default = value.opacity
+            alphaVariable.values.Default = value.alpha
           }
-          collection.variables.push(opacityVariable)
+          collection.variables.push(alphaVariable)
         }
         continue
       }
@@ -623,8 +623,8 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
     }
   }
 
-  function hasOpacity(values: VariantValues): boolean {
-    return Object.values(values).some(v => v.opacity !== undefined)
+  function hasAlpha(values: VariantValues): boolean {
+    return Object.values(values).some(v => v.alpha !== undefined)
   }
 
   function kindOfVariant(values: VariantValues): TokenKind {

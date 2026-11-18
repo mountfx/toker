@@ -144,8 +144,8 @@ export const shadcnSchema = {
     },
     scrim: {
       description: 'Dimming overlay for modals',
-      light: { $path: 'color.neutral.900', opacity: 0.06 },
-      dark: { $path: 'color.static.black', opacity: 0.4 }
+      light: { $path: 'color.neutral.900', alpha: 0.06 },
+      dark: { $path: 'color.static.black', alpha: 0.4 }
     }
   },
   mode: {

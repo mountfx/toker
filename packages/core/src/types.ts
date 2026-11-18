@@ -29,7 +29,7 @@ export interface ResolvedValue {
   chain: string[]
   perScheme?: Record<string, ResolvedValue>
   calc?: { base: string; offset: string }
-  opacity?: number
+  alpha?: number
   refTarget?: string
 }
 

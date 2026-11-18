@@ -12,14 +12,14 @@ const pathSegments = z
 const refValue = z
   .object({
     $path: pathSegments,
-    opacity: z.number().min(0).max(1).optional(),
+    alpha: z.number().min(0).max(1).optional(),
     offset: z
       .union([z.string().regex(OFFSET_RE, 'offset must be a px or rem length'), z.number()])
       .optional()
   })
   .strict()
-  .refine(v => !(v.opacity !== undefined && v.offset !== undefined), {
-    message: 'a reference cannot have both "opacity" and "offset"'
+  .refine(v => !(v.alpha !== undefined && v.offset !== undefined), {
+    message: 'a reference cannot have both "alpha" and "offset"'
   })
 
 const zValue: z.ZodType<any> = z.lazy(() =>

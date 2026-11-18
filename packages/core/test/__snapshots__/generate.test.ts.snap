@@ -1096,7 +1096,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           },
         },
         {
-          "name": "scrim-light-opacity",
+          "name": "scrim-light-alpha",
           "type": "FLOAT",
           "values": {
             "Brand": 0.06,
@@ -1113,7 +1113,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           },
         },
         {
-          "name": "scrim-dark-opacity",
+          "name": "scrim-dark-alpha",
           "type": "FLOAT",
           "values": {
             "Brand": 0.4,
@@ -1419,7 +1419,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           },
         },
         {
-          "name": "scrim-opacity",
+          "name": "scrim-alpha",
           "type": "FLOAT",
           "values": {
             "Dark": 0.4,
@@ -2673,6 +2673,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > resolved 1`] = 
       "scrim": {
         "variants": {
           "dark": {
+            "alpha": 0.4,
             "chain": [
               "mode.scrim.dark",
               "scheme.scrim.dark",
@@ -2680,10 +2681,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > resolved 1`] = 
             ],
             "kind": "COLOR",
             "oklch": "oklch(0 0 0 / 0.4)",
-            "opacity": 0.4,
             "value": "#0000066",
           },
           "light": {
+            "alpha": 0.06,
             "chain": [
               "mode.scrim.light",
               "scheme.scrim.light",
@@ -2691,7 +2692,6 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > resolved 1`] = 
             ],
             "kind": "COLOR",
             "oklch": "oklch(0.205 0 0 / 0.06)",
-            "opacity": 0.06,
             "value": "#171710f",
           },
         },
@@ -3399,23 +3399,23 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > resolved 1`] = 
         "description": "Dimming overlay for modals",
         "variants": {
           "dark": {
+            "alpha": 0.4,
             "chain": [
               "scheme.scrim.dark",
               "color.static.black",
             ],
             "kind": "COLOR",
             "oklch": "oklch(0 0 0 / 0.4)",
-            "opacity": 0.4,
             "value": "#0000066",
           },
           "light": {
+            "alpha": 0.06,
             "chain": [
               "scheme.scrim.light",
               "color.neutral.900",
             ],
             "kind": "COLOR",
             "oklch": "oklch(0.205 0 0 / 0.06)",
-            "opacity": 0.06,
             "value": "#171710f",
           },
         },
@@ -4717,6 +4717,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > tokens 1`] = `
       "description": "Dimming overlay for modals",
       "values": {
         "dark": {
+          "alpha": 0.4,
           "chain": [
             "mode.scrim.dark",
             "scheme.scrim.dark",
@@ -4724,10 +4725,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > tokens 1`] = `
           ],
           "kind": "COLOR",
           "oklch": "oklch(0 0 0 / 0.4)",
-          "opacity": 0.4,
           "value": "#0000066",
         },
         "light": {
+          "alpha": 0.06,
           "chain": [
             "mode.scrim.light",
             "scheme.scrim.light",
@@ -4735,7 +4736,6 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > tokens 1`] = `
           ],
           "kind": "COLOR",
           "oklch": "oklch(0.205 0 0 / 0.06)",
-          "opacity": 0.06,
           "value": "#171710f",
         },
       },
