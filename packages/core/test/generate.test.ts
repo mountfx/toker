@@ -42,8 +42,8 @@ describe('generate (shadcn fixture)', () => {
     expect(scheme.modes).toEqual(['Brand', 'Ocean'])
     const primary = scheme.variables.find(v => v.name === 'primary-light')!
     expect(primary.values).toEqual({
-      Brand: { $ref: 'color.brand.600' },
-      Ocean: { $ref: 'color.ocean.600' }
+      Brand: { $path: 'color.brand.600' },
+      Ocean: { $path: 'color.ocean.600' }
     })
   })
 
@@ -52,19 +52,19 @@ describe('generate (shadcn fixture)', () => {
     expect(mode.modes).toEqual(['Light', 'Dark'])
     expect(mode.hiddenFromPublishing).toBe(false)
     expect(mode.variables.find(v => v.name === 'primary')!.values).toEqual({
-      Light: { $ref: 'scheme.primary.light' },
-      Dark: { $ref: 'scheme.primary.dark' }
+      Light: { $path: 'scheme.primary.light' },
+      Dark: { $path: 'scheme.primary.dark' }
     })
     expect(mode.variables.find(v => v.name === 'background')!.values).toEqual({
-      Light: { $ref: 'scheme.background.light' },
-      Dark: { $ref: 'scheme.background.dark' }
+      Light: { $path: 'scheme.background.light' },
+      Dark: { $path: 'scheme.background.dark' }
     })
   })
 
   it('flattens theme tokens with variant suffixes', () => {
     const theme = result.figma.collections.find(c => c.name === 'Theme')!
     expect(theme.variables.find(v => v.name === 'surface-light')!.values).toEqual({
-      Default: { $ref: 'color.neutral.50' }
+      Default: { $path: 'color.neutral.50' }
     })
   })
 

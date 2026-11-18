@@ -2,29 +2,28 @@ import { z } from 'zod'
 import { SchemaTree, ValidationError } from './types'
 
 const NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/
-const SEGMENT_RE = /^[a-zA-Z0-9_-]+$/
+const PATH_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]*(\.[a-zA-Z0-9_-]+)*$/
 const OFFSET_RE = /^-?[0-9]+(\.[0-9]+)?(px|rem)$/
+
+const pathSegments = z
+  .string()
+  .regex(PATH_RE, 'reference paths must be dot-separated names')
 
 const refValue = z
   .object({
-    $ref: z
-      .string()
-      .refine(
-        p => p.split('.').every(s => SEGMENT_RE.test(s)),
-        'reference paths must be dot-separated names'
-      )
+    $path: pathSegments,
+    opacity: z.number().min(0).max(1).optional(),
+    offset: z
+      .union([z.string().regex(OFFSET_RE, 'offset must be a px or rem length'), z.number()])
+      .optional()
   })
   .strict()
-
-const derivedValue = z
-  .object({
-    $base: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]*(\.[a-zA-Z0-9_-]+)*$/, 'invalid base path'),
-    $offset: z.string().regex(OFFSET_RE, 'offset must be a px or rem length')
+  .refine(v => !(v.opacity !== undefined && v.offset !== undefined), {
+    message: 'a reference cannot have both "opacity" and "offset"'
   })
-  .strict()
 
 const zValue: z.ZodType<any> = z.lazy(() =>
-  z.union([z.string(), z.number(), refValue, derivedValue, zNode])
+  z.union([z.string(), z.number(), refValue, zNode])
 )
 
 const zNode: z.ZodType<any> = z.record(
@@ -59,7 +58,7 @@ const laxValue: z.ZodType<any> = z.union([
   z.string(),
   z.number(),
   z.object({ $alias: z.string().min(1) }).passthrough(),
-  z.object({ $ref: z.string().min(1) }).passthrough()
+  z.object({ $path: z.string().min(1) }).passthrough()
 ])
 
 export const figmaStateZod = z

@@ -7,19 +7,19 @@ const materialize = (schema: unknown = shadcnSchema, data: unknown = shadcnData)
 describe('materialization validation', () => {
   it('rejects cyclic references', () => {
     const schema: any = structuredClone(shadcnSchema)
-    schema.extra = { a: { $ref: 'extra.b' }, b: { $ref: 'extra.a' } }
+    schema.extra = { a: { $path: 'extra.b' }, b: { $path: 'extra.a' } }
     expect(() => materialize(schema)).toThrow(/cyclic reference chain/)
   })
 
   it('rejects unknown reference paths', () => {
     const schema: any = structuredClone(shadcnSchema)
-    schema.theme.broken = { light: { $ref: 'color.nope.1' }, dark: { $ref: 'color.neutral.50' } }
+    schema.theme.broken = { light: { $path: 'color.nope.1' }, dark: { $path: 'color.neutral.50' } }
     expect(() => materialize(schema)).toThrow(/does not resolve/)
   })
 
   it('rejects references to groups', () => {
     const schema: any = structuredClone(shadcnSchema)
-    schema.theme.broken = { light: { $ref: 'color.neutral' }, dark: { $ref: 'color.neutral' } }
+    schema.theme.broken = { light: { $path: 'color.neutral' }, dark: { $path: 'color.neutral' } }
     expect(() => materialize(schema)).toThrow(/points at a group/)
   })
 
@@ -35,10 +35,11 @@ describe('materialization validation', () => {
     expect(() => materialize(shadcnSchema, data)).toThrow(/must be a hex color/)
   })
 
-  it('requires exactly one contract layer', () => {
+  it('uses the last variant-bearing node as the contract layer', () => {
     const schema: any = structuredClone(shadcnSchema)
     schema.mode2 = structuredClone(schema.mode)
-    expect(() => materialize(schema)).toThrow(/ambiguous contract layer candidates/)
+    const m = materialize(schema)
+    expect(m.resolved.meta.contractNode).toBe('mode2')
   })
 
   it('errors when no contract layer exists', () => {
@@ -48,16 +49,16 @@ describe('materialization validation', () => {
 
   it('drops nodes with inconsistent variant key sets from contract candidacy', () => {
     const schema: any = structuredClone(shadcnSchema)
-    schema.mode.other = { $ref: 'color.neutral' }
+    schema.mode.other = { $path: 'color.neutral' }
     expect(() => materialize(schema)).toThrow(/no contract layer found/)
   })
 
   it('rejects inconsistent scheme key sets', () => {
     const schema: any = structuredClone(shadcnSchema)
     schema.scheme.primary.light = {
-      brand: { $ref: 'color.brand.600' },
-      ocean: { $ref: 'color.ocean.600' },
-      extra: { $ref: 'color.brand.700' }
+      brand: { $path: 'color.brand.600' },
+      ocean: { $path: 'color.ocean.600' },
+      extra: { $path: 'color.brand.700' }
     }
     expect(() => materialize(schema)).toThrow(/inconsistent scheme key sets/)
   })
@@ -65,17 +66,17 @@ describe('materialization validation', () => {
   it('rejects unknown schemes in scheme-maps', () => {
     const schema: any = structuredClone(shadcnSchema)
     schema.scheme.primary.light = {
-      brand: { $ref: 'color.brand.600' },
-      ocean: { $ref: 'color.ocean.600' },
-      extra: { $ref: 'color.brand.700' }
+      brand: { $path: 'color.brand.600' },
+      ocean: { $path: 'color.ocean.600' },
+      extra: { $path: 'color.brand.700' }
     }
     expect(() => materialize(schema)).toThrow(/inconsistent scheme key sets/)
   })
 
   it('rejects derived tokens with non-length bases', () => {
     const schema: any = structuredClone(shadcnSchema)
-    schema.radii = { radius: '1rem', weird: { $base: 'color.static.white', $offset: '-4px' } }
-    expect(() => materialize(schema)).toThrow(/must be a length token/)
+    schema.radii = { radius: '1rem', weird: { $path: 'color.static.white', offset: '-4px' } }
+    expect(() => materialize(schema)).toThrow(/is not a length token/)
   })
 
   it('rejects invalid token names at the syntax level', () => {
@@ -86,8 +87,8 @@ describe('materialization validation', () => {
   it('supports inline literals without a data file', () => {
     const schema = {
       color: { brand: { '500': '#8b5cf6' } },
-      theme: { accent: { light: { $ref: 'color.brand.500' }, dark: { $ref: 'color.brand.500' } } },
-      ui: { highlight: { light: { $ref: 'theme.accent' }, dark: { $ref: 'theme.accent' } } }
+      theme: { accent: { light: { $path: 'color.brand.500' }, dark: { $path: 'color.brand.500' } } },
+      ui: { highlight: { light: { $path: 'theme.accent' }, dark: { $path: 'theme.accent' } } }
     }
     const m = materialize(schema, {})
     const ui = (m.resolved.tree.ui as Record<string, any>).highlight

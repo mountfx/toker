@@ -29,6 +29,7 @@ export interface ResolvedValue {
   chain: string[]
   perScheme?: Record<string, ResolvedValue>
   calc?: { base: string; offset: string }
+  opacity?: number
   refTarget?: string
 }
 
@@ -54,7 +55,7 @@ export interface ResolvedOutput {
   tree: ResolvedTree
 }
 
-export type FigmaValue = string | number | { $ref: string }
+export type FigmaValue = string | number | { $path: string }
 export type FigmaVarType = 'COLOR' | 'FLOAT' | 'STRING'
 
 export interface FigmaVariable {

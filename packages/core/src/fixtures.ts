@@ -7,173 +7,179 @@ export const shadcnSchema = {
     static: { white: '#ffffff', black: '#000000' }
   },
   theme: {
-    surface: { light: { $ref: 'color.neutral.50' }, dark: { $ref: 'color.neutral.950' } },
-    'surface-raised': { light: { $ref: 'color.neutral.100' }, dark: { $ref: 'color.neutral.900' } },
-    content: { light: { $ref: 'color.neutral.950' }, dark: { $ref: 'color.neutral.50' } },
-    'muted-surface': { light: { $ref: 'color.neutral.100' }, dark: { $ref: 'color.neutral.800' } },
-    'muted-content': { light: { $ref: 'color.neutral.500' }, dark: { $ref: 'color.neutral.400' } },
-    'border-hairline': { light: { $ref: 'color.neutral.200' }, dark: { $ref: 'color.neutral.800' } }
+    surface: { light: { $path: 'color.neutral.50' }, dark: { $path: 'color.neutral.950' } },
+    'surface-raised': { light: { $path: 'color.neutral.100' }, dark: { $path: 'color.neutral.900' } },
+    content: { light: { $path: 'color.neutral.950' }, dark: { $path: 'color.neutral.50' } },
+    'muted-surface': { light: { $path: 'color.neutral.100' }, dark: { $path: 'color.neutral.800' } },
+    'muted-content': { light: { $path: 'color.neutral.500' }, dark: { $path: 'color.neutral.400' } },
+    'border-hairline': { light: { $path: 'color.neutral.200' }, dark: { $path: 'color.neutral.800' } }
   },
   scheme: {
     background: {
       description: 'Page background',
-      light: { $ref: 'theme.surface' },
-      dark: { $ref: 'theme.surface' }
+      light: { $path: 'theme.surface' },
+      dark: { $path: 'theme.surface' }
     },
     foreground: {
       description: 'Default text color',
-      light: { $ref: 'theme.content' },
-      dark: { $ref: 'theme.content' }
+      light: { $path: 'theme.content' },
+      dark: { $path: 'theme.content' }
     },
     card: {
       description: 'Card surface',
-      light: { $ref: 'theme.surface-raised' },
-      dark: { $ref: 'theme.surface-raised' }
+      light: { $path: 'theme.surface-raised' },
+      dark: { $path: 'theme.surface-raised' }
     },
     'card-foreground': {
       description: 'Card text color',
-      light: { $ref: 'theme.content' },
-      dark: { $ref: 'theme.content' }
+      light: { $path: 'theme.content' },
+      dark: { $path: 'theme.content' }
     },
     popover: {
       description: 'Popover surface',
-      light: { $ref: 'color.static.white' },
-      dark: { $ref: 'color.neutral.900' }
+      light: { $path: 'color.static.white' },
+      dark: { $path: 'color.neutral.900' }
     },
     'popover-foreground': {
       description: 'Popover text color',
-      light: { $ref: 'theme.content' },
-      dark: { $ref: 'theme.content' }
+      light: { $path: 'theme.content' },
+      dark: { $path: 'theme.content' }
     },
     primary: {
       description: 'Primary action color',
       light: {
-        brand: { $ref: 'color.brand.600' },
-        ocean: { $ref: 'color.ocean.600' }
+        brand: { $path: 'color.brand.600' },
+        ocean: { $path: 'color.ocean.600' }
       },
       dark: {
-        brand: { $ref: 'color.brand.400' },
-        ocean: { $ref: 'color.ocean.400' }
+        brand: { $path: 'color.brand.400' },
+        ocean: { $path: 'color.ocean.400' }
       }
     },
     'primary-foreground': {
       description: 'Text on primary',
-      light: { $ref: 'color.static.white' },
-      dark: { $ref: 'color.static.white' }
+      light: { $path: 'color.static.white' },
+      dark: { $path: 'color.static.white' }
     },
     secondary: {
       description: 'Secondary action color',
-      light: { $ref: 'color.neutral.100' },
-      dark: { $ref: 'color.neutral.800' }
+      light: { $path: 'color.neutral.100' },
+      dark: { $path: 'color.neutral.800' }
     },
     'secondary-foreground': {
       description: 'Text on secondary',
-      light: { $ref: 'theme.content' },
-      dark: { $ref: 'theme.content' }
+      light: { $path: 'theme.content' },
+      dark: { $path: 'theme.content' }
     },
     muted: {
       description: 'Muted surface',
-      light: { $ref: 'theme.muted-surface' },
-      dark: { $ref: 'theme.muted-surface' }
+      light: { $path: 'theme.muted-surface' },
+      dark: { $path: 'theme.muted-surface' }
     },
     'muted-foreground': {
       description: 'Muted text color',
-      light: { $ref: 'theme.muted-content' },
-      dark: { $ref: 'theme.muted-content' }
+      light: { $path: 'theme.muted-content' },
+      dark: { $path: 'theme.muted-content' }
     },
     accent: {
       description: 'Accent / hover surface',
-      light: { $ref: 'color.neutral.100' },
-      dark: { $ref: 'color.neutral.800' }
+      light: { $path: 'color.neutral.100' },
+      dark: { $path: 'color.neutral.800' }
     },
     'accent-foreground': {
       description: 'Accent text color',
-      light: { $ref: 'theme.content' },
-      dark: { $ref: 'theme.content' }
+      light: { $path: 'theme.content' },
+      dark: { $path: 'theme.content' }
     },
     destructive: {
       description: 'Destructive action color',
-      light: { $ref: 'color.danger.600' },
-      dark: { $ref: 'color.danger.400' }
+      light: { $path: 'color.danger.600' },
+      dark: { $path: 'color.danger.400' }
     },
     'destructive-foreground': {
       description: 'Text on destructive',
-      light: { $ref: 'color.static.white' },
-      dark: { $ref: 'color.static.white' }
+      light: { $path: 'color.static.white' },
+      dark: { $path: 'color.static.white' }
     },
     border: {
       description: 'Default border color',
-      light: { $ref: 'theme.border-hairline' },
-      dark: { $ref: 'theme.border-hairline' }
+      light: { $path: 'theme.border-hairline' },
+      dark: { $path: 'theme.border-hairline' }
     },
     input: {
       description: 'Input border color',
-      light: { $ref: 'theme.border-hairline' },
-      dark: { $ref: 'theme.border-hairline' }
+      light: { $path: 'theme.border-hairline' },
+      dark: { $path: 'theme.border-hairline' }
     },
     ring: {
       description: 'Focus ring color',
       light: {
-        brand: { $ref: 'color.brand.500' },
-        ocean: { $ref: 'color.ocean.500' }
+        brand: { $path: 'color.brand.500' },
+        ocean: { $path: 'color.ocean.500' }
       },
       dark: {
-        brand: { $ref: 'color.brand.500' },
-        ocean: { $ref: 'color.ocean.500' }
+        brand: { $path: 'color.brand.500' },
+        ocean: { $path: 'color.ocean.500' }
       }
     },
     dimmed: {
       description: 'De-emphasized surface below muted',
-      light: { $ref: 'color.neutral.100' },
-      dark: { $ref: 'color.neutral.900' }
+      light: { $path: 'color.neutral.100' },
+      dark: { $path: 'color.neutral.900' }
     },
     'dimmed-foreground': {
       description: 'De-emphasized text color',
-      light: { $ref: 'theme.muted-content' },
-      dark: { $ref: 'theme.muted-content' }
+      light: { $path: 'theme.muted-content' },
+      dark: { $path: 'theme.muted-content' }
     },
     elevated: {
       description: 'Surface above card',
-      light: { $ref: 'color.static.white' },
-      dark: { $ref: 'color.neutral.800' }
+      light: { $path: 'color.static.white' },
+      dark: { $path: 'color.neutral.800' }
     },
     'elevated-foreground': {
       description: 'Text on elevated surface',
-      light: { $ref: 'theme.content' },
-      dark: { $ref: 'theme.content' }
+      light: { $path: 'theme.content' },
+      dark: { $path: 'theme.content' }
+    },
+    scrim: {
+      description: 'Dimming overlay for modals',
+      light: { $path: 'color.neutral.900', opacity: 0.06 },
+      dark: { $path: 'color.static.black', opacity: 0.4 }
     }
   },
   mode: {
-    background: { $ref: 'scheme.background' },
-    foreground: { $ref: 'scheme.foreground' },
-    card: { $ref: 'scheme.card' },
-    'card-foreground': { $ref: 'scheme.card-foreground' },
-    popover: { $ref: 'scheme.popover' },
-    'popover-foreground': { $ref: 'scheme.popover-foreground' },
-    primary: { $ref: 'scheme.primary' },
-    'primary-foreground': { $ref: 'scheme.primary-foreground' },
-    secondary: { $ref: 'scheme.secondary' },
-    'secondary-foreground': { $ref: 'scheme.secondary-foreground' },
-    muted: { $ref: 'scheme.muted' },
-    'muted-foreground': { $ref: 'scheme.muted-foreground' },
-    accent: { $ref: 'scheme.accent' },
-    'accent-foreground': { $ref: 'scheme.accent-foreground' },
-    destructive: { $ref: 'scheme.destructive' },
-    'destructive-foreground': { $ref: 'scheme.destructive-foreground' },
-    border: { $ref: 'scheme.border' },
-    input: { $ref: 'scheme.input' },
-    ring: { $ref: 'scheme.ring' },
-    dimmed: { $ref: 'scheme.dimmed' },
-    'dimmed-foreground': { $ref: 'scheme.dimmed-foreground' },
-    elevated: { $ref: 'scheme.elevated' },
-    'elevated-foreground': { $ref: 'scheme.elevated-foreground' }
+    background: { $path: 'scheme.background' },
+    foreground: { $path: 'scheme.foreground' },
+    card: { $path: 'scheme.card' },
+    'card-foreground': { $path: 'scheme.card-foreground' },
+    popover: { $path: 'scheme.popover' },
+    'popover-foreground': { $path: 'scheme.popover-foreground' },
+    primary: { $path: 'scheme.primary' },
+    'primary-foreground': { $path: 'scheme.primary-foreground' },
+    secondary: { $path: 'scheme.secondary' },
+    'secondary-foreground': { $path: 'scheme.secondary-foreground' },
+    muted: { $path: 'scheme.muted' },
+    'muted-foreground': { $path: 'scheme.muted-foreground' },
+    accent: { $path: 'scheme.accent' },
+    'accent-foreground': { $path: 'scheme.accent-foreground' },
+    destructive: { $path: 'scheme.destructive' },
+    'destructive-foreground': { $path: 'scheme.destructive-foreground' },
+    border: { $path: 'scheme.border' },
+    input: { $path: 'scheme.input' },
+    ring: { $path: 'scheme.ring' },
+    dimmed: { $path: 'scheme.dimmed' },
+    'dimmed-foreground': { $path: 'scheme.dimmed-foreground' },
+    elevated: { $path: 'scheme.elevated' },
+    'elevated-foreground': { $path: 'scheme.elevated-foreground' },
+    scrim: { $path: 'scheme.scrim' }
   },
   radii: {
     radius: '1rem',
-    'radius-sm': { $base: 'radii.radius', $offset: '-4px' },
-    'radius-md': { $base: 'radii.radius', $offset: '-2px' },
-    'radius-lg': { $base: 'radii.radius', $offset: '0px' },
-    'radius-xl': { $base: 'radii.radius', $offset: '4px' }
+    'radius-sm': { $path: 'radii.radius', offset: '-4px' },
+    'radius-md': { $path: 'radii.radius', offset: '-2px' },
+    'radius-lg': { $path: 'radii.radius', offset: '0px' },
+    'radius-xl': { $path: 'radii.radius', offset: '4px' }
   },
   typography: {
     'font-sans': 'Inter, ui-sans-serif, system-ui, sans-serif',

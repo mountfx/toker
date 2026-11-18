@@ -40,12 +40,8 @@ function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-function isRef(v: unknown): v is { $ref: string } {
-  return typeof v === 'object' && v !== null && !Array.isArray(v) && '$ref' in v
-}
-
-function isDerived(v: unknown): v is { $base: string; $offset: string } {
-  return typeof v === 'object' && v !== null && !Array.isArray(v) && '$base' in v && '$offset' in v
+function isRef(v: unknown): v is { $path: string; opacity?: number; offset?: string | number } {
+  return typeof v === 'object' && v !== null && !Array.isArray(v) && '$path' in v
 }
 
 function isPlaceholderKeyword(v: unknown): v is 'color' | 'number' | 'string' {
@@ -53,7 +49,7 @@ function isPlaceholderKeyword(v: unknown): v is 'color' | 'number' | 'string' {
 }
 
 function isGroup(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v) && !isRef(v) && !isDerived(v)
+  return typeof v === 'object' && v !== null && !Array.isArray(v) && !isRef(v)
 }
 
 function stripDescription(node: Record<string, unknown>): string[] {
@@ -74,13 +70,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
   const refsByOrigin = new Map<string, Set<string>>()
   const collectRefs = (node: unknown, origin: string): void => {
     if (isRef(node)) {
-      const first = node.$ref.split('.')[0]
-      if (!refsByOrigin.has(origin)) refsByOrigin.set(origin, new Set())
-      refsByOrigin.get(origin)!.add(first)
-      return
-    }
-    if (isDerived(node)) {
-      const first = node.$base.split('.')[0]
+      const first = node.$path.split('.')[0]
       if (!refsByOrigin.has(origin)) refsByOrigin.set(origin, new Set())
       refsByOrigin.get(origin)!.add(first)
       return
@@ -120,7 +110,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
     const follow = (node: unknown, depth: number): void => {
       if (depth > 16) return
       if (isRef(node)) {
-        const target = resolveInSchema(node.$ref)
+        const target = resolveInSchema(node.$path)
         if (isGroup(target)) candidates.push(stripDescription(target))
         return
       }
@@ -143,21 +133,9 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
   if (candidateNodes.length === 0) {
     issues.push('no contract layer found: an exposed node expanding variant-keyed tokens is required')
   } else {
-    const finalCandidates = candidateNodes.filter(c => {
-      for (const other of candidateNodes) {
-        if (other.name === c.name) continue
-        if (refsByOrigin.get(other.name)?.has(c.name)) return false
-      }
-      return true
-    })
-    if (finalCandidates.length === 0) {
-      issues.push('no contract layer found: every candidate node is referenced by another candidate')
-    } else if (finalCandidates.length > 1) {
-      issues.push(`ambiguous contract layer candidates: ${finalCandidates.map(c => `"${c.name}"`).join(', ')}`)
-    } else {
-      contractNode = finalCandidates[0].name
-      axis = finalCandidates[0].keys
-    }
+    const last = candidateNodes[candidateNodes.length - 1]
+    contractNode = last.name
+    axis = last.keys
   }
   fail()
   if (axis.length === 0) {
@@ -294,8 +272,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
   }
 
   function materializeValue(value: SchemaValue, logicalPath: string, variant: string | null, originTop: string, figmaVar: string, seen: string[]): ValueResult {
-    if (isRef(value)) return materializeRefResult(value.$ref, variant, originTop, seen)
-    if (isDerived(value)) return { type: 'value', value: materializeDerived(value, logicalPath, figmaVar, variant, originTop, seen) }
+    if (isRef(value)) return materializeRefResult(value.$path, value.opacity, value.offset, logicalPath, variant, originTop, seen)
     if (isGroup(value) && isSchemeMapShape(value)) {
       const per: Record<string, ResolvedValue> = {}
       let first: ResolvedValue | null = null
@@ -318,30 +295,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
     return { type: 'value', value: materializeLeafValue(value, logicalPath, figmaVar, variant) }
   }
 
-  function materializeDerived(value: { $base: string; $offset: string }, logicalPath: string, figmaVar: string, variant: string | null, originTop: string, seen: string[]): ResolvedValue {
-    const baseResult = materializeRefResult(value.$base, variant, originTop, seen)
-    if (baseResult.type !== 'value') {
-      issues.push(`derived token "${logicalPath}" base "${value.$base}" must resolve to a single value`)
-      return { kind: 'FLOAT', value: 0, chain: [figmaVar] }
-    }
-    const base = baseResult.value
-    const basePx = toPx(base.raw ?? String(base.value))
-    const offsetPx = toPx(value.$offset)
-    if (base.kind !== 'FLOAT' || basePx === null || offsetPx === null) {
-      issues.push(`derived token "${logicalPath}" base "${value.$base}" must be a length token`)
-      return { kind: 'FLOAT', value: 0, chain: [figmaVar] }
-    }
-    const sign = value.$offset.startsWith('-') ? -1 : 1
-    const computed = basePx + sign * Math.abs(offsetPx)
-    return {
-      kind: 'FLOAT',
-      value: Number(computed.toFixed(4)),
-      chain: [...base.chain],
-      calc: { base: value.$base, offset: value.$offset }
-    }
-  }
-
-  function materializeRefResult(path: string, variant: string | null, originTop: string, seen: string[]): ValueResult {
+  function materializeRefResult(path: string, opacity: number | undefined, offset: string | number | undefined, logicalPath: string, variant: string | null, originTop: string, seen: string[]): ValueResult {
     if (seen.includes(path)) {
       issues.push(`cyclic reference chain involving "${path}"`)
       return { type: 'value', value: { kind: 'STRING', value: '', chain: [] } }
@@ -362,7 +316,9 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
           issues.push(`variant token "${resolvedPath}" is missing variant "${resolvedVariant}"`)
           return { type: 'value', value: { kind: 'STRING', value: '', chain: [] } }
         }
-        const { perScheme: _stripped, ...clean } = value
+        const applied = applyModifiers(value, opacity, offset, logicalPath, resolvedPath, resolvedVariant)
+        if (offset !== undefined) return applied
+        const { perScheme: _stripped, ...clean } = applied.value
         void _stripped
         return { type: 'value', value: { ...clean, refTarget: `${resolvedPath}.${resolvedVariant}` } }
       }
@@ -370,9 +326,11 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
       for (const key of axis) {
         const value = targetToken.variants[key]
         if (!value) continue
-        const { perScheme: _stripped, ...clean } = value
-        void _stripped
-        expanded[key] = { ...clean, refTarget: `${resolvedPath}.${key}` }
+        const applied = applyModifiers(value, opacity, offset, logicalPath, resolvedPath, key)
+        if (applied.type !== 'value') continue
+        const { perScheme: _clean, ...cleanValue } = applied.value as ResolvedValue & { perScheme?: ResolvedValue }
+        void _clean
+        expanded[key] = { ...(cleanValue as ResolvedValue), refTarget: `${resolvedPath}.${key}` }
       }
       return { type: 'expansion', variants: expanded }
     }
@@ -382,7 +340,51 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
       issues.push(`token "${resolvedPath}" did not materialize`)
       return { type: 'value', value: { kind: 'STRING', value: '', chain: [] } }
     }
-    return { type: 'value', value: { ...value, refTarget: resolvedPath } }
+    const applied = applyModifiers(value, opacity, offset, logicalPath, resolvedPath, null)
+    if (offset !== undefined) return { type: 'value', value: applied.value }
+    const { perScheme: _strippedScheme, ...cleanValue } = applied.value
+    void _strippedScheme
+    return { type: 'value', value: { ...cleanValue, refTarget: resolvedPath } }
+  }
+
+  function applyModifiers(base: ResolvedValue, opacity: number | undefined, offset: string | number | undefined, logicalPath: string, resolvedPath: string, resolvedVariant: string | null): { type: 'value'; value: ResolvedValue } {
+    if (opacity !== undefined) {
+      if (base.kind !== 'COLOR') {
+        issues.push(`reference "${logicalPath}" has "opacity" but its target "${resolvedPath}" is not a color token`)
+        return { type: 'value', value: base }
+      }
+      const alphaByte = Math.round(opacity * 255).toString(16).padStart(2, '0')
+      const hex = `${String(base.value).slice(0, 6)}${alphaByte}`
+      const oklch = (base.oklch ?? '').replace(/\)$/, ` / ${opacity})`)
+      return {
+        type: 'value',
+        value: { ...base, value: hex, oklch, opacity, chain: [...base.chain] }
+      }
+    }
+    if (offset !== undefined) {
+      if (base.kind !== 'FLOAT') {
+        issues.push(`reference "${logicalPath}" has "offset" but its target "${resolvedPath}" is not a length token`)
+        return { type: 'value', value: base }
+      }
+      const basePx = toPx(base.raw ?? String(base.value))
+      const offsetValue = typeof offset === 'number' ? offset : toPx(offset)
+      if (basePx === null || offsetValue === null) {
+        issues.push(`reference "${logicalPath}" has an invalid offset`)
+        return { type: 'value', value: base }
+      }
+      const sign = typeof offset === 'string' && offset.startsWith('-') ? -1 : 1
+      const computed = basePx + sign * Math.abs(offsetValue)
+      return {
+        type: 'value',
+        value: {
+          kind: 'FLOAT',
+          value: Number(computed.toFixed(4)),
+          chain: [...base.chain],
+          calc: { base: resolvedPath, offset: typeof offset === 'number' ? `${offset}px` : offset }
+        }
+      }
+    }
+    return { type: 'value', value: base }
   }
 
   function navigate(path: string, variant: string | null, seen: string[]): { resolvedPath: string; variant: string | null } | null {
@@ -566,6 +568,13 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
             variable.values[capitalize(key)] = figmaValue(value)
           }
           collection.variables.push(variable)
+          if (hasOpacity(variants)) {
+            const opacityVariable: FigmaVariable = { name: `${varName}-opacity`, type: 'FLOAT', values: {} }
+            for (const [key, value] of Object.entries(variants)) {
+              opacityVariable.values[capitalize(key)] = value.opacity ?? 1
+            }
+            collection.variables.push(opacityVariable)
+          }
           continue
         }
         for (const [key, value] of Object.entries(variants)) {
@@ -578,6 +587,11 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
             variable.values.Default = figmaValue(value)
           }
           collection.variables.push(variable)
+          if (value.opacity !== undefined) {
+            const opacityVariable: FigmaVariable = { name: `${varName}-${key}-opacity`, type: 'FLOAT', values: {} }
+            for (const mode of collection.modes) opacityVariable.values[mode] = value.opacity
+            collection.variables.push(opacityVariable)
+          }
         }
         continue
       }
@@ -594,10 +608,23 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
           variable.values.Default = figmaValue(value)
         }
         collection.variables.push(variable)
+        if (value.opacity !== undefined) {
+          const opacityVariable: FigmaVariable = { name: `${varName}-opacity`, type: 'FLOAT', values: {} }
+          if (collectionModes.length > 1) {
+            for (const mode of collectionModes) opacityVariable.values[mode] = value.opacity
+          } else {
+            opacityVariable.values.Default = value.opacity
+          }
+          collection.variables.push(opacityVariable)
+        }
         continue
       }
       compileVariables(child, [...prefix, name], collection, isContract, nodeUsesSchemes, collectionModes)
     }
+  }
+
+  function hasOpacity(values: VariantValues): boolean {
+    return Object.values(values).some(v => v.opacity !== undefined)
   }
 
   function kindOfVariant(values: VariantValues): TokenKind {
@@ -606,7 +633,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
   }
 
   function figmaValue(value: ResolvedValue): FigmaValue {
-    if (value.refTarget) return { $ref: value.refTarget }
+    if (value.refTarget) return { $path: value.refTarget }
     return value.kind === 'COLOR' ? (value.value as string) : value.value
   }
 

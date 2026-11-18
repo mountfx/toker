@@ -46,8 +46,10 @@ The engine is generic: no shadcn knowledge in code. `shadcn.schema.json` is a co
 | `"#7c3aed"` / `"1rem"` / `16` | inline literal (hex → color, length → number, else string) |
 | `"color"` / `"number"` / `"string"` | typed placeholder — filled from `data.json`, which **mirrors the placeholder subtrees shape-for-shape** |
 | `{ "light": …, "dark": … }` | variant-keyed token — the keys *are* the variant axis (inferred from the sink node); optional `description` key feeds AGENTS.md |
-| `{$ref: "a.b.c[.variant]"}` | path reference — inherits the current variant when the target is variant-keyed; explicit key allows cross-variant refs; cycles rejected |
-| **scheme-map** `{ "brand": value, "ocean": value }` | a value keyed by the switchable scales — one value per color scheme; entries may be refs or literals; every scheme must be defined (full coverage). Nested inside variant values or as bare token values |
+| `{ "$path": "a.b.c[.variant]" }` | path reference — inherits the current variant when the target is variant-keyed; explicit key allows cross-variant refs; cycles rejected |
+| `{ "$path": …, "opacity": 0..1 }` | color reference with alpha — composes per context (`oklch(L C H / α)`); Figma exports the color variable + a `<name>-opacity` FLOAT pair |
+| `{ "$path": …, "offset": "-4px" }` | length reference with offset — composes base ± offset (radii derivation) |
+| **scheme-map** `{ "brand": value, "ocean": value }` | a value keyed by the switchable scales — one value per color scheme; entries may be refs (with modifiers) or literals; every scheme must be defined (full coverage). Nested inside variant values or as bare token values |
 | `{$base, $offset}` | derived token — CSS `calc(var(--base) ± offset)`, Figma computed literal |
 
 ## Compiler inference (no output concerns in the schema)

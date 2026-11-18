@@ -15,16 +15,16 @@ describe('export roundtrip (reverse mapping)', () => {
     const { schema } = reverseMapFigma(original.figma)
     const scheme = schema.scheme as Record<string, any>
     expect(scheme.primary.light).toEqual({
-      brand: { $ref: 'color.brand.600' },
-      ocean: { $ref: 'color.ocean.600' }
+      brand: { $path: 'color.brand.600' },
+      ocean: { $path: 'color.ocean.600' }
     })
     expect(scheme.primary.dark).toEqual({
-      brand: { $ref: 'color.brand.400' },
-      ocean: { $ref: 'color.ocean.400' }
+      brand: { $path: 'color.brand.400' },
+      ocean: { $path: 'color.ocean.400' }
     })
     expect(scheme.ring.light).toEqual({
-      brand: { $ref: 'color.brand.500' },
-      ocean: { $ref: 'color.ocean.500' }
+      brand: { $path: 'color.brand.500' },
+      ocean: { $path: 'color.ocean.500' }
     })
   })
 
@@ -32,8 +32,8 @@ describe('export roundtrip (reverse mapping)', () => {
     const original = materializeTree(shadcnSchema, shadcnData)
     const { schema } = reverseMapFigma(original.figma)
     const scheme = schema.scheme as Record<string, any>
-    expect(scheme.background.light).toEqual({ $ref: 'theme.surface' })
-    expect(scheme['primary-foreground'].dark).toEqual({ $ref: 'color.static.white' })
+    expect(scheme.background.light).toEqual({ $path: 'theme.surface' })
+    expect(scheme['primary-foreground'].dark).toEqual({ $path: 'color.static.white' })
   })
 
   it('reconstructs the contract layer as bare refs', () => {
@@ -41,12 +41,12 @@ describe('export roundtrip (reverse mapping)', () => {
     const { schema } = reverseMapFigma(original.figma)
     const mode = schema.mode as Record<string, any>
     expect(mode.primary).toEqual({
-      light: { $ref: 'scheme.primary' },
-      dark: { $ref: 'scheme.primary' }
+      light: { $path: 'scheme.primary' },
+      dark: { $path: 'scheme.primary' }
     })
     expect(mode.background).toEqual({
-      light: { $ref: 'scheme.background' },
-      dark: { $ref: 'scheme.background' }
+      light: { $path: 'scheme.background' },
+      dark: { $path: 'scheme.background' }
     })
   })
 
@@ -93,7 +93,7 @@ describe('generic fallback export (non-canonical files)', () => {
     const { schema, warnings } = reverseMapFigma(figma)
     expect(warnings).toEqual([])
     const semantic = schema.semantic as Record<string, any>
-    expect(semantic.action).toEqual({ $ref: 'brandColors.600' })
+    expect(semantic.action).toEqual({ $path: 'brandColors.600' })
     const round = materializeTree(schema, undefined)
     const action = (round.resolved.tree.semantic as any).action
     expect(action.value.value).toBe('#7c3aed')

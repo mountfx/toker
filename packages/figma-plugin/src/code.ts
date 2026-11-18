@@ -111,9 +111,9 @@ async function importTokens(output: FigmaOutput): Promise<number> {
     for (const [modeName, value] of Object.entries(values)) {
       const modeId = modeIds.get(modeName)
       if (!modeId) continue
-      if (value !== null && typeof value === 'object' && '$ref' in (value as Record<string, unknown>)) {
-        const target = resolveRefPath((value as { $ref: string }).$ref, varMap)
-        if (!target) throw new Error(`unresolved reference "${(value as { $ref: string }).$ref}"`)
+      if (value !== null && typeof value === 'object' && '$path' in (value as Record<string, unknown>)) {
+        const target = resolveRefPath((value as { $path: string }).$path, varMap)
+        if (!target) throw new Error(`unresolved reference "${(value as { $path: string }).$path}"`)
         variable.setValueForMode(modeId, { type: 'VARIABLE_ALIAS', id: target.id })
       } else if (variable.resolvedType === 'COLOR') {
         variable.setValueForMode(modeId, hexToRgb(String(value)))

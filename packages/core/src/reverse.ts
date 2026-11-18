@@ -11,8 +11,8 @@ export interface ReverseResult {
   zodIssues: string[]
 }
 
-function isRefValue(v: unknown): v is { $ref: string } {
-  return typeof v === 'object' && v !== null && !Array.isArray(v) && '$ref' in v
+function isRefValue(v: unknown): v is { $path: string } {
+  return typeof v === 'object' && v !== null && !Array.isArray(v) && '$path' in v
 }
 
 function isGroup(v: unknown): v is Record<string, unknown> {
@@ -33,6 +33,10 @@ function setPath(tree: WorkNode, segments: string[], value: unknown): void {
     return
   }
   current[lastKey] = value
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
 function camelCase(name: string): string {
@@ -64,6 +68,7 @@ function classifyVariantKeys(collection: FigmaCollection): string[] | null {
   for (const variable of collection.variables) {
     const parts = variable.name.split('/')
     const last = parts[parts.length - 1]
+    if (last.endsWith('-opacity')) continue
     const dash = last.lastIndexOf('-')
     if (dash <= 0) {
       suffixless++
@@ -149,14 +154,14 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     )
   }
 
-  function isReferenceValue(v: unknown): v is { $ref: string } | { $alias: string } {
+  function isReferenceValue(v: unknown): v is { $path: string } | { $alias: string } {
     return (
-      typeof v === 'object' && v !== null && !Array.isArray(v) && ('$ref' in v || '$alias' in v)
+      typeof v === 'object' && v !== null && !Array.isArray(v) && ('$path' in v || '$alias' in v)
     )
   }
 
-  function referencePathOf(v: { $ref: string } | { $alias: string }): string {
-    if ('$ref' in v) return v.$ref
+  function referencePathOf(v: { $path: string } | { $alias: string }): string {
+    if ('$path' in v) return v.$path
     const segments = v.$alias.split('/')
     const targetInfo = info.get(segments[0])
     const key = targetInfo?.key ?? camelCase(segments[0])
@@ -189,71 +194,114 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     return { path: basePath, strippedVariant }
   }
 
-  function leafValue(variable: FigmaVariable, mode: string): unknown {
+  function leafValue(variable: FigmaVariable, mode: string, allVariables: FigmaVariable[]): unknown {
     const value = variable.values[mode]
     if (value === undefined) return undefined
-    if (isReferenceValue(value)) return { $ref: resolvePath(referencePathOf(value)).path }
+    if (isReferenceValue(value)) {
+      const resolved = resolvePath(referencePathOf(value))
+      const opacityVar = allVariables?.find(v => v.name === `${variable.name}-opacity`)
+      if (opacityVar) {
+        const opacityKey = Object.keys(opacityVar.values).find(k => k.toLowerCase() === mode.toLowerCase())
+        const opacity = opacityKey !== undefined ? opacityVar.values[opacityKey] : undefined
+        if (typeof opacity === 'number') return { $path: resolved.path, opacity }
+      }
+      return { $path: resolved.path }
+    }
     return value
   }
 
-  function multiModeValues(resolutions: AliasResolution[], modeNames: string[], label: string, enclosingVariant: string | null): unknown {
-    const uniquePaths = new Set(resolutions.map(r => r.path))
-    if (uniquePaths.size === 1) {
-      const uniformStripped = new Set(resolutions.map(r => r.strippedVariant))
-      if (uniformStripped.size === 1) {
-        const { path, strippedVariant } = resolutions[0]
-        if (enclosingVariant !== null && strippedVariant === enclosingVariant) return { $ref: path }
-        if (strippedVariant !== null) return { $ref: `${path}.${strippedVariant}` }
-        return { $ref: path }
+  function attachOpacity(token: Record<string, unknown>, variable: FigmaVariable, c: CollectionInfo): void {
+    const opacityVar = c.collection.variables.find(v => v.name === `${variable.name}-opacity`)
+    if (!opacityVar) return
+    for (let i = 0; i < c.collection.modes.length; i++) {
+      const modeKey = c.collection.modes[i].toLowerCase()
+      const opacity = opacityVar.values[c.collection.modes[i]]
+      if (typeof opacity !== 'number') continue
+      const entry = token[modeKey]
+      if (entry !== null && typeof entry === 'object' && !Array.isArray(entry)) {
+        ;(entry as Record<string, unknown>).opacity = opacity
       }
+    }
+  }
+
+  function multiModeValues(resolutions: AliasResolution[], modeNames: string[], label: string, enclosingVariant: string | null, variable: FigmaVariable, c: CollectionInfo): unknown {
+    const uniquePaths = new Set(resolutions.map(r => r.path))
+    if (uniquePaths.size === 1 && new Set(resolutions.map(r => r.strippedVariant)).size === 1) {
+      const { path, strippedVariant } = resolutions[0]
+      let out: unknown
+      if (enclosingVariant !== null && strippedVariant === enclosingVariant) out = { $path: path }
+      else if (strippedVariant !== null) out = { $path: `${path}.${strippedVariant}` }
+      else out = { $path: path }
+      return attachUniformOpacity(out, variable, c)
     }
     const out: Record<string, unknown> = {}
     for (let i = 0; i < resolutions.length; i++) {
       const { path, strippedVariant } = resolutions[i]
       const mode = modeNames[i]
-      if (strippedVariant !== null && strippedVariant === mode) out[mode] = { $ref: path }
-      else if (strippedVariant !== null) out[mode] = { $ref: `${path}.${strippedVariant}` }
-      else out[mode] = { $ref: path }
+      if (strippedVariant !== null && strippedVariant === mode) out[mode] = { $path: path }
+      else if (strippedVariant !== null) out[mode] = { $path: `${path}.${strippedVariant}` }
+      else out[mode] = { $path: path }
     }
     return out
   }
 
-  function variableValue(variable: FigmaVariable, c: CollectionInfo, enclosingVariant: string | null): unknown {
+  function attachUniformOpacity(value: unknown, variable: FigmaVariable, c: CollectionInfo): unknown {
+    const opacityVar = c.collection.variables.find(v => v.name === `${variable.name}-opacity`)
+    if (!opacityVar) return value
+    const opacity = opacityVar.values[c.collection.modes[0]]
+    if (typeof opacity !== 'number') return value
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      ;(value as Record<string, unknown>).opacity = opacity
+    }
+    return value
+  }
+
+  function variableValue(variable: FigmaVariable, c: CollectionInfo, enclosingVariant: string | null, variables: FigmaVariable[]): unknown {
     const modes = c.collection.modes
     if (modes.length === 1) {
       const raw = variable.values[modes[0]]
       if (isReferenceValue(raw)) {
         const { path, strippedVariant } = resolvePath(referencePathOf(raw))
-        if (enclosingVariant !== null && strippedVariant === enclosingVariant) return { $ref: path }
-        if (strippedVariant !== null) return { $ref: `${path}.${strippedVariant}` }
-        return { $ref: path }
+        if (enclosingVariant !== null && strippedVariant === enclosingVariant) return { $path: path }
+        if (strippedVariant !== null) return { $path: `${path}.${strippedVariant}` }
+        return { $path: path }
       }
-      return leafValue(variable, modes[0])
+      return leafValue(variable, modes[0], variables)
     }
     const modeNames = modes.map(m => m.toLowerCase())
     const perMode = modes.map(m => variable.values[m])
     if (!perMode.every(isReferenceValue)) {
       const allEqual = perMode.every(v => JSON.stringify(v) === JSON.stringify(perMode[0]))
-      if (allEqual) return leafValue(variable, modes[0])
+      if (allEqual) return leafValue(variable, modes[0], variables)
       const token: WorkNode = {}
       for (let i = 0; i < modes.length; i++) {
         const raw = perMode[i]
         if (isReferenceValue(raw)) {
           const { path, strippedVariant } = resolvePath(referencePathOf(raw))
           const enclosing = modeNames[i]
-          if (strippedVariant === enclosing) token[enclosing] = { $ref: path }
-          else if (strippedVariant !== null) token[enclosing] = { $ref: `${path}.${strippedVariant}` }
-          else token[enclosing] = { $ref: path }
+          if (strippedVariant === enclosing) token[enclosing] = { $path: path }
+          else if (strippedVariant !== null) token[enclosing] = { $path: `${path}.${strippedVariant}` }
+          else token[enclosing] = { $path: path }
         } else {
-          token[modeNames[i]] = leafValue(variable, modes[i])
+          token[modeNames[i]] = leafValue(variable, modes[i], variables)
         }
       }
       return token
     }
-    const resolutions = (perMode as ({ $ref: string } | { $alias: string })[]).map(v =>
+    const resolutions = (perMode as ({ $path: string } | { $alias: string })[]).map(v =>
       resolvePath(referencePathOf(v))
     )
-    return multiModeValues(resolutions, modeNames, `${c.key}/${variable.name}`, enclosingVariant)
+    const uniquePaths = new Set(resolutions.map(r => r.path))
+    const uniformStripped = new Set(resolutions.map(r => r.strippedVariant))
+    if (uniquePaths.size === 1 && uniformStripped.size === 1) {
+      const { path, strippedVariant } = resolutions[0]
+      let out: unknown
+      if (enclosingVariant !== null && strippedVariant === enclosingVariant) out = { $path: path }
+      else if (strippedVariant !== null) out = { $path: `${path}.${strippedVariant}` }
+      else out = { $path: path }
+      return attachUniformOpacity(out, variable, c)
+    }
+    return multiModeValues(resolutions, modeNames, `${c.key}/${variable.name}`, enclosingVariant, variable, c)
   }
 
   for (const collection of figma.collections) {
@@ -261,6 +309,7 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     for (const variable of collection.variables) {
       const parts = variable.name.split('/')
       const last = parts[parts.length - 1]
+      if (last.endsWith('-opacity')) continue
       const dash = last.lastIndexOf('-')
       const isVariantVar = c.variantKeys !== null && dash > 0 && c.variantKeys.includes(last.slice(dash + 1))
 
@@ -272,31 +321,31 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
         if (modes.length > 1) {
           const perMode = modes.map(m => variable.values[m])
           if (!perMode.every(isReferenceValue)) {
-            const firstRef = perMode.find(isReferenceValue) as { $ref: string } | { $alias: string } | undefined
+            const firstRef = perMode.find(isReferenceValue) as { $path: string } | { $alias: string } | undefined
             if (!firstRef) {
-              token[variant] = leafValue(variable, modes[0])
+              token[variant] = leafValue(variable, modes[0], c.collection.variables)
             } else {
               warnings.push(`${label}.${variant}: per-scheme values are mixed references and literals, using the reference`)
               const { path, strippedVariant } = resolvePath(referencePathOf(firstRef))
-              if (strippedVariant === variant) token[variant] = { $ref: path }
-              else if (strippedVariant !== null) token[variant] = { $ref: `${path}.${strippedVariant}` }
-              else token[variant] = { $ref: path }
+              if (strippedVariant === variant) token[variant] = { $path: path }
+              else if (strippedVariant !== null) token[variant] = { $path: `${path}.${strippedVariant}` }
+              else token[variant] = { $path: path }
             }
           } else {
-            const resolutions = (perMode as ({ $ref: string } | { $alias: string })[]).map(v =>
+            const resolutions = (perMode as ({ $path: string } | { $alias: string })[]).map(v =>
               resolvePath(referencePathOf(v))
             )
-            token[variant] = multiModeValues(resolutions, modes.map(m => m.toLowerCase()), label, variant)
+            token[variant] = multiModeValues(resolutions, modes.map(m => m.toLowerCase()), label, variant, variable, c)
           }
         } else {
           const raw = variable.values[modes[0]]
           if (isReferenceValue(raw)) {
             const { path, strippedVariant } = resolvePath(referencePathOf(raw))
-            if (strippedVariant === variant) token[variant] = { $ref: path }
-            else if (strippedVariant !== null) token[variant] = { $ref: `${path}.${strippedVariant}` }
-            else token[variant] = { $ref: path }
+            if (strippedVariant === variant) token[variant] = { $path: path }
+            else if (strippedVariant !== null) token[variant] = { $path: `${path}.${strippedVariant}` }
+            else token[variant] = { $path: path }
           } else {
-            token[variant] = leafValue(variable, modes[0])
+            token[variant] = leafValue(variable, modes[0], c.collection.variables)
           }
         }
         const baseParts = [...parts.slice(0, -1), last.slice(0, dash)]
@@ -304,7 +353,7 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
         continue
       }
 
-      const value = variableValue(variable, c, null)
+      const value = variableValue(variable, c, null, c.collection.variables)
       setPath(tree, [c.key, ...parts], value)
     }
   }

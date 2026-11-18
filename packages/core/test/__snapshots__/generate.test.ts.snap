@@ -34,6 +34,7 @@ Components from shadcn registries expect exactly these token names. All of them 
 | \`dimmed-foreground\` | De-emphasized text color |
 | \`elevated\` | Surface above card |
 | \`elevated-foreground\` | Text on elevated surface |
+| \`scrim\` | Dimming overlay for modals |
 
 ## Non-color tokens
 
@@ -119,6 +120,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > css 1`] = `
   --color-dimmed-foreground: var(--dimmed-foreground);
   --color-elevated: var(--elevated);
   --color-elevated-foreground: var(--elevated-foreground);
+  --color-scrim: var(--scrim);
 }
 
 @theme {
@@ -167,6 +169,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > css 1`] = `
   --dimmed-foreground: oklch(0.556 0 0);
   --elevated: oklch(1 0 0);
   --elevated-foreground: oklch(0.145 0 0);
+  --scrim: oklch(0.205 0 0 / 0.06);
 }
 
 .dark {
@@ -193,6 +196,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > css 1`] = `
   --dimmed-foreground: oklch(0.715 0 0);
   --elevated: oklch(0.269 0 0);
   --elevated-foreground: oklch(0.985 0 0);
+  --scrim: oklch(0 0 0 / 0.4);
 }
 "
 `;
@@ -543,7 +547,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.50",
+              "$path": "color.neutral.50",
             },
           },
         },
@@ -552,7 +556,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.950",
+              "$path": "color.neutral.950",
             },
           },
         },
@@ -561,7 +565,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.100",
+              "$path": "color.neutral.100",
             },
           },
         },
@@ -570,7 +574,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.900",
+              "$path": "color.neutral.900",
             },
           },
         },
@@ -579,7 +583,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.950",
+              "$path": "color.neutral.950",
             },
           },
         },
@@ -588,7 +592,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.50",
+              "$path": "color.neutral.50",
             },
           },
         },
@@ -597,7 +601,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.100",
+              "$path": "color.neutral.100",
             },
           },
         },
@@ -606,7 +610,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.800",
+              "$path": "color.neutral.800",
             },
           },
         },
@@ -615,7 +619,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.500",
+              "$path": "color.neutral.500",
             },
           },
         },
@@ -624,7 +628,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.400",
+              "$path": "color.neutral.400",
             },
           },
         },
@@ -633,7 +637,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.200",
+              "$path": "color.neutral.200",
             },
           },
         },
@@ -642,7 +646,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.800",
+              "$path": "color.neutral.800",
             },
           },
         },
@@ -661,7 +665,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.surface.light",
+              "$path": "theme.surface.light",
             },
           },
         },
@@ -670,7 +674,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.surface.dark",
+              "$path": "theme.surface.dark",
             },
           },
         },
@@ -679,7 +683,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.content.light",
+              "$path": "theme.content.light",
             },
           },
         },
@@ -688,7 +692,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.content.dark",
+              "$path": "theme.content.dark",
             },
           },
         },
@@ -697,7 +701,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.surface-raised.light",
+              "$path": "theme.surface-raised.light",
             },
           },
         },
@@ -706,7 +710,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.surface-raised.dark",
+              "$path": "theme.surface-raised.dark",
             },
           },
         },
@@ -715,7 +719,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.content.light",
+              "$path": "theme.content.light",
             },
           },
         },
@@ -724,7 +728,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.content.dark",
+              "$path": "theme.content.dark",
             },
           },
         },
@@ -733,7 +737,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.static.white",
+              "$path": "color.static.white",
             },
           },
         },
@@ -742,7 +746,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.900",
+              "$path": "color.neutral.900",
             },
           },
         },
@@ -751,7 +755,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.content.light",
+              "$path": "theme.content.light",
             },
           },
         },
@@ -760,7 +764,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.content.dark",
+              "$path": "theme.content.dark",
             },
           },
         },
@@ -769,10 +773,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Brand": {
-              "$ref": "color.brand.600",
+              "$path": "color.brand.600",
             },
             "Ocean": {
-              "$ref": "color.ocean.600",
+              "$path": "color.ocean.600",
             },
           },
         },
@@ -781,10 +785,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Brand": {
-              "$ref": "color.brand.400",
+              "$path": "color.brand.400",
             },
             "Ocean": {
-              "$ref": "color.ocean.400",
+              "$path": "color.ocean.400",
             },
           },
         },
@@ -793,7 +797,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.static.white",
+              "$path": "color.static.white",
             },
           },
         },
@@ -802,7 +806,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.static.white",
+              "$path": "color.static.white",
             },
           },
         },
@@ -811,7 +815,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.100",
+              "$path": "color.neutral.100",
             },
           },
         },
@@ -820,7 +824,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.800",
+              "$path": "color.neutral.800",
             },
           },
         },
@@ -829,7 +833,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.content.light",
+              "$path": "theme.content.light",
             },
           },
         },
@@ -838,7 +842,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.content.dark",
+              "$path": "theme.content.dark",
             },
           },
         },
@@ -847,7 +851,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.muted-surface.light",
+              "$path": "theme.muted-surface.light",
             },
           },
         },
@@ -856,7 +860,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.muted-surface.dark",
+              "$path": "theme.muted-surface.dark",
             },
           },
         },
@@ -865,7 +869,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.muted-content.light",
+              "$path": "theme.muted-content.light",
             },
           },
         },
@@ -874,7 +878,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.muted-content.dark",
+              "$path": "theme.muted-content.dark",
             },
           },
         },
@@ -883,7 +887,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.100",
+              "$path": "color.neutral.100",
             },
           },
         },
@@ -892,7 +896,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.800",
+              "$path": "color.neutral.800",
             },
           },
         },
@@ -901,7 +905,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.content.light",
+              "$path": "theme.content.light",
             },
           },
         },
@@ -910,7 +914,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.content.dark",
+              "$path": "theme.content.dark",
             },
           },
         },
@@ -919,7 +923,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.danger.600",
+              "$path": "color.danger.600",
             },
           },
         },
@@ -928,7 +932,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.danger.400",
+              "$path": "color.danger.400",
             },
           },
         },
@@ -937,7 +941,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.static.white",
+              "$path": "color.static.white",
             },
           },
         },
@@ -946,7 +950,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.static.white",
+              "$path": "color.static.white",
             },
           },
         },
@@ -955,7 +959,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.border-hairline.light",
+              "$path": "theme.border-hairline.light",
             },
           },
         },
@@ -964,7 +968,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.border-hairline.dark",
+              "$path": "theme.border-hairline.dark",
             },
           },
         },
@@ -973,7 +977,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.border-hairline.light",
+              "$path": "theme.border-hairline.light",
             },
           },
         },
@@ -982,7 +986,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.border-hairline.dark",
+              "$path": "theme.border-hairline.dark",
             },
           },
         },
@@ -991,10 +995,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Brand": {
-              "$ref": "color.brand.500",
+              "$path": "color.brand.500",
             },
             "Ocean": {
-              "$ref": "color.ocean.500",
+              "$path": "color.ocean.500",
             },
           },
         },
@@ -1003,10 +1007,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Brand": {
-              "$ref": "color.brand.500",
+              "$path": "color.brand.500",
             },
             "Ocean": {
-              "$ref": "color.ocean.500",
+              "$path": "color.ocean.500",
             },
           },
         },
@@ -1015,7 +1019,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.100",
+              "$path": "color.neutral.100",
             },
           },
         },
@@ -1024,7 +1028,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.900",
+              "$path": "color.neutral.900",
             },
           },
         },
@@ -1033,7 +1037,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.muted-content.light",
+              "$path": "theme.muted-content.light",
             },
           },
         },
@@ -1042,7 +1046,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.muted-content.dark",
+              "$path": "theme.muted-content.dark",
             },
           },
         },
@@ -1051,7 +1055,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.static.white",
+              "$path": "color.static.white",
             },
           },
         },
@@ -1060,7 +1064,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "color.neutral.800",
+              "$path": "color.neutral.800",
             },
           },
         },
@@ -1069,7 +1073,7 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.content.light",
+              "$path": "theme.content.light",
             },
           },
         },
@@ -1078,8 +1082,42 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Default": {
-              "$ref": "theme.content.dark",
+              "$path": "theme.content.dark",
             },
+          },
+        },
+        {
+          "name": "scrim-light",
+          "type": "COLOR",
+          "values": {
+            "Default": {
+              "$path": "color.neutral.900",
+            },
+          },
+        },
+        {
+          "name": "scrim-light-opacity",
+          "type": "FLOAT",
+          "values": {
+            "Brand": 0.06,
+            "Ocean": 0.06,
+          },
+        },
+        {
+          "name": "scrim-dark",
+          "type": "COLOR",
+          "values": {
+            "Default": {
+              "$path": "color.static.black",
+            },
+          },
+        },
+        {
+          "name": "scrim-dark-opacity",
+          "type": "FLOAT",
+          "values": {
+            "Brand": 0.4,
+            "Ocean": 0.4,
           },
         },
       ],
@@ -1097,10 +1135,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.background.dark",
+              "$path": "scheme.background.dark",
             },
             "Light": {
-              "$ref": "scheme.background.light",
+              "$path": "scheme.background.light",
             },
           },
         },
@@ -1109,10 +1147,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.foreground.dark",
+              "$path": "scheme.foreground.dark",
             },
             "Light": {
-              "$ref": "scheme.foreground.light",
+              "$path": "scheme.foreground.light",
             },
           },
         },
@@ -1121,10 +1159,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.card.dark",
+              "$path": "scheme.card.dark",
             },
             "Light": {
-              "$ref": "scheme.card.light",
+              "$path": "scheme.card.light",
             },
           },
         },
@@ -1133,10 +1171,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.card-foreground.dark",
+              "$path": "scheme.card-foreground.dark",
             },
             "Light": {
-              "$ref": "scheme.card-foreground.light",
+              "$path": "scheme.card-foreground.light",
             },
           },
         },
@@ -1145,10 +1183,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.popover.dark",
+              "$path": "scheme.popover.dark",
             },
             "Light": {
-              "$ref": "scheme.popover.light",
+              "$path": "scheme.popover.light",
             },
           },
         },
@@ -1157,10 +1195,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.popover-foreground.dark",
+              "$path": "scheme.popover-foreground.dark",
             },
             "Light": {
-              "$ref": "scheme.popover-foreground.light",
+              "$path": "scheme.popover-foreground.light",
             },
           },
         },
@@ -1169,10 +1207,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.primary.dark",
+              "$path": "scheme.primary.dark",
             },
             "Light": {
-              "$ref": "scheme.primary.light",
+              "$path": "scheme.primary.light",
             },
           },
         },
@@ -1181,10 +1219,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.primary-foreground.dark",
+              "$path": "scheme.primary-foreground.dark",
             },
             "Light": {
-              "$ref": "scheme.primary-foreground.light",
+              "$path": "scheme.primary-foreground.light",
             },
           },
         },
@@ -1193,10 +1231,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.secondary.dark",
+              "$path": "scheme.secondary.dark",
             },
             "Light": {
-              "$ref": "scheme.secondary.light",
+              "$path": "scheme.secondary.light",
             },
           },
         },
@@ -1205,10 +1243,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.secondary-foreground.dark",
+              "$path": "scheme.secondary-foreground.dark",
             },
             "Light": {
-              "$ref": "scheme.secondary-foreground.light",
+              "$path": "scheme.secondary-foreground.light",
             },
           },
         },
@@ -1217,10 +1255,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.muted.dark",
+              "$path": "scheme.muted.dark",
             },
             "Light": {
-              "$ref": "scheme.muted.light",
+              "$path": "scheme.muted.light",
             },
           },
         },
@@ -1229,10 +1267,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.muted-foreground.dark",
+              "$path": "scheme.muted-foreground.dark",
             },
             "Light": {
-              "$ref": "scheme.muted-foreground.light",
+              "$path": "scheme.muted-foreground.light",
             },
           },
         },
@@ -1241,10 +1279,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.accent.dark",
+              "$path": "scheme.accent.dark",
             },
             "Light": {
-              "$ref": "scheme.accent.light",
+              "$path": "scheme.accent.light",
             },
           },
         },
@@ -1253,10 +1291,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.accent-foreground.dark",
+              "$path": "scheme.accent-foreground.dark",
             },
             "Light": {
-              "$ref": "scheme.accent-foreground.light",
+              "$path": "scheme.accent-foreground.light",
             },
           },
         },
@@ -1265,10 +1303,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.destructive.dark",
+              "$path": "scheme.destructive.dark",
             },
             "Light": {
-              "$ref": "scheme.destructive.light",
+              "$path": "scheme.destructive.light",
             },
           },
         },
@@ -1277,10 +1315,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.destructive-foreground.dark",
+              "$path": "scheme.destructive-foreground.dark",
             },
             "Light": {
-              "$ref": "scheme.destructive-foreground.light",
+              "$path": "scheme.destructive-foreground.light",
             },
           },
         },
@@ -1289,10 +1327,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.border.dark",
+              "$path": "scheme.border.dark",
             },
             "Light": {
-              "$ref": "scheme.border.light",
+              "$path": "scheme.border.light",
             },
           },
         },
@@ -1301,10 +1339,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.input.dark",
+              "$path": "scheme.input.dark",
             },
             "Light": {
-              "$ref": "scheme.input.light",
+              "$path": "scheme.input.light",
             },
           },
         },
@@ -1313,10 +1351,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.ring.dark",
+              "$path": "scheme.ring.dark",
             },
             "Light": {
-              "$ref": "scheme.ring.light",
+              "$path": "scheme.ring.light",
             },
           },
         },
@@ -1325,10 +1363,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.dimmed.dark",
+              "$path": "scheme.dimmed.dark",
             },
             "Light": {
-              "$ref": "scheme.dimmed.light",
+              "$path": "scheme.dimmed.light",
             },
           },
         },
@@ -1337,10 +1375,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.dimmed-foreground.dark",
+              "$path": "scheme.dimmed-foreground.dark",
             },
             "Light": {
-              "$ref": "scheme.dimmed-foreground.light",
+              "$path": "scheme.dimmed-foreground.light",
             },
           },
         },
@@ -1349,10 +1387,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.elevated.dark",
+              "$path": "scheme.elevated.dark",
             },
             "Light": {
-              "$ref": "scheme.elevated.light",
+              "$path": "scheme.elevated.light",
             },
           },
         },
@@ -1361,11 +1399,31 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "type": "COLOR",
           "values": {
             "Dark": {
-              "$ref": "scheme.elevated-foreground.dark",
+              "$path": "scheme.elevated-foreground.dark",
             },
             "Light": {
-              "$ref": "scheme.elevated-foreground.light",
+              "$path": "scheme.elevated-foreground.light",
             },
+          },
+        },
+        {
+          "name": "scrim",
+          "type": "COLOR",
+          "values": {
+            "Dark": {
+              "$path": "scheme.scrim.dark",
+            },
+            "Light": {
+              "$path": "scheme.scrim.light",
+            },
+          },
+        },
+        {
+          "name": "scrim-opacity",
+          "type": "FLOAT",
+          "values": {
+            "Dark": 0.4,
+            "Light": 0.06,
           },
         },
       ],
@@ -2612,6 +2670,32 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > resolved 1`] = 
           },
         },
       },
+      "scrim": {
+        "variants": {
+          "dark": {
+            "chain": [
+              "mode.scrim.dark",
+              "scheme.scrim.dark",
+              "color.static.black",
+            ],
+            "kind": "COLOR",
+            "oklch": "oklch(0 0 0 / 0.4)",
+            "opacity": 0.4,
+            "value": "#0000066",
+          },
+          "light": {
+            "chain": [
+              "mode.scrim.light",
+              "scheme.scrim.light",
+              "color.neutral.900",
+            ],
+            "kind": "COLOR",
+            "oklch": "oklch(0.205 0 0 / 0.06)",
+            "opacity": 0.06,
+            "value": "#171710f",
+          },
+        },
+      },
       "secondary": {
         "variants": {
           "dark": {
@@ -3308,6 +3392,31 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > resolved 1`] = 
               },
             },
             "value": "#8b5cf6",
+          },
+        },
+      },
+      "scrim": {
+        "description": "Dimming overlay for modals",
+        "variants": {
+          "dark": {
+            "chain": [
+              "scheme.scrim.dark",
+              "color.static.black",
+            ],
+            "kind": "COLOR",
+            "oklch": "oklch(0 0 0 / 0.4)",
+            "opacity": 0.4,
+            "value": "#0000066",
+          },
+          "light": {
+            "chain": [
+              "scheme.scrim.light",
+              "color.neutral.900",
+            ],
+            "kind": "COLOR",
+            "oklch": "oklch(0.205 0 0 / 0.06)",
+            "opacity": 0.06,
+            "value": "#171710f",
           },
         },
       },
@@ -4589,6 +4698,45 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > tokens 1`] = `
           "kind": "COLOR",
           "oklch": "oklch(0.606 0.2189 292.72)",
           "value": "#8b5cf6",
+        },
+      },
+    },
+    "scrim": {
+      "chains": {
+        "dark": [
+          "mode.scrim.dark",
+          "scheme.scrim.dark",
+          "color.static.black",
+        ],
+        "light": [
+          "mode.scrim.light",
+          "scheme.scrim.light",
+          "color.neutral.900",
+        ],
+      },
+      "description": "Dimming overlay for modals",
+      "values": {
+        "dark": {
+          "chain": [
+            "mode.scrim.dark",
+            "scheme.scrim.dark",
+            "color.static.black",
+          ],
+          "kind": "COLOR",
+          "oklch": "oklch(0 0 0 / 0.4)",
+          "opacity": 0.4,
+          "value": "#0000066",
+        },
+        "light": {
+          "chain": [
+            "mode.scrim.light",
+            "scheme.scrim.light",
+            "color.neutral.900",
+          ],
+          "kind": "COLOR",
+          "oklch": "oklch(0.205 0 0 / 0.06)",
+          "opacity": 0.06,
+          "value": "#171710f",
         },
       },
     },
