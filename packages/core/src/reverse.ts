@@ -466,11 +466,11 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
   function fillIncompleteVariants(node: unknown, variantKeys: string[]): void {
     if (!isGroup(node)) return
     const keys = Object.keys(node).filter(k => k !== 'description')
-    const allValueLevel = Object.values(node).every(v => !isGroup(v))
-    if (keys.length > 0 && allValueLevel && keys.length < variantKeys.length) {
+    const isVariantLevel = keys.length > 0 && keys.every(k => variantKeys.includes(k))
+    if (isVariantLevel && keys.length < variantKeys.length) {
       const sample = node[keys[0]]
       for (const vk of variantKeys) {
-        if (!keys.includes(vk)) node[vk] = structuredClone(sample)
+        if (!keys.includes(vk)) node[vk] = JSON.parse(JSON.stringify(sample))
       }
       return
     }
