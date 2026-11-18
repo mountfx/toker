@@ -32,13 +32,13 @@
     </div>
     <pre id="status"></pre>
     <div id="exportPanel">
-      <textarea id="outSchema" rows="20" spellcheck="false"></textarea>
+      <textarea id="outSchema" rows="16" spellcheck="false"></textarea>
       <div class="row">
         <button id="copy">Copy schema</button>
         <button id="copyExtracted" class="ghost">Copy extracted variables</button>
       </div>
       <p style="margin:0 0 4px; font-size:10px; color:#999;">If alpha or other modifiers are missing, copy the extracted variables and share them so the mapping can be fixed for your file's structure.</p>
-      <textarea id="outExtracted" rows="10" spellcheck="false" style="display:none"></textarea>
+      <textarea id="outExtracted" rows="8" spellcheck="false"></textarea>
     </div>
     <script>
       var fileInput = document.getElementById('file')
@@ -97,42 +97,42 @@
         parent.postMessage({ pluginMessage: { type: 'export' } }, '*')
       })
 
-      copyButton.addEventListener('click', function () {
-        var text = outSchema.value
-        function fallback() {
-          outSchema.focus()
-          outSchema.select()
+      function copyToClipboard(text, label) {
+        function legacyCopy() {
+          var helper = document.createElement('textarea')
+          helper.value = text
+          helper.style.position = 'fixed'
+          helper.style.top = '0'
+          helper.style.left = '0'
+          helper.style.width = '1px'
+          helper.style.height = '1px'
+          document.body.appendChild(helper)
+          helper.focus()
+          helper.select()
+          var ok = false
           try {
-            document.execCommand('copy')
-            setStatus('copied', 'ok')
+            ok = document.execCommand('copy')
           } catch (e) {
-            setStatus('copy failed — select the text manually', 'err')
+            ok = false
           }
+          document.body.removeChild(helper)
+          if (ok) setStatus('copied ' + label, 'ok')
+          else setStatus('copy failed — select the text in the box and copy manually', 'err')
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(function () { setStatus('copied', 'ok') }, fallback)
+          navigator.clipboard.writeText(text).then(function () { setStatus('copied ' + label, 'ok') }, legacyCopy)
         } else {
-          fallback()
+          legacyCopy()
         }
+      }
+
+      copyButton.addEventListener('click', function () {
+        copyToClipboard(outSchema.value, 'schema')
       })
 
       copyExtractedButton.addEventListener('click', function () {
-        var text = outExtracted.value
-        function fallback2() {
-          outExtracted.focus()
-          outExtracted.select()
-          try {
-            document.execCommand('copy')
-            setStatus('copied', 'ok')
-          } catch (e2) {
-            setStatus('copy failed — select the text manually', 'err')
-          }
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(function () { setStatus('copied', 'ok') }, fallback2)
-        } else {
-          fallback2()
-        }
+        copyToClipboard(outExtracted.value, 'extracted variables')
+      })
       })
 
       window.onmessage = function (e) {
