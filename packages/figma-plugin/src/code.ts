@@ -29,21 +29,28 @@ figma.ui.onmessage = async (msg: PluginMessage) => {
   }
 }
 
-function hexToRgb(hex: string): RGB {
+function hexToRgb(hex: string): RGB | RGBA {
   let h = hex.replace('#', '').toLowerCase()
   if (h.length === 3) h = h.split('').map(c => c + c).join('')
-  if (h.length === 8) h = h.slice(0, 6)
+  let a: number | undefined
+  if (h.length === 8) {
+    a = parseInt(h.slice(6, 8), 16) / 255
+    h = h.slice(0, 6)
+  }
   const n = parseInt(h, 16)
-  return {
+  const rgb: RGB = {
     r: ((n >> 16) & 255) / 255,
     g: ((n >> 8) & 255) / 255,
     b: (n & 255) / 255
   }
+  return a !== undefined && a < 1 ? { ...rgb, a } : rgb
 }
 
-function rgbToHex(rgb: RGB): string {
+function rgbToHex(rgb: RGB | RGBA): string {
   const channel = (n: number) => Math.round(n * 255).toString(16).padStart(2, '0')
-  return `#${channel(rgb.r)}${channel(rgb.g)}${channel(rgb.b)}`
+  const hex = `#${channel(rgb.r)}${channel(rgb.g)}${channel(rgb.b)}`
+  const alpha = (rgb as RGBA).a
+  return alpha !== undefined && alpha < 1 ? `${hex}${channel(alpha)}` : hex
 }
 
 interface PendingVariable {
@@ -200,7 +207,7 @@ async function toValue(raw: unknown): Promise<FigmaValue> {
       return { $alias: `${capitalize(collection.name)}/${target.name}` } as unknown as FigmaValue
     }
     if (typeof raw === 'object' && raw !== null && 'r' in raw) {
-      return rgbToHex(raw as RGB)
+      return rgbToHex(raw as RGB | RGBA)
     }
     if (typeof raw === 'object' && raw !== null && 'color' in raw) {
       const composed = raw as { color: unknown }

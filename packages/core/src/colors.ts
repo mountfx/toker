@@ -8,7 +8,12 @@ export function isHex(value: string): boolean {
 
 export function normalizeHex(value: string): string {
   const parsed = parse(value)
-  const formatted = parsed ? formatHex(parsed) : null
+  if (!parsed) return value.toLowerCase()
+  const formatted = formatHex(parsed)
+  const alpha = parsed.alpha
+  if (alpha !== undefined && alpha < 1) {
+    return `${formatted}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`
+  }
   return formatted ?? value.toLowerCase()
 }
 
@@ -21,6 +26,8 @@ export function toOklchString(hex: string): string {
   const l = round(c.l ?? 0, 3)
   const chroma = round(c.c ?? 0, 4)
   const hue = round(c.h ?? 0, 2)
+  const alpha = parsed?.alpha
+  if (alpha !== undefined && alpha < 1) return `oklch(${l} ${chroma} ${hue} / ${alpha})`
   return `oklch(${l} ${chroma} ${hue})`
 }
 
