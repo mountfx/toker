@@ -17,7 +17,6 @@ const refValue = z
       .union([z.string().regex(OFFSET_RE, 'offset must be a px or rem length'), z.number()])
       .optional()
   })
-  .strict()
   .refine(v => !(v.alpha !== undefined && v.offset !== undefined), {
     message: 'a reference cannot have both "alpha" and "offset"'
   })

@@ -131,11 +131,32 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     infoByKey.set(entry.key, entry)
   }
 
+  // The variant axis comes from the "sink" multi-mode collection — the one whose
+  // variables are NOT referenced by any other collection. All other multi-mode
+  // collections are scheme-switching layers (their modes = the scheme axis).
   const multiMode = figma.collections.filter(c => c.modes.length > 1)
   if (multiMode.length === 0) {
     warnings.push('no multi-mode collections found — the schema will have no variant or scheme axes')
   }
-  const contractSource = multiMode.length > 0 ? multiMode[multiMode.length - 1] : null
+  // build the reference graph: which collections reference which
+  const refsInto = new Map<string, Set<string>>()
+  for (const c of figma.collections) {
+    const otherNames = new Set(figma.collections.filter(o => o.name !== c.name).map(o => o.name))
+    for (const variable of c.variables) {
+      for (const [modeKey, val] of Object.entries(variable.values)) {
+        if (val !== null && typeof val === 'object' && '$alias' in val) {
+          const target = (val as { $alias: string }).$alias.split('/')[0]
+          if (otherNames.has(target)) {
+            if (!refsInto.has(target)) refsInto.set(target, new Set())
+            refsInto.get(target)!.add(c.name)
+          }
+        }
+      }
+    }
+  }
+  // the sink = the multi-mode collection that no other collection references
+  const sinks = multiMode.filter(c => !refsInto.get(c.name)?.size)
+  const contractSource = sinks.length > 0 ? sinks[sinks.length - 1] : (multiMode.length > 0 ? multiMode[multiMode.length - 1] : null)
   const variantAxis = contractSource ? contractSource.modes.map(m => m.toLowerCase()) : []
   const schemeAxes: string[][] = []
   for (const c of multiMode) {
@@ -223,7 +244,36 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     return { path: basePath, strippedVariant }
   }
 
-  function leafValue(variable: FigmaVariable, mode: string, allVariables: FigmaVariable[]): unknown {
+  function matchSchemeLiteral(composed: string, variant: string, self: string): string | null {
+    for (const other of figma.collections) {
+      if (other.name === self) continue
+      if (other.modes.length <= 1) continue
+      if (contractSource && other.name === contractSource.name) continue
+      for (const v of other.variables) {
+        const last = v.name.split('/').pop()!
+        if (isAlphaVarName(last)) continue
+        const dash = last.lastIndexOf('-')
+        if (dash <= 0 || last.slice(dash + 1) !== variant) continue
+        if (!other.modes.every(m => v.values[m] === composed)) continue
+        const base = v.name.slice(0, v.name.length - variant.length - 1)
+        return `${camelCase(other.name)}.${base.split('/').join('.')}.${variant}`
+      }
+    }
+    return null
+  }
+
+  function findColorBase(hex: string): string | null {
+    for (const other of figma.collections) {
+      for (const v of other.variables) {
+        for (const val of Object.values(v.values)) {
+          if (val === hex) return `${camelCase(other.name)}.${v.name.split('/').join('.')}`
+        }
+      }
+    }
+    return null
+  }
+
+  function leafValue(variable: FigmaVariable, mode: string, allVariables: FigmaVariable[], c: CollectionInfo): unknown {
     const value = variable.values[mode]
     if (value === undefined) return undefined
     if (isReferenceValue(value)) {
@@ -235,6 +285,21 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
         if (typeof alpha === 'number') return { $path: resolved.path, alpha }
       }
       return { $path: resolved.path }
+    }
+    if (typeof value === 'string' && /^#[0-9a-fA-F]{8}$/.test(value)) {
+      const isContract = contractSource !== null && c.collection.name === contractSource.name
+      if (isContract) {
+        const matched = matchSchemeLiteral(value, mode.toLowerCase(), c.collection.name)
+        if (matched !== null) return { $path: matched }
+      }
+      const alphaVar = allVariables?.find(v => v.name === `${variable.name}-alpha` || v.name === `${variable.name}-opacity`)
+      if (alphaVar) {
+        const alphaKey = Object.keys(alphaVar.values).find(k => k.toLowerCase() === mode.toLowerCase())
+        const fromVar = alphaKey !== undefined ? alphaVar.values[alphaKey] : undefined
+        const alpha = typeof fromVar === 'number' ? fromVar : parseInt(value.slice(7), 16) / 255
+        const base = findColorBase(value.slice(0, 7))
+        if (base !== null) return { $path: base, alpha }
+      }
     }
     return value
   }
@@ -295,13 +360,13 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
         if (strippedVariant !== null) return { $path: `${path}.${strippedVariant}` }
         return { $path: path }
       }
-      return leafValue(variable, modes[0], variables)
+      return leafValue(variable, modes[0], variables, c)
     }
     const modeNames = modes.map(m => m.toLowerCase())
     const perMode = modes.map(m => variable.values[m])
     if (!perMode.every(isReferenceValue)) {
       const allEqual = perMode.every(v => JSON.stringify(v) === JSON.stringify(perMode[0]))
-      if (allEqual) return leafValue(variable, modes[0], variables)
+      if (allEqual) return leafValue(variable, modes[0], variables, c)
       const token: WorkNode = {}
       for (let i = 0; i < modes.length; i++) {
         const raw = perMode[i]
@@ -312,7 +377,7 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
           else if (strippedVariant !== null) token[enclosing] = { $path: `${path}.${strippedVariant}` }
           else token[enclosing] = { $path: path }
         } else {
-          token[modeNames[i]] = leafValue(variable, modes[i], variables)
+          token[modeNames[i]] = leafValue(variable, modes[i], variables, c)
         }
       }
       return token
@@ -347,12 +412,13 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
         const token: WorkNode = {}
         const modes = c.collection.modes
         const label = `${c.key}/${variable.name}`
+
         if (modes.length > 1) {
           const perMode = modes.map(m => variable.values[m])
           if (!perMode.every(isReferenceValue)) {
             const firstRef = perMode.find(isReferenceValue) as { $path: string } | { $alias: string } | undefined
             if (!firstRef) {
-              token[variant] = (() => { leafValue(variable, modes[0], c.collection.variables) })()
+              token[variant] = leafValue(variable, modes[0], c.collection.variables, c)
             } else {
               warnings.push(`${label}.${variant}: per-scheme values are mixed references and literals, using the reference`)
               const { path, strippedVariant } = resolvePath(referencePathOf(firstRef))
@@ -374,7 +440,7 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
             else if (strippedVariant !== null) token[variant] = { $path: `${path}.${strippedVariant}` }
             else token[variant] = { $path: path }
           } else {
-            token[variant] = leafValue(variable, modes[0], c.collection.variables)
+            token[variant] = leafValue(variable, modes[0], c.collection.variables, c)
           }
         }
         const baseParts = [...parts.slice(0, -1), last.slice(0, dash)]
@@ -383,6 +449,10 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
       }
 
       const value = variableValue(variable, c, null, c.collection.variables)
+      if (value === null || (typeof value === 'object' && Object.keys(value).length === 0)) {
+        warnings.push(`${c.key}/${variable.name}: could not reconstruct value, skipped`)
+        continue
+      }
       setPath(tree, [c.key, ...parts], value)
     }
   }
