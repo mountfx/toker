@@ -11,6 +11,10 @@ export interface ReverseResult {
   zodIssues: string[]
 }
 
+function isAlphaVarName(name: string): boolean {
+  return name.endsWith('-alpha') || name.endsWith('-opacity')
+}
+
 function isRefValue(v: unknown): v is { $path: string } {
   return typeof v === 'object' && v !== null && !Array.isArray(v) && '$path' in v
 }
@@ -68,7 +72,7 @@ function classifyVariantKeys(collection: FigmaCollection): string[] | null {
   for (const variable of collection.variables) {
     const parts = variable.name.split('/')
     const last = parts[parts.length - 1]
-    if (last.endsWith('-alpha')) continue
+    if (isAlphaVarName(last)) continue
     const dash = last.lastIndexOf('-')
     if (dash <= 0) {
       suffixless++
@@ -199,7 +203,7 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     if (value === undefined) return undefined
     if (isReferenceValue(value)) {
       const resolved = resolvePath(referencePathOf(value))
-      const alphaVar = allVariables?.find(v => v.name === `${variable.name}-alpha`)
+      const alphaVar = allVariables?.find(v => v.name === `${variable.name}-alpha` || v.name === `${variable.name}-opacity`)
       if (alphaVar) {
         const alphaKey = Object.keys(alphaVar.values).find(k => k.toLowerCase() === mode.toLowerCase())
         const alpha = alphaKey !== undefined ? alphaVar.values[alphaKey] : undefined
@@ -211,7 +215,7 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
   }
 
   function attachOpacity(token: Record<string, unknown>, variable: FigmaVariable, c: CollectionInfo): void {
-    const alphaVar = c.collection.variables.find(v => v.name === `${variable.name}-alpha`)
+    const alphaVar = c.collection.variables.find(v => v.name === `${variable.name}-alpha` || v.name === `${variable.name}-opacity`)
     if (!alphaVar) return
     for (let i = 0; i < c.collection.modes.length; i++) {
       const modeKey = c.collection.modes[i].toLowerCase()
@@ -246,7 +250,7 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
   }
 
   function attachUniformOpacity(value: unknown, variable: FigmaVariable, c: CollectionInfo): unknown {
-    const alphaVar = c.collection.variables.find(v => v.name === `${variable.name}-alpha`)
+    const alphaVar = c.collection.variables.find(v => v.name === `${variable.name}-alpha` || v.name === `${variable.name}-opacity`)
     if (!alphaVar) return value
     const alpha = alphaVar.values[c.collection.modes[0]]
     if (typeof alpha !== 'number') return value
@@ -309,7 +313,7 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     for (const variable of collection.variables) {
       const parts = variable.name.split('/')
       const last = parts[parts.length - 1]
-      if (last.endsWith('-alpha')) continue
+      if (isAlphaVarName(last)) continue
       const dash = last.lastIndexOf('-')
       const isVariantVar = c.variantKeys !== null && dash > 0 && c.variantKeys.includes(last.slice(dash + 1))
 
