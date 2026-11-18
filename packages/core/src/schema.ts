@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { SchemaTree, ValidationError } from './types'
 
 const NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/
-const SEGMENT_RE = /^[a-zA-Z0-9_-]+$|\*$/
+const SEGMENT_RE = /^[a-zA-Z0-9_-]+$/
 const OFFSET_RE = /^-?[0-9]+(\.[0-9]+)?(px|rem)$/
 
 const refValue = z
@@ -11,10 +11,8 @@ const refValue = z
       .string()
       .refine(
         p => p.split('.').every(s => SEGMENT_RE.test(s)),
-        'reference paths must be dot-separated names with at most one "*" segment'
+        'reference paths must be dot-separated names'
       )
-      .refine(p => p.split('.').filter(s => s === '*').length <= 1, 'at most one wildcard segment is allowed')
-      .refine(p => !p.startsWith('*'), 'wildcard cannot be the first segment')
   })
   .strict()
 

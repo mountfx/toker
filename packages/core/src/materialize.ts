@@ -71,19 +71,12 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
   const topLevelNames = Object.keys(tree)
   if (topLevelNames.length === 0) issues.push('schema tree is empty')
 
-  const wildcardParents = new Set<string>()
-  const wildcardRefPaths: string[] = []
   const refsByOrigin = new Map<string, Set<string>>()
   const collectRefs = (node: unknown, origin: string): void => {
     if (isRef(node)) {
       const first = node.$ref.split('.')[0]
       if (!refsByOrigin.has(origin)) refsByOrigin.set(origin, new Set())
       refsByOrigin.get(origin)!.add(first)
-      if (node.$ref.includes('*')) {
-        const segments = node.$ref.split('.')
-        wildcardParents.add(segments.slice(0, segments.indexOf('*')).join('.'))
-        wildcardRefPaths.push(node.$ref)
-      }
       return
     }
     if (isDerived(node)) {
@@ -107,31 +100,6 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
   const exposed = topLevelNames.filter(n => !referencedFromOther(n))
   if (exposed.length === 0) issues.push('no exposed top-level node found (every node is referenced by another)')
 
-  let wildcardParent: string | null = null
-  let wildcardSiblings: string[] = []
-  const wildcardParentList = [...wildcardParents]
-  if (wildcardParentList.length > 1) {
-    issues.push(`wildcard refs must share one axis parent, found: ${wildcardParentList.join(', ')}`)
-  } else if (wildcardParentList.length === 1) {
-    wildcardParent = wildcardParentList[0]
-    const parent = resolveInSchema(wildcardParent)
-    if (!isGroup(parent)) {
-      issues.push(`wildcard parent "${wildcardParent}" does not resolve to a group`)
-      wildcardParent = null
-    } else {
-      wildcardSiblings = Object.keys(parent).filter(key => {
-        const probe = wildcardRefPaths.some(ref => {
-          const segments = ref.split('.')
-          const starIndex = segments.indexOf('*')
-          const probePath = [...segments.slice(0, starIndex), key, ...segments.slice(starIndex + 1)].join('.')
-          return resolveInSchema(probePath) !== undefined
-        })
-        return probe
-      })
-      if (wildcardSiblings.length === 0) issues.push(`wildcard parent "${wildcardParent}" has no schemes`)
-    }
-  }
-
   function resolveInSchema(path: string): unknown {
     let current: unknown = tree
     for (const segment of path.split('.')) {
@@ -153,7 +121,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
       if (depth > 16) return
       if (isRef(node)) {
         const target = resolveInSchema(node.$ref)
-        if (isGroup(target)) follow(target, depth + 1)
+        if (isGroup(target)) candidates.push(stripDescription(target))
         return
       }
       if (!isGroup(node)) return
@@ -197,13 +165,53 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
     fail()
   }
 
+  const schemeCandidates: { path: string; keys: string[] }[] = []
+  const walkSchemeMaps = (node: unknown, path: string, depth: number): void => {
+    if (depth > 16 || !isGroup(node)) return
+    const keys = stripDescription(node)
+    if (keys.slice().sort().join(',') === axis.slice().sort().join(',')) {
+      for (const v of Object.values(node)) {
+        if (!isGroup(v)) continue
+        const vKeys = stripDescription(v)
+        const allValueLevel = Object.values(v).every(cv => !isGroup(cv))
+        if (vKeys.length > 0 && allValueLevel) {
+          schemeCandidates.push({ path: `${path}.${vKeys.join('.')}`, keys: vKeys })
+        } else if (vKeys.length > 0) {
+          issues.push(`"${path}.${vKeys.join('.')}": nested groups inside variant values are not supported`)
+        }
+      }
+      return
+    }
+    for (const [childName, v] of Object.entries(node)) walkSchemeMaps(v, `${path}.${childName}`, depth + 1)
+  }
+  for (const name of topLevelNames) walkSchemeMaps(tree[name], name, 0)
+
+  let schemeAxis: string[] = []
+  if (schemeCandidates.length > 0) {
+    const signature = (keys: string[]): string => keys.slice().sort().join(',')
+    const first = schemeCandidates[0].keys
+    const inconsistent = schemeCandidates.filter(c => signature(c.keys) !== signature(first))
+    if (inconsistent.length > 0) {
+      issues.push(
+        `inconsistent scheme key sets: ${schemeCandidates.map(c => `${c.path}=[${c.keys.join(',')}]`).join(', ')} — all scheme-maps must use the same key set`
+      )
+    } else {
+      schemeAxis = first
+    }
+    fail()
+  }
+  const isSchemeMapShape = (v: unknown): boolean => {
+    if (schemeAxis.length === 0 || !isGroup(v)) return false
+    const keys = stripDescription(v)
+    return keys.length === schemeAxis.length && keys.every(k => schemeAxis.includes(k))
+  }
+
   const isVariantToken = (node: unknown, logicalPath: string): boolean => {
-    if (wildcardParent !== null && logicalPath === wildcardParent) return false
     if (!isGroup(node)) return false
     const keys = stripDescription(node)
     if (keys.length !== axis.length || !keys.every(k => axis.includes(k))) return false
     for (const v of Object.values(node)) {
-      if (isGroup(v)) return false
+      if (isGroup(v) && !isSchemeMapShape(v)) return false
     }
     return true
   }
@@ -288,6 +296,25 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
   function materializeValue(value: SchemaValue, logicalPath: string, variant: string | null, originTop: string, figmaVar: string, seen: string[]): ValueResult {
     if (isRef(value)) return materializeRefResult(value.$ref, variant, originTop, seen)
     if (isDerived(value)) return { type: 'value', value: materializeDerived(value, logicalPath, figmaVar, variant, originTop, seen) }
+    if (isGroup(value) && isSchemeMapShape(value)) {
+      const per: Record<string, ResolvedValue> = {}
+      let first: ResolvedValue | null = null
+      for (const key of schemeAxis) {
+        const entry = (value as Record<string, unknown>)[key] as SchemaValue | undefined
+        if (entry === undefined) {
+          issues.push(`scheme-map at "${logicalPath}" is missing scheme "${key}"`)
+          continue
+        }
+        const result = materializeValue(entry, `${logicalPath}.${key}`, variant, originTop, '', seen)
+        if (result.type !== 'value') continue
+        per[key] = result.value
+        if (first === null) first = result.value
+      }
+      if (first === null) {
+        return { type: 'value', value: { kind: 'STRING', value: '', chain: [] } }
+      }
+      return { type: 'value', value: { ...first, perScheme: per } }
+    }
     return { type: 'value', value: materializeLeafValue(value, logicalPath, figmaVar, variant) }
   }
 
@@ -319,7 +346,6 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
       issues.push(`cyclic reference chain involving "${path}"`)
       return { type: 'value', value: { kind: 'STRING', value: '', chain: [] } }
     }
-    if (path.includes('*')) return materializeWildcard(path, variant, originTop, seen)
 
     const target = navigate(path, variant, seen)
     if (!target) {
@@ -336,7 +362,9 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
           issues.push(`variant token "${resolvedPath}" is missing variant "${resolvedVariant}"`)
           return { type: 'value', value: { kind: 'STRING', value: '', chain: [] } }
         }
-        return { type: 'value', value: { ...value, refTarget: `${resolvedPath}.${resolvedVariant}` } }
+        const { perScheme: _stripped, ...clean } = value
+        void _stripped
+        return { type: 'value', value: { ...clean, refTarget: `${resolvedPath}.${resolvedVariant}` } }
       }
       const expanded: VariantValues = {}
       for (const key of axis) {
@@ -390,24 +418,6 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
       return null
     }
     return { resolvedPath: path, variant }
-  }
-
-  function materializeWildcard(path: string, variant: string | null, originTop: string, seen: string[]): ValueResult {
-    const segments = path.split('.')
-    const starIndex = segments.indexOf('*')
-    const per: Record<string, ResolvedValue> = {}
-    let first: ResolvedValue | null = null
-    for (const sibling of wildcardSiblings) {
-      const siblingPath = [...segments.slice(0, starIndex), sibling, ...segments.slice(starIndex + 1)].join('.')
-      const result = materializeRefResult(siblingPath, variant, originTop, seen)
-      if (result.type !== 'value') continue
-      per[sibling] = result.value
-      if (first === null) first = result.value
-    }
-    if (first === null) {
-      return { type: 'value', value: { kind: 'STRING', value: '', chain: [] } }
-    }
-    return { type: 'value', value: { ...first, perScheme: per } }
   }
 
   function ensureToken(logicalPath: string, originTop: string, seen: string[]): TokenInfo {
@@ -512,12 +522,12 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
 
   fail()
 
-  const usesWildcardIn = (node: unknown): boolean => {
+  const usesSchemesIn = (node: unknown): boolean => {
     if (!isGroup(node)) return false
     for (const value of Object.values(node)) {
       if (!isGroup(value)) continue
       if ('perScheme' in value) return true
-      if (usesWildcardIn(value)) return true
+      if (usesSchemesIn(value)) return true
     }
     return false
   }
@@ -525,7 +535,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
   const figmaCollections: FigmaCollection[] = []
   for (const name of topLevelNames) {
     const isExposed = exposed.includes(name)
-    const nodeUsesWildcard = usesWildcardIn(resolvedTree[name])
+    const nodeUsesSchemes = usesSchemesIn(resolvedTree[name])
     const collection: FigmaCollection = {
       name: collectionOf(name),
       modes: ['Default'],
@@ -534,15 +544,15 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
     }
     if (name === contractNode) {
       collection.modes = axis.map(capitalize)
-      if (nodeUsesWildcard) issues.push(`contract node "${name}" must not contain scheme-switching (wildcard) tokens`)
-    } else if (nodeUsesWildcard) {
-      collection.modes = wildcardSiblings.map(capitalize)
+      if (nodeUsesSchemes) issues.push(`contract node "${name}" must not contain scheme-switching tokens`)
+    } else if (nodeUsesSchemes) {
+      collection.modes = schemeAxis.map(capitalize)
     }
-    compileVariables(resolvedTree[name], [], collection, name === contractNode, nodeUsesWildcard, collection.modes)
+    compileVariables(resolvedTree[name], [], collection, name === contractNode, nodeUsesSchemes, collection.modes)
     figmaCollections.push(collection)
   }
 
-  function compileVariables(node: unknown, prefix: string[], collection: FigmaCollection, isContract: boolean, nodeUsesWildcard: boolean, collectionModes: string[]): void {
+  function compileVariables(node: unknown, prefix: string[], collection: FigmaCollection, isContract: boolean, nodeUsesSchemes: boolean, collectionModes: string[]): void {
     if (!isGroup(node)) return
     for (const [name, child] of Object.entries(node)) {
       const record = child as Record<string, unknown>
@@ -560,7 +570,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
         }
         for (const [key, value] of Object.entries(variants)) {
           const variable: FigmaVariable = { name: `${varName}-${key}`, type: value.kind, values: {} }
-          if (nodeUsesWildcard && value.perScheme) {
+          if (nodeUsesSchemes && value.perScheme) {
             for (const [sibling, per] of Object.entries(value.perScheme)) {
               variable.values[capitalize(sibling)] = figmaValue(per)
             }
@@ -574,7 +584,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
       if (record.value !== undefined && isGroup(record.value)) {
         const value = record.value as unknown as ResolvedValue
         const variable: FigmaVariable = { name: varName, type: value.kind, values: {} }
-        if (nodeUsesWildcard && value.perScheme) {
+        if (nodeUsesSchemes && value.perScheme) {
           for (const [sibling, per] of Object.entries(value.perScheme)) {
             variable.values[capitalize(sibling)] = figmaValue(per)
           }
@@ -586,7 +596,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
         collection.variables.push(variable)
         continue
       }
-      compileVariables(child, [...prefix, name], collection, isContract, nodeUsesWildcard, collectionModes)
+      compileVariables(child, [...prefix, name], collection, isContract, nodeUsesSchemes, collectionModes)
     }
   }
 
@@ -684,8 +694,8 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
     resolved: {
       meta: {
         variants: axis,
-        schemes: wildcardSiblings,
-        defaultScheme: wildcardSiblings[0] ?? '',
+        schemes: schemeAxis,
+        defaultScheme: schemeAxis[0] ?? '',
         contractNode: contractNode ?? ''
       },
       tree: resolvedTree

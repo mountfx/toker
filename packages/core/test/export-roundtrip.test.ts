@@ -10,13 +10,22 @@ describe('export roundtrip (reverse mapping)', () => {
     expect(JSON.stringify(round.figma)).toEqual(JSON.stringify(original.figma))
   })
 
-  it('reconstructs wildcard switching refs', () => {
+  it('reconstructs per-scheme scheme-maps', () => {
     const original = materializeTree(shadcnSchema, shadcnData)
     const { schema } = reverseMapFigma(original.figma)
     const scheme = schema.scheme as Record<string, any>
-    expect(scheme.primary.light).toEqual({ $ref: 'color.schemes.*.600' })
-    expect(scheme.primary.dark).toEqual({ $ref: 'color.schemes.*.400' })
-    expect(scheme.ring.light).toEqual({ $ref: 'color.schemes.*.500' })
+    expect(scheme.primary.light).toEqual({
+      brand: { $ref: 'color.brand.600' },
+      ocean: { $ref: 'color.ocean.600' }
+    })
+    expect(scheme.primary.dark).toEqual({
+      brand: { $ref: 'color.brand.400' },
+      ocean: { $ref: 'color.ocean.400' }
+    })
+    expect(scheme.ring.light).toEqual({
+      brand: { $ref: 'color.brand.500' },
+      ocean: { $ref: 'color.ocean.500' }
+    })
   })
 
   it('reconstructs non-switching scheme tokens via inheritance refs', () => {
@@ -31,15 +40,21 @@ describe('export roundtrip (reverse mapping)', () => {
     const original = materializeTree(shadcnSchema, shadcnData)
     const { schema } = reverseMapFigma(original.figma)
     const mode = schema.mode as Record<string, any>
-    expect(mode.primary).toEqual({ $ref: 'scheme.primary' })
-    expect(mode.background).toEqual({ $ref: 'scheme.background' })
+    expect(mode.primary).toEqual({
+      light: { $ref: 'scheme.primary' },
+      dark: { $ref: 'scheme.primary' }
+    })
+    expect(mode.background).toEqual({
+      light: { $ref: 'scheme.background' },
+      dark: { $ref: 'scheme.background' }
+    })
   })
 
   it('inlines color literals at the Color level', () => {
     const original = materializeTree(shadcnSchema, shadcnData)
     const { schema } = reverseMapFigma(original.figma)
     const color = schema.color as Record<string, any>
-    expect((color.natural as any)['50']).toBe('#fafafa')
+    expect((color.neutral as any)['50']).toBe('#fafafa')
     expect((color.static as any).white).toBe('#ffffff')
   })
 

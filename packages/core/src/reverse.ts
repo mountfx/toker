@@ -189,23 +189,6 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     return { path: basePath, strippedVariant }
   }
 
-  function detectWildcard(paths: string[], modeNames: string[]): string | null {
-    if (paths.length < 2) return null
-    const split = paths.map(p => p.split('.'))
-    const length = split[0].length
-    if (!split.every(s => s.length === length)) return null
-    let differing: number | null = null
-    for (let i = 0; i < length; i++) {
-      const values = split.map(s => s[i])
-      const unique = new Set(values)
-      if (unique.size === 1) continue
-      if (differing !== null) return null
-      differing = i
-    }
-    if (differing === null) return null
-    return [...split[0].slice(0, differing), '*', ...split[0].slice(differing + 1)].join('.')
-  }
-
   function leafValue(variable: FigmaVariable, mode: string): unknown {
     const value = variable.values[mode]
     if (value === undefined) return undefined
@@ -213,25 +196,26 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     return value
   }
 
-  function multiModeRef(resolutions: AliasResolution[], modeNames: string[], label: string, enclosingVariant: string | null): unknown {
+  function multiModeValues(resolutions: AliasResolution[], modeNames: string[], label: string, enclosingVariant: string | null): unknown {
     const uniquePaths = new Set(resolutions.map(r => r.path))
     if (uniquePaths.size === 1) {
-      const { path, strippedVariant } = resolutions[0]
-      if (enclosingVariant !== null) {
-        if (strippedVariant === enclosingVariant) return { $ref: path }
+      const uniformStripped = new Set(resolutions.map(r => r.strippedVariant))
+      if (uniformStripped.size === 1) {
+        const { path, strippedVariant } = resolutions[0]
+        if (enclosingVariant !== null && strippedVariant === enclosingVariant) return { $ref: path }
         if (strippedVariant !== null) return { $ref: `${path}.${strippedVariant}` }
+        return { $ref: path }
       }
-      return { $ref: path }
     }
-    const wildcard = detectWildcard(
-      resolutions.map(r => (r.strippedVariant !== null ? `${r.path}.${r.strippedVariant}` : r.path)),
-      modeNames
-    )
-    if (wildcard !== null) return { $ref: wildcard }
-    warnings.push(`${label}: per-mode values differ without a reconstructable pattern, using the first mode`)
-    const { path, strippedVariant } = resolutions[0]
-    if (strippedVariant !== null) return { $ref: `${path}.${strippedVariant}` }
-    return { $ref: path }
+    const out: Record<string, unknown> = {}
+    for (let i = 0; i < resolutions.length; i++) {
+      const { path, strippedVariant } = resolutions[i]
+      const mode = modeNames[i]
+      if (strippedVariant !== null && strippedVariant === mode) out[mode] = { $ref: path }
+      else if (strippedVariant !== null) out[mode] = { $ref: `${path}.${strippedVariant}` }
+      else out[mode] = { $ref: path }
+    }
+    return out
   }
 
   function variableValue(variable: FigmaVariable, c: CollectionInfo, enclosingVariant: string | null): unknown {
@@ -269,7 +253,7 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     const resolutions = (perMode as ({ $ref: string } | { $alias: string })[]).map(v =>
       resolvePath(referencePathOf(v))
     )
-    return multiModeRef(resolutions, modeNames, `${c.key}/${variable.name}`, enclosingVariant)
+    return multiModeValues(resolutions, modeNames, `${c.key}/${variable.name}`, enclosingVariant)
   }
 
   for (const collection of figma.collections) {
@@ -302,7 +286,7 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
             const resolutions = (perMode as ({ $ref: string } | { $alias: string })[]).map(v =>
               resolvePath(referencePathOf(v))
             )
-            token[variant] = multiModeRef(resolutions, modes.map(m => m.toLowerCase()), label, variant)
+            token[variant] = multiModeValues(resolutions, modes.map(m => m.toLowerCase()), label, variant)
           }
         } else {
           const raw = variable.values[modes[0]]

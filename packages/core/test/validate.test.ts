@@ -13,25 +13,25 @@ describe('materialization validation', () => {
 
   it('rejects unknown reference paths', () => {
     const schema: any = structuredClone(shadcnSchema)
-    schema.theme.broken = { light: { $ref: 'color.nope.1' }, dark: { $ref: 'color.natural.50' } }
+    schema.theme.broken = { light: { $ref: 'color.nope.1' }, dark: { $ref: 'color.neutral.50' } }
     expect(() => materialize(schema)).toThrow(/does not resolve/)
   })
 
   it('rejects references to groups', () => {
     const schema: any = structuredClone(shadcnSchema)
-    schema.theme.broken = { light: { $ref: 'color.natural' }, dark: { $ref: 'color.natural' } }
+    schema.theme.broken = { light: { $ref: 'color.neutral' }, dark: { $ref: 'color.neutral' } }
     expect(() => materialize(schema)).toThrow(/points at a group/)
   })
 
   it('requires data for every placeholder', () => {
     const data: any = structuredClone(shadcnData)
-    delete (data.color.schemes.brand as any)['600']
-    expect(() => materialize(shadcnSchema, data)).toThrow(/missing data for placeholder "color" at "color.schemes.brand.600"/)
+    delete (data.color.brand as any)['600']
+    expect(() => materialize(shadcnSchema, data)).toThrow(/missing data for placeholder "color" at "color.brand.600"/)
   })
 
   it('rejects non-hex data for color placeholders', () => {
     const data: any = structuredClone(shadcnData)
-    data.color.natural['50'] = 'not-a-color'
+    data.color.neutral['50'] = 'not-a-color'
     expect(() => materialize(shadcnSchema, data)).toThrow(/must be a hex color/)
   })
 
@@ -48,25 +48,28 @@ describe('materialization validation', () => {
 
   it('drops nodes with inconsistent variant key sets from contract candidacy', () => {
     const schema: any = structuredClone(shadcnSchema)
-    schema.mode.other = { $ref: 'color.natural' }
+    schema.mode.other = { $ref: 'color.neutral' }
     expect(() => materialize(schema)).toThrow(/no contract layer found/)
   })
 
-  it('rejects multiple wildcard parents', () => {
+  it('rejects inconsistent scheme key sets', () => {
     const schema: any = structuredClone(shadcnSchema)
-    schema.color.schemes2 = structuredClone(schema.color.schemes)
-    schema.color.schemes2.brand = { ...schema.color.schemes2.brand }
-    schema.scheme.primary = {
-      light: { $ref: 'color.schemes2.*.600' },
-      dark: { $ref: 'color.schemes.*.400' }
+    schema.scheme.primary.light = {
+      brand: { $ref: 'color.brand.600' },
+      ocean: { $ref: 'color.ocean.600' },
+      extra: { $ref: 'color.brand.700' }
     }
-    expect(() => materialize(schema)).toThrow(/wildcard refs must share one axis parent/)
+    expect(() => materialize(schema)).toThrow(/inconsistent scheme key sets/)
   })
 
-  it('rejects wildcard refs in the contract node', () => {
+  it('rejects unknown schemes in scheme-maps', () => {
     const schema: any = structuredClone(shadcnSchema)
-    schema.mode.primary = { $ref: 'color.schemes.*.600' }
-    expect(() => materialize(schema)).toThrow(/contract node "mode" must not contain scheme-switching/)
+    schema.scheme.primary.light = {
+      brand: { $ref: 'color.brand.600' },
+      ocean: { $ref: 'color.ocean.600' },
+      extra: { $ref: 'color.brand.700' }
+    }
+    expect(() => materialize(schema)).toThrow(/inconsistent scheme key sets/)
   })
 
   it('rejects derived tokens with non-length bases', () => {

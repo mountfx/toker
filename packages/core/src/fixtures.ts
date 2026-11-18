@@ -1,20 +1,18 @@
 export const shadcnSchema = {
   color: {
-    schemes: {
-      brand: { 50: 'color', 100: 'color', 200: 'color', 300: 'color', 400: 'color', 500: 'color', 600: 'color', 700: 'color', 800: 'color', 900: 'color', 950: 'color' },
-      ocean: { 50: 'color', 100: 'color', 200: 'color', 300: 'color', 400: 'color', 500: 'color', 600: 'color', 700: 'color', 800: 'color', 900: 'color', 950: 'color' }
-    },
-    natural: { 50: 'color', 100: 'color', 200: 'color', 300: 'color', 400: 'color', 500: 'color', 600: 'color', 700: 'color', 800: 'color', 900: 'color', 950: 'color' },
+    brand: { 50: 'color', 100: 'color', 200: 'color', 300: 'color', 400: 'color', 500: 'color', 600: 'color', 700: 'color', 800: 'color', 900: 'color', 950: 'color' },
+    ocean: { 50: 'color', 100: 'color', 200: 'color', 300: 'color', 400: 'color', 500: 'color', 600: 'color', 700: 'color', 800: 'color', 900: 'color', 950: 'color' },
+    neutral: { 50: 'color', 100: 'color', 200: 'color', 300: 'color', 400: 'color', 500: 'color', 600: 'color', 700: 'color', 800: 'color', 900: 'color', 950: 'color' },
     danger: { 50: 'color', 100: 'color', 200: 'color', 300: 'color', 400: 'color', 500: 'color', 600: 'color', 700: 'color', 800: 'color', 900: 'color', 950: 'color' },
     static: { white: '#ffffff', black: '#000000' }
   },
   theme: {
-    surface: { light: { $ref: 'color.natural.50' }, dark: { $ref: 'color.natural.950' } },
-    'surface-raised': { light: { $ref: 'color.natural.100' }, dark: { $ref: 'color.natural.900' } },
-    content: { light: { $ref: 'color.natural.950' }, dark: { $ref: 'color.natural.50' } },
-    'muted-surface': { light: { $ref: 'color.natural.100' }, dark: { $ref: 'color.natural.800' } },
-    'muted-content': { light: { $ref: 'color.natural.500' }, dark: { $ref: 'color.natural.400' } },
-    'border-hairline': { light: { $ref: 'color.natural.200' }, dark: { $ref: 'color.natural.800' } }
+    surface: { light: { $ref: 'color.neutral.50' }, dark: { $ref: 'color.neutral.950' } },
+    'surface-raised': { light: { $ref: 'color.neutral.100' }, dark: { $ref: 'color.neutral.900' } },
+    content: { light: { $ref: 'color.neutral.950' }, dark: { $ref: 'color.neutral.50' } },
+    'muted-surface': { light: { $ref: 'color.neutral.100' }, dark: { $ref: 'color.neutral.800' } },
+    'muted-content': { light: { $ref: 'color.neutral.500' }, dark: { $ref: 'color.neutral.400' } },
+    'border-hairline': { light: { $ref: 'color.neutral.200' }, dark: { $ref: 'color.neutral.800' } }
   },
   scheme: {
     background: {
@@ -40,7 +38,7 @@ export const shadcnSchema = {
     popover: {
       description: 'Popover surface',
       light: { $ref: 'color.static.white' },
-      dark: { $ref: 'color.natural.900' }
+      dark: { $ref: 'color.neutral.900' }
     },
     'popover-foreground': {
       description: 'Popover text color',
@@ -49,8 +47,14 @@ export const shadcnSchema = {
     },
     primary: {
       description: 'Primary action color',
-      light: { $ref: 'color.schemes.*.600' },
-      dark: { $ref: 'color.schemes.*.400' }
+      light: {
+        brand: { $ref: 'color.brand.600' },
+        ocean: { $ref: 'color.ocean.600' }
+      },
+      dark: {
+        brand: { $ref: 'color.brand.400' },
+        ocean: { $ref: 'color.ocean.400' }
+      }
     },
     'primary-foreground': {
       description: 'Text on primary',
@@ -59,8 +63,8 @@ export const shadcnSchema = {
     },
     secondary: {
       description: 'Secondary action color',
-      light: { $ref: 'color.natural.100' },
-      dark: { $ref: 'color.natural.800' }
+      light: { $ref: 'color.neutral.100' },
+      dark: { $ref: 'color.neutral.800' }
     },
     'secondary-foreground': {
       description: 'Text on secondary',
@@ -79,8 +83,8 @@ export const shadcnSchema = {
     },
     accent: {
       description: 'Accent / hover surface',
-      light: { $ref: 'color.natural.100' },
-      dark: { $ref: 'color.natural.800' }
+      light: { $ref: 'color.neutral.100' },
+      dark: { $ref: 'color.neutral.800' }
     },
     'accent-foreground': {
       description: 'Accent text color',
@@ -109,13 +113,19 @@ export const shadcnSchema = {
     },
     ring: {
       description: 'Focus ring color',
-      light: { $ref: 'color.schemes.*.500' },
-      dark: { $ref: 'color.schemes.*.500' }
+      light: {
+        brand: { $ref: 'color.brand.500' },
+        ocean: { $ref: 'color.ocean.500' }
+      },
+      dark: {
+        brand: { $ref: 'color.brand.500' },
+        ocean: { $ref: 'color.ocean.500' }
+      }
     },
     dimmed: {
       description: 'De-emphasized surface below muted',
-      light: { $ref: 'color.natural.100' },
-      dark: { $ref: 'color.natural.900' }
+      light: { $ref: 'color.neutral.100' },
+      dark: { $ref: 'color.neutral.900' }
     },
     'dimmed-foreground': {
       description: 'De-emphasized text color',
@@ -125,7 +135,7 @@ export const shadcnSchema = {
     elevated: {
       description: 'Surface above card',
       light: { $ref: 'color.static.white' },
-      dark: { $ref: 'color.natural.800' }
+      dark: { $ref: 'color.neutral.800' }
     },
     'elevated-foreground': {
       description: 'Text on elevated surface',
@@ -189,17 +199,15 @@ export type ShadcnSchema = typeof shadcnSchema
 
 export const shadcnData = {
   color: {
-    schemes: {
-      brand: {
-        50: '#f5f3ff', 100: '#ede9fe', 200: '#ddd6fe', 300: '#c4b5fd', 400: '#a78bfa', 500: '#8b5cf6',
-        600: '#7c3aed', 700: '#6d28d9', 800: '#5b21b6', 900: '#4c1d95', 950: '#2e1065'
-      },
-      ocean: {
-        50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4', 400: '#2dd4bf', 500: '#14b8a6',
-        600: '#0d9488', 700: '#0f766e', 800: '#115e59', 900: '#134e4a', 950: '#042f2e'
-      }
+    brand: {
+      50: '#f5f3ff', 100: '#ede9fe', 200: '#ddd6fe', 300: '#c4b5fd', 400: '#a78bfa', 500: '#8b5cf6',
+      600: '#7c3aed', 700: '#6d28d9', 800: '#5b21b6', 900: '#4c1d95', 950: '#2e1065'
     },
-    natural: {
+    ocean: {
+      50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4', 400: '#2dd4bf', 500: '#14b8a6',
+      600: '#0d9488', 700: '#0f766e', 800: '#115e59', 900: '#134e4a', 950: '#042f2e'
+    },
+    neutral: {
       50: '#fafafa', 100: '#f5f5f5', 200: '#e5e5e5', 300: '#d4d4d4', 400: '#a3a3a3', 500: '#737373',
       600: '#525252', 700: '#404040', 800: '#262626', 900: '#171717', 950: '#0a0a0a'
     },

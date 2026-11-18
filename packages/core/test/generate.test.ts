@@ -22,9 +22,9 @@ describe('generate (shadcn fixture)', () => {
   })
 
   it('materializes placeholders from the mirrored data', () => {
-    const natural50 = (result.resolved.tree.color as Record<string, any>).natural['50']
-    expect(natural50.value.value).toBe('#fafafa')
-    expect(natural50.value.kind).toBe('COLOR')
+    const neutral50 = (result.resolved.tree.color as Record<string, any>).neutral['50']
+    expect(neutral50.value.value).toBe('#fafafa')
+    expect(neutral50.value.kind).toBe('COLOR')
   })
 
   it('resolves variant inheritance through the chain', () => {
@@ -32,18 +32,18 @@ describe('generate (shadcn fixture)', () => {
     expect(primary.variants.light.chain).toEqual([
       'mode.primary.light',
       'scheme.primary.light',
-      'color.schemes.brand.600'
+      'color.brand.600'
     ])
     expect(primary.variants.dark.value).toBe('#a78bfa')
   })
 
-  it('compiles wildcard scheme switching into per-scheme Figma values', () => {
+  it('compiles scheme-maps into per-scheme Figma values', () => {
     const scheme = result.figma.collections.find(c => c.name === 'Scheme')!
     expect(scheme.modes).toEqual(['Brand', 'Ocean'])
     const primary = scheme.variables.find(v => v.name === 'primary-light')!
     expect(primary.values).toEqual({
-      Brand: { $ref: 'color.schemes.brand.600' },
-      Ocean: { $ref: 'color.schemes.ocean.600' }
+      Brand: { $ref: 'color.brand.600' },
+      Ocean: { $ref: 'color.ocean.600' }
     })
   })
 
@@ -64,7 +64,7 @@ describe('generate (shadcn fixture)', () => {
   it('flattens theme tokens with variant suffixes', () => {
     const theme = result.figma.collections.find(c => c.name === 'Theme')!
     expect(theme.variables.find(v => v.name === 'surface-light')!.values).toEqual({
-      Default: { $ref: 'color.natural.50' }
+      Default: { $ref: 'color.neutral.50' }
     })
   })
 

@@ -21,9 +21,20 @@ The engine is generic: no shadcn knowledge in code. `shadcn.schema.json` is a co
     "natural": { "50": "color", ..., "950": "color" },
     "static": { "white": "#ffffff", "black": "#000000" }
   },
-  "theme":  { "surface": { "light": {"$ref": "color.natural.50"}, "dark": {"$ref": "color.natural.950"} } },
-  "scheme": { "primary": { "light": {"$ref": "color.schemes.*.600"}, "dark": {"$ref": "color.schemes.*.400"} } },
-  "mode":   { "primary": {"$ref": "scheme.primary"}, "background": {"$ref": "scheme.background"} },
+  "theme":  { "surface": { "light": {"$ref": "color.neutral.50"}, "dark": {"$ref": "color.neutral.950"} } },
+  "scheme": {
+    "primary": {
+      "light": {
+        "brand": { "$ref": "color.brand.600" },
+        "ocean": { "$ref": "color.ocean.600" }
+      },
+      "dark": {
+        "brand": { "$ref": "color.brand.400" },
+        "ocean": { "$ref": "color.ocean.400" }
+      }
+    }
+  },
+  "mode":   { "primary": {"$ref": "scheme.primary"} },
   "radii":  { "radius": "1rem", "radius-sm": {"$base": "radii.radius", "$offset": "-4px"} },
   "typography": { "font-sans": "Inter", "text-sm": "0.875rem" }
 }
@@ -36,7 +47,7 @@ The engine is generic: no shadcn knowledge in code. `shadcn.schema.json` is a co
 | `"color"` / `"number"` / `"string"` | typed placeholder — filled from `data.json`, which **mirrors the placeholder subtrees shape-for-shape** |
 | `{ "light": …, "dark": … }` | variant-keyed token — the keys *are* the variant axis (inferred from the sink node); optional `description` key feeds AGENTS.md |
 | `{$ref: "a.b.c[.variant]"}` | path reference — inherits the current variant when the target is variant-keyed; explicit key allows cross-variant refs; cycles rejected |
-| `{$ref: "a.*.b"}` | wildcard ref — one `*` segment; siblings of `*` are the color schemes; materializes as one value per sibling |
+| **scheme-map** `{ "brand": value, "ocean": value }` | a value keyed by the switchable scales — one value per color scheme; entries may be refs or literals; every scheme must be defined (full coverage). Nested inside variant values or as bare token values |
 | `{$base, $offset}` | derived token — CSS `calc(var(--base) ± offset)`, Figma computed literal |
 
 ## Compiler inference (no output concerns in the schema)
@@ -45,11 +56,11 @@ The engine is generic: no shadcn knowledge in code. `shadcn.schema.json` is a co
 | --- | --- |
 | Top-level node referenced by no other top-level node | **exposed**: published |
 | The exposed node that expands variant-keyed tokens | **contract layer**: one Figma mode per variant (Light/Dark), tokens drive CSS/AGENTS/tokens.json, `hiddenFromPublishing = false` |
-| Nodes containing wildcard values | Figma collection with one mode per scheme (the Scheme switch); CSS uses the first scheme (default) |
+| Nodes containing scheme-maps (perScheme values) | Figma collection with one mode per scheme (the Scheme switch); CSS uses the first scheme (default) |
 | Everything else | hidden single-mode machinery collections |
 | Variant keys anywhere | non-sink tokens flatten to `name-<variant>` variables internally — the two-toggle Figma system (Scheme × Mode) falls out of the tree |
 
-Validation is coherence only: refs resolve, variant keys complete and consistent, wildcards share one axis parent, contract node is wildcard-free, data mirrors placeholders exactly.
+Validation is coherence only: refs resolve, variant keys complete and consistent, all scheme-maps share one key set (the scheme axis, full coverage required), data mirrors placeholders exactly.
 
 ## Usage
 
@@ -71,7 +82,7 @@ node packages/cli/dist/index.js lint src/ --schema shadcn.schema.json --data dat
 1. Build: `pnpm --filter @token-schema/figma-plugin build`
 2. Figma: *Plugins → Development → Import plugin from manifest…* → `packages/figma-plugin/manifest.json`
 3. **Import variables**: pick `tokens/figma.json` — creates `Color → Theme → Scheme → Mode → Radii → …` collections with modes and `$ref` wiring (the plugin resolves each ref to a variable by probing the file: grouped `a/b/c` first, flattened `a/b-c` second; idempotent re-imports update values and remove stale variables)
-4. **Export schema**: reads the file's local variables and reconstructs a token tree (color values inlined, wildcard refs recovered from per-mode values) — roundtrip verified by `test/export-roundtrip.test.ts`
+4. **Export schema**: reads the file's local variables and reconstructs a token tree (color values inlined, per-scheme values reconstructed as scheme-maps) — roundtrip verified by `test/export-roundtrip.test.ts`
 5. Manual test checklist:
    - Scheme collection has one mode per scheme; Mode collection has Light/Dark
    - `Scheme/primary-light` shows different alias per mode column; `Scheme/background-light` shows the same alias
@@ -100,7 +111,7 @@ Need a new token? Edit the schema tree and regenerate — the wiring rebuilds ev
 
 ## Deliberate limitations (v2)
 
-- CSS resolves one default scheme (first wildcard sibling); scheme switching in CSS is a future projection.
+- CSS resolves one default scheme (first scheme key); scheme switching in CSS is a future projection.
 - Uniform-key groups are inferred as variant axes — a group of tokens that coincidentally shares key sets with the variant axis must be restructured.
 - No Tokens Studio export; sidebar/chart shadcn tokens not in the reference schema.
 - `lint` checks raw colors + unknown CSS variables only (Tailwind class scanning intentionally omitted).
