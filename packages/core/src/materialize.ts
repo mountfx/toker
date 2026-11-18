@@ -354,7 +354,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
         return { type: 'value', value: base }
       }
       const alphaByte = Math.round(alpha * 255).toString(16).padStart(2, '0')
-      const hex = `${String(base.value).slice(0, 6)}${alphaByte}`
+      const hex = `#${String(base.value).replace('#', '').slice(0, 6)}${alphaByte}`
       const oklch = (base.oklch ?? '').replace(/\)$/, ` / ${alpha})`)
       return {
         type: 'value',
@@ -633,6 +633,9 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
   }
 
   function figmaValue(value: ResolvedValue): FigmaValue {
+    if (value.alpha !== undefined && value.kind === 'COLOR') {
+      return value.value as string
+    }
     if (value.refTarget) return { $path: value.refTarget }
     return value.kind === 'COLOR' ? (value.value as string) : value.value
   }

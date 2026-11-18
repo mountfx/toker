@@ -352,7 +352,7 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
           if (!perMode.every(isReferenceValue)) {
             const firstRef = perMode.find(isReferenceValue) as { $path: string } | { $alias: string } | undefined
             if (!firstRef) {
-              token[variant] = (() => { const lv = leafValue(variable, modes[0], c.collection.variables); console.log('DEBUG leaf:', variable.name, variant, '→', JSON.stringify(lv).slice(0, 150)); return lv })()
+              token[variant] = (() => { leafValue(variable, modes[0], c.collection.variables) })()
             } else {
               warnings.push(`${label}.${variant}: per-scheme values are mixed references and literals, using the reference`)
               const { path, strippedVariant } = resolvePath(referencePathOf(firstRef))
