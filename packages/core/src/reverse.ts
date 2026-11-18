@@ -59,6 +59,7 @@ interface CollectionInfo {
   key: string
   collection: FigmaCollection
   variantKeys: string[] | null
+  needsFill?: boolean
 }
 
 interface AliasResolution {
@@ -130,19 +131,43 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     infoByKey.set(entry.key, entry)
   }
 
-  let widestAxis = 0
-  for (const c of info.values()) {
-    if (c.variantKeys) widestAxis = Math.max(widestAxis, c.variantKeys.length)
-    if (c.collection.modes.length > 1) {
-      widestAxis = Math.max(widestAxis, c.collection.modes.length)
-    }
+  const multiMode = figma.collections.filter(c => c.modes.length > 1)
+  if (multiMode.length === 0) {
+    warnings.push('no multi-mode collections found — the schema will have no variant or scheme axes')
   }
+  const contractSource = multiMode.length > 0 ? multiMode[multiMode.length - 1] : null
+  const variantAxis = contractSource ? contractSource.modes.map(m => m.toLowerCase()) : []
+  const schemeAxes: string[][] = []
+  for (const c of multiMode) {
+    if (contractSource && c.name === contractSource.name) continue
+    schemeAxes.push(c.modes.map(m => m.toLowerCase()))
+  }
+  const schemeAxisDistinct = new Set(schemeAxes.map(a => a.slice().sort().join(',')))
+  if (schemeAxisDistinct.size > 1) {
+    warnings.push(
+      `multi-mode collections use inconsistent scheme key sets: ${schemeAxes.map(a => `[${a.join(',')}]`).join(', ')}`
+    )
+  }
+  const schemeAxis = schemeAxes[0] ?? []
+
   for (const c of info.values()) {
-    if (c.variantKeys && c.variantKeys.length < widestAxis) {
-      warnings.push(
-        `collection "${c.collection.name}" has variant keys [${c.variantKeys.join(',')}] which are narrower than the widest axis (${widestAxis} keys) — exported as bare tokens with the suffix kept in the name`
-      )
-      c.variantKeys = null
+    if (c.variantKeys !== null) {
+      const keys = c.variantKeys
+      const missing = variantAxis.filter(k => !keys.includes(k))
+      if (missing.length > 0) {
+        warnings.push(
+          `collection "${c.collection.name}" is missing variants: ${missing.join(', ')} — filled with copies of the existing ones`
+        )
+        c.needsFill = true
+        c.variantKeys = [...keys, ...missing]
+      }
+      const extra = c.variantKeys.filter(k => !variantAxis.includes(k))
+      if (extra.length > 0) {
+        warnings.push(
+          `collection "${c.collection.name}" has variant keys not in the variant axis: ${extra.join(', ')} — they are kept as-is`
+        )
+        c.variantKeys = c.variantKeys.filter(k => variantAxis.includes(k))
+      }
     }
   }
 
@@ -327,7 +352,7 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
           if (!perMode.every(isReferenceValue)) {
             const firstRef = perMode.find(isReferenceValue) as { $path: string } | { $alias: string } | undefined
             if (!firstRef) {
-              token[variant] = leafValue(variable, modes[0], c.collection.variables)
+              token[variant] = (() => { const lv = leafValue(variable, modes[0], c.collection.variables); console.log('DEBUG leaf:', variable.name, variant, '→', JSON.stringify(lv).slice(0, 150)); return lv })()
             } else {
               warnings.push(`${label}.${variant}: per-scheme values are mixed references and literals, using the reference`)
               const { path, strippedVariant } = resolvePath(referencePathOf(firstRef))
@@ -360,6 +385,26 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
       const value = variableValue(variable, c, null, c.collection.variables)
       setPath(tree, [c.key, ...parts], value)
     }
+  }
+
+  for (const c of info.values()) {
+    if (c.needsFill && c.variantKeys) {
+      fillIncompleteVariants(tree[c.key], c.variantKeys)
+    }
+  }
+
+  function fillIncompleteVariants(node: unknown, variantKeys: string[]): void {
+    if (!isGroup(node)) return
+    const keys = Object.keys(node).filter(k => k !== 'description')
+    const allValueLevel = Object.values(node).every(v => !isGroup(v))
+    if (keys.length > 0 && allValueLevel && keys.length < variantKeys.length) {
+      const sample = node[keys[0]]
+      for (const vk of variantKeys) {
+        if (!keys.includes(vk)) node[vk] = structuredClone(sample)
+      }
+      return
+    }
+    for (const v of Object.values(node)) fillIncompleteVariants(v, variantKeys)
   }
 
   zodIssues.push(...parseTokenTreeIssues(tree))
