@@ -4,6 +4,10 @@ import type { FigmaAliasValue, FigmaCollection, FigmaOutput, FigmaValue, FigmaVa
 import { exportTokenTree, type ExportStats } from './export'
 import { planImport } from './import'
 
+/** bumps with every change — shows up in every figma notification so a stale
+ * plugin session is immediately obvious */
+const BUILD = 'build-4'
+
 figma.showUI(__html__, { width: 420, height: 800 })
 
 interface ExportMessage {
@@ -42,7 +46,8 @@ figma.ui.onmessage = async (msg: PluginMessage) => {
     }
     if (msg?.type === 'import') {
       const { count, failures } = await importTree(msg.tree)
-      figma.ui.postMessage({ type: 'done', count, warnings: failures })
+      figma.notify(`token-schema ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
+      figma.ui.postMessage({ type: 'done', count, warnings: failures, build: BUILD })
     }
     if (msg?.type === 'generate') {
       const target = schemaTargets.find(t => t.name === msg.target)
@@ -54,6 +59,7 @@ figma.ui.onmessage = async (msg: PluginMessage) => {
       // never import a broken tree — issues mean refs would not resolve and
       // the variables would come out unset
       if (issues.length > 0) {
+        figma.notify(`token-schema ${BUILD}: generation failed — ${issues.length} issues`)
         figma.ui.postMessage({ type: 'error', message: issues.join('\n') })
         return
       }
