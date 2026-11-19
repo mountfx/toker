@@ -38,6 +38,41 @@ function isRefValue(v: unknown): v is TokenRef {
   return isPlainObject(v) && '$path' in v
 }
 
+/**
+ * deterministic import ordering: digit chunks compare numerically (50 before
+ * 100), non-digit chunks lexically, digits before letters. numeric ties fall
+ * back to lexical order ('50' vs '050').
+ */
+export function compareNatural(a: string, b: string): number {
+  const ca = a.match(/\d+|\D+/g) ?? []
+  const cb = b.match(/\d+|\D+/g) ?? []
+  for (let i = 0; i < Math.max(ca.length, cb.length); i++) {
+    const x = ca[i] ?? ''
+    const y = cb[i] ?? ''
+    if (x === y) continue
+    const numX = /^\d/.test(x)
+    const numY = /^\d/.test(y)
+    if (numX && numY) {
+      const diff = Number(x) - Number(y)
+      if (diff !== 0) return diff < 0 ? -1 : 1
+      return x < y ? -1 : 1
+    }
+    if (numX !== numY) return numX ? -1 : 1
+    return x < y ? -1 : 1
+  }
+  return 0
+}
+
+function compareVariableName(a: string, b: string): number {
+  const as = a.split('/')
+  const bs = b.split('/')
+  for (let i = 0; i < Math.max(as.length, bs.length); i++) {
+    const cmp = compareNatural(as[i] ?? '', bs[i] ?? '')
+    if (cmp !== 0) return cmp
+  }
+  return 0
+}
+
 export function planImport(tree: TokenTree): ImportPlan {
   const warnings: string[] = []
   const collections: ImportCollection[] = []
@@ -59,6 +94,11 @@ export function planImport(tree: TokenTree): ImportPlan {
     const variables: ImportVariable[] = []
     walk(node, [], collectionKey, modeNames, tree, warnings, variables)
     collections.push({ name: collectionKey, modes: modeNames, variables })
+  }
+
+  collections.sort((a, b) => compareNatural(a.name, b.name))
+  for (const collection of collections) {
+    collection.variables.sort((a, b) => compareVariableName(a.name, b.name))
   }
 
   return { collections, warnings }

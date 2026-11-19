@@ -1,7 +1,58 @@
 import { describe, it, expect } from 'vitest'
-import { planImport } from '../src/import'
+import { planImport, compareNatural } from '../src/import'
 import { exportTokenTree } from '../src/export'
 import type { FigmaOutput } from '../src/figma-types'
+
+describe('import ordering', () => {
+  it('sorts numeric increments numerically, not lexically', () => {
+    const plan = planImport({
+      color: {
+        modes: ['Mode 1'],
+        neutral: { '950': '#0a0a0a', '50': '#fafafa', '900': '#171717', '100': '#e5e5e5' }
+      }
+    })
+    expect(plan.collections[0].variables.map(v => v.name)).toEqual([
+      'neutral/50',
+      'neutral/100',
+      'neutral/900',
+      'neutral/950'
+    ])
+  })
+
+  it('sorts segments alphabetically and digits before letters', () => {
+    const plan = planImport({
+      tokens: {
+        modes: ['Default'],
+        base: { white: '#ffffff', black: '#000000' },
+        radii: { lg: 12, '2xl': 24, md: 8 }
+      }
+    })
+    expect(plan.collections[0].variables.map(v => v.name)).toEqual([
+      'base/black',
+      'base/white',
+      'radii/2xl',
+      'radii/lg',
+      'radii/md'
+    ])
+  })
+
+  it('sorts collections by name regardless of json key order', () => {
+    const plan = planImport({
+      typography: { modes: ['Mode 1'], font: 'Inter' },
+      color: { modes: ['Mode 1'], base: '#ffffff' },
+      scheme: { modes: ['Mode 1'], a: '#ffffff' }
+    })
+    expect(plan.collections.map(c => c.name)).toEqual(['color', 'scheme', 'typography'])
+  })
+
+  it('compares natural chunks directly', () => {
+    expect(compareNatural('50', '100')).toBeLessThan(0)
+    expect(compareNatural('2xl', 'lg')).toBeLessThan(0)
+    expect(compareNatural('black', 'white')).toBeLessThan(0)
+    expect(compareNatural('Mode 1', 'Mode 10')).toBeLessThan(0)
+    expect(compareNatural('Mode 2', 'Mode 10')).toBeLessThan(0)
+  })
+})
 
 describe('planImport', () => {
   it('infers variable types from literal values', () => {

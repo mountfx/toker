@@ -34,6 +34,8 @@ Two packages, deliberately separated:
 
 Import **replaces everything**: every local variable collection in the file is deleted first, then rebuilt from the pasted tree. Variable **types** are inferred from the values (hex → COLOR, number → FLOAT, boolean → BOOLEAN, string → STRING; references resolve through the chain). Numeric `alpha` values are converted from the 0–1 fraction to composed percentages at the boundary; referenced `alpha`s pass the target variable's value through unchanged, and unreferenced/broken alpha references degrade to plain aliases with a warning. Per-mode values are recognized by the collection's `modes` metadata — leaf objects whose keys all belong to that mode set are mode maps, anything else is nested variable names (this is why the `modes` key is part of the notation: `{50: …, 100: …}` cannot be told apart from a mode map otherwise).
 
+**Ordering**: the original creation order is not preserved — collections and variables are created in a deterministic natural-sorted order instead. Names compare segment-wise (`a/b/c` splits on `/`); within a segment, digit chunks compare numerically (`neutral/50` before `neutral/100`), non-digit chunks lexically, digits before letters (`radii/2xl` before `radii/lg`); numeric ties fall back to lexical order.
+
 ### Translation rules
 
 - Collection → camelCase top-level key; variable name `a/b-c` → nested groups
