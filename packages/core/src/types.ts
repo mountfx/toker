@@ -20,4 +20,16 @@ export interface TokenGroup {
   [name: string]: TokenValue | TokenGroup | undefined
 }
 
-export type TokenTree = Record<string, TokenGroup>
+/**
+ * A top-level collection group. `modes` carries the mode names so imports can
+ * tell per-mode values (mode maps keyed by lowercased mode names at leaf
+ * positions) apart from nested token groups; single-mode collections carry
+ * their one mode name as well.
+ */
+export interface TokenCollection {
+  description?: string
+  modes?: string[]
+  [name: string]: TokenValue | TokenGroup | string[] | undefined
+}
+
+export type TokenTree = Record<string, TokenCollection>

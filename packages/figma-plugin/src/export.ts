@@ -175,6 +175,12 @@ export function exportTokenTree(figma: FigmaOutput): ExportResult {
       }
       insert(tree, [collectionKey, ...variable.name.split('/').map(s => s.trim())], value, warnings, label)
     }
+    if (!isNode(tree[collectionKey])) tree[collectionKey] = {}
+    const collectionNode = tree[collectionKey] as Record<string, unknown>
+    if (collectionNode.modes !== undefined) {
+      warnings.push(`${collectionKey}: a variable named "modes" is overwritten by the collection's modes metadata`)
+    }
+    collectionNode.modes = [...collection.modes]
   }
 
   return { tree: tree as TokenTree, warnings, stats }

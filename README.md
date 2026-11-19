@@ -13,6 +13,7 @@ A token tree is groups all the way down. Leaves are literals or references:
 | `{ "$path": "color.neutral.900", "alpha": 0.5 }` | reference with an alpha override (0–1) applied on top of the target color |
 | `{ "$path": "radii.radius", "offset": "-4px" }` | reference with a length offset |
 | `{ "description": "…" }` | group metadata |
+| `{ "modes": ["Neutral", "Blue"] }` | collection metadata — the mode names; per-mode values below use lowercased mode names as keys |
 
 ## Architecture
 
@@ -23,11 +24,14 @@ Two packages, deliberately separated:
 | `@token-schema/figma-plugin` | **all** knowledge of figma's own structure — reads local variable collections and translates them faithfully to the notation above. Works for every project: no naming conventions, no canonical layers, nothing is skipped (unrepresentable values are exported as-is with a warning). |
 | `@token-schema/core` | the notation itself as shared types. Currently logic-free. In a later iteration this package will construct structures from a schema and emit them to other formats. |
 
-## Figma plugin (export only)
+## Figma plugin (export + import)
 
 1. Build: `pnpm --filter @token-schema/figma-plugin build`
 2. Figma: *Plugins → Development → Import plugin from manifest…* → `packages/figma-plugin/manifest.json`
 3. **Export schema** — reads every local variable collection and emits the tree; copy the JSON into your token schema
+4. **Import variables** — paste a token tree JSON and the plugin reconstructs the variables: collections and modes are created, variables with the inferred types are created or updated, aliases are wired as variable references, and `{$path, alpha}` refs become native composed colors (`{color: alias, opacity: alpha × 100}` — falling back to a plain alias on older Figma runtimes)
+
+Import is an idempotent reconstruction: variables that exist in Figma but not in the pasted tree are deleted. Variable **types** are inferred from the values (hex → COLOR, number → FLOAT, boolean → BOOLEAN, string → STRING; references resolve through the chain). Per-mode values are recognized by the collection's `modes` metadata — leaf objects whose keys all belong to that mode set are mode maps, anything else is nested variable names (this is why the `modes` key is part of the notation: `{50: …, 100: …}` cannot be told apart from a mode map otherwise).
 
 ### Translation rules
 

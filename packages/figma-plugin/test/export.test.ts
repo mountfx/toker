@@ -220,6 +220,22 @@ describe('exportTokenTree', () => {
     expect((tree.c.a as Record<string, unknown>).b).toEqual({ c: '#222222' })
   })
 
+  it('emits the modes metadata key on every collection', () => {
+    const figma: FigmaOutput = {
+      collections: [
+        collection('Color', ['Mode 1'], [
+          { name: 'base', type: 'COLOR', values: { 'Mode 1': '#3b82f6' } }
+        ]),
+        collection('Mode', ['Light', 'Dark'], [
+          { name: 'equal', type: 'COLOR', values: { Light: '#111111', Dark: '#111111' } }
+        ])
+      ]
+    }
+    const { tree } = exportTokenTree(figma)
+    expect((tree.color as Record<string, unknown>).modes).toEqual(['Mode 1'])
+    expect((tree.mode as Record<string, unknown>).modes).toEqual(['Light', 'Dark'])
+  })
+
   it('reports an empty file explicitly', () => {
     const { tree, warnings, stats } = exportTokenTree({ collections: [] })
     expect(tree).toEqual({})

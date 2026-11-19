@@ -24,11 +24,11 @@
   </head>
   <body>
     <h2>Token Schema</h2>
-    <p>Export this file's local variables as a token tree — references become <code>$path</code>, aliased colors with an opacity override become <code>$path</code> + <code>alpha</code>.</p>
+    <p>Export this file's local variables as a token tree, or paste a token tree JSON and reconstruct the variables — references become <code>$path</code>, opacity overrides become <code>alpha</code>.</p>
     <button id="export">Export schema</button>
     <pre id="status"></pre>
     <div id="exportPanel">
-      <textarea id="outSchema" rows="16" spellcheck="false"></textarea>
+      <textarea id="outSchema" rows="14" spellcheck="false"></textarea>
       <div class="row">
         <button id="copy">Copy schema</button>
         <button id="copyExtracted" class="ghost">Copy extracted variables</button>
@@ -37,7 +37,13 @@
         The extracted variables dump is the raw read of every collection — share it when the mapping misses something.
         If you set opacity on an aliased color and the count above reports 0 composed values, your Figma version is not returning composed colors — update the desktop app.
       </p>
-      <textarea id="outExtracted" rows="8" spellcheck="false"></textarea>
+      <textarea id="outExtracted" rows="6" spellcheck="false"></textarea>
+    </div>
+    <h2 style="margin-top:16px;">Import</h2>
+    <p>Paste a token tree JSON below and press import — collections and variables are created, updated or removed to match the tree.</p>
+    <textarea id="inSchema" rows="8" spellcheck="false" placeholder='{ "color": { "modes": ["Mode 1"], "base": { "white": "#ffffff" } } }'></textarea>
+    <div class="row">
+      <button id="import">Import variables</button>
     </div>
     <script>
       var exportButton = document.getElementById('export')
@@ -47,6 +53,8 @@
       var copyButton = document.getElementById('copy')
       var copyExtractedButton = document.getElementById('copyExtracted')
       var outExtracted = document.getElementById('outExtracted')
+      var importButton = document.getElementById('import')
+      var inSchema = document.getElementById('inSchema')
 
       function setStatus(text, cls) {
         status.textContent = text
@@ -57,6 +65,28 @@
         exportButton.disabled = true
         setStatus('exporting…')
         parent.postMessage({ pluginMessage: { type: 'export' } }, '*')
+      })
+
+      importButton.addEventListener('click', function () {
+        var text = inSchema.value
+        if (!text.trim()) {
+          setStatus('nothing to import — paste a token tree json first', 'err')
+          return
+        }
+        var parsed
+        try {
+          parsed = JSON.parse(text)
+        } catch (err) {
+          setStatus('invalid json: ' + err.message, 'err')
+          return
+        }
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          setStatus('not a token tree — expected a json object of collections', 'err')
+          return
+        }
+        importButton.disabled = true
+        setStatus('importing…')
+        parent.postMessage({ pluginMessage: { type: 'import', tree: parsed } }, '*')
       })
 
       function copyToClipboard(text, label) {
@@ -100,7 +130,10 @@
         var msg = e.data.pluginMessage
         if (!msg) return
         exportButton.disabled = false
-        if (msg.type === 'export-result') {
+        importButton.disabled = false
+        if (msg.type === 'done') {
+          setStatus('✓ imported ' + msg.count + ' variables', 'ok')
+        } else if (msg.type === 'export-result') {
           outSchema.value = JSON.stringify(msg.tree, null, 2)
           outExtracted.value = JSON.stringify(msg.extracted, null, 2)
           exportPanel.style.display = 'block'
