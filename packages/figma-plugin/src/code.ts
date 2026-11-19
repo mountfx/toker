@@ -8,6 +8,7 @@ import { planImport } from './import'
  * plugin session is immediately obvious */
 const BUILD = 'build-4'
 
+console.log('[token-schema]', BUILD, 'plugin code loaded')
 figma.showUI(__html__, { width: 420, height: 800 })
 
 interface ExportMessage {
