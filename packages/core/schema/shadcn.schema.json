@@ -1,203 +1,399 @@
 {
   "name": "shadcn",
-  "description": "Contract for projects built with shadcn/ui. The schema defines the shape of the token tree — which schemes actually exist and what they are called is project data, bound to the roles referenced in the templates below.",
+  "description": "Contract for projects built with shadcn/ui. The schema defines the shape of the token tree \u2014 which schemes actually exist and what they are called is project data, bound to the roles referenced in the templates below.",
   "collections": {
     "Color": {
-      "modes": ["Default"],
+      "modes": [
+        "Default"
+      ],
       "base": {
-        "white": "color",
-        "black": "color",
-        "transparent": "color"
+        "white": "#ffffff",
+        "black": "#000000",
+        "transparent": "#ffffff00"
       },
       "schemes": {
-        "steps": [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
+        "steps": [
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          950
+        ]
       }
     },
     "Theme": {
-      "modes": ["Default"],
-      "background-light": { "$ref": "Color/base/white" },
-      "background-dark": { "$ref": "Color/{neutral}/950" },
-      "foreground-light": { "$ref": "Color/{neutral}/950" },
-      "foreground-dark": { "$ref": "Color/{neutral}/50" },
-      "card-light": { "$ref": "Color/base/white" },
-      "card-dark": { "$ref": "Color/{neutral}/900" },
-      "card-foreground-light": { "$ref": "Color/{neutral}/950" },
-      "card-foreground-dark": { "$ref": "Color/{neutral}/50" },
-      "popover-light": { "$ref": "Color/base/white" },
-      "popover-dark": { "$ref": "Color/{neutral}/900" },
-      "popover-foreground-light": { "$ref": "Color/{neutral}/950" },
-      "popover-foreground-dark": { "$ref": "Color/{neutral}/50" },
-      "primary-light": { "$ref": "Color/{primary}/600" },
-      "primary-dark": { "$ref": "Color/{primary}/400" },
-      "primary-foreground-light": { "$ref": "Color/base/white" },
-      "primary-foreground-dark": { "$ref": "Color/base/white" },
-      "secondary-light": { "$ref": "Color/{neutral}/100" },
-      "secondary-dark": { "$ref": "Color/{neutral}/800" },
-      "secondary-foreground-light": { "$ref": "Color/{neutral}/900" },
-      "secondary-foreground-dark": { "$ref": "Color/{neutral}/50" },
-      "muted-light": { "$ref": "Color/{neutral}/100" },
-      "muted-dark": { "$ref": "Color/{neutral}/800" },
-      "muted-foreground-light": { "$ref": "Color/{neutral}/500" },
-      "muted-foreground-dark": { "$ref": "Color/{neutral}/400" },
-      "accent-light": { "$ref": "Color/{neutral}/100" },
-      "accent-dark": { "$ref": "Color/{neutral}/800" },
-      "accent-foreground-light": { "$ref": "Color/{neutral}/900" },
-      "accent-foreground-dark": { "$ref": "Color/{neutral}/50" },
-      "destructive-light": { "$ref": "Color/{destructive}/600" },
-      "destructive-dark": { "$ref": "Color/{destructive}/400" },
-      "destructive-foreground-light": { "$ref": "Color/base/white" },
-      "destructive-foreground-dark": { "$ref": "Color/base/white" },
-      "border-light": { "$ref": "Color/{neutral}/200" },
-      "border-dark": { "$ref": "Color/{neutral}/800" },
-      "input-light": { "$ref": "Color/{neutral}/200" },
-      "input-dark": { "$ref": "Color/{neutral}/800" },
-      "ring-light": { "$ref": "Color/{primary}/500" },
-      "ring-dark": { "$ref": "Color/{primary}/500" }
+      "modes": [
+        "Default"
+      ],
+      "background-light": {
+        "$ref": "Color/base/white"
+      },
+      "background-dark": {
+        "$ref": "Color/{neutral}/950"
+      },
+      "foreground-light": {
+        "$ref": "Color/{neutral}/950"
+      },
+      "foreground-dark": {
+        "$ref": "Color/{neutral}/50"
+      },
+      "card-light": {
+        "$ref": "Color/base/white"
+      },
+      "card-dark": {
+        "$ref": "Color/{neutral}/900"
+      },
+      "card-foreground-light": {
+        "$ref": "Color/{neutral}/950"
+      },
+      "card-foreground-dark": {
+        "$ref": "Color/{neutral}/50"
+      },
+      "popover-light": {
+        "$ref": "Color/base/white"
+      },
+      "popover-dark": {
+        "$ref": "Color/{neutral}/900"
+      },
+      "popover-foreground-light": {
+        "$ref": "Color/{neutral}/950"
+      },
+      "popover-foreground-dark": {
+        "$ref": "Color/{neutral}/50"
+      },
+      "primary-light": {
+        "$ref": "Color/{primary}/600"
+      },
+      "primary-dark": {
+        "$ref": "Color/{primary}/400"
+      },
+      "primary-foreground-light": {
+        "$ref": "Color/base/white"
+      },
+      "primary-foreground-dark": {
+        "$ref": "Color/base/white"
+      },
+      "secondary-light": {
+        "$ref": "Color/{neutral}/100"
+      },
+      "secondary-dark": {
+        "$ref": "Color/{neutral}/800"
+      },
+      "secondary-foreground-light": {
+        "$ref": "Color/{neutral}/900"
+      },
+      "secondary-foreground-dark": {
+        "$ref": "Color/{neutral}/50"
+      },
+      "muted-light": {
+        "$ref": "Color/{neutral}/100"
+      },
+      "muted-dark": {
+        "$ref": "Color/{neutral}/800"
+      },
+      "muted-foreground-light": {
+        "$ref": "Color/{neutral}/500"
+      },
+      "muted-foreground-dark": {
+        "$ref": "Color/{neutral}/400"
+      },
+      "accent-light": {
+        "$ref": "Color/{neutral}/100"
+      },
+      "accent-dark": {
+        "$ref": "Color/{neutral}/800"
+      },
+      "accent-foreground-light": {
+        "$ref": "Color/{neutral}/900"
+      },
+      "accent-foreground-dark": {
+        "$ref": "Color/{neutral}/50"
+      },
+      "destructive-light": {
+        "$ref": "Color/{destructive}/600"
+      },
+      "destructive-dark": {
+        "$ref": "Color/{destructive}/400"
+      },
+      "destructive-foreground-light": {
+        "$ref": "Color/base/white"
+      },
+      "destructive-foreground-dark": {
+        "$ref": "Color/base/white"
+      },
+      "border-light": {
+        "$ref": "Color/{neutral}/200"
+      },
+      "border-dark": {
+        "$ref": "Color/{neutral}/800"
+      },
+      "input-light": {
+        "$ref": "Color/{neutral}/200"
+      },
+      "input-dark": {
+        "$ref": "Color/{neutral}/800"
+      },
+      "ring-light": {
+        "$ref": "Color/{primary}/500"
+      },
+      "ring-dark": {
+        "$ref": "Color/{primary}/500"
+      }
     },
     "Mode": {
-      "modes": ["Light", "Dark"],
+      "modes": [
+        "Light",
+        "Dark"
+      ],
       "background": {
-        "Light": { "$ref": "Theme/background-light" },
-        "Dark": { "$ref": "Theme/background-dark" }
+        "Light": {
+          "$ref": "Theme/background-light"
+        },
+        "Dark": {
+          "$ref": "Theme/background-dark"
+        }
       },
       "foreground": {
-        "Light": { "$ref": "Theme/foreground-light" },
-        "Dark": { "$ref": "Theme/foreground-dark" }
+        "Light": {
+          "$ref": "Theme/foreground-light"
+        },
+        "Dark": {
+          "$ref": "Theme/foreground-dark"
+        }
       },
       "card": {
-        "Light": { "$ref": "Theme/card-light" },
-        "Dark": { "$ref": "Theme/card-dark" }
+        "Light": {
+          "$ref": "Theme/card-light"
+        },
+        "Dark": {
+          "$ref": "Theme/card-dark"
+        }
       },
       "card-foreground": {
-        "Light": { "$ref": "Theme/card-foreground-light" },
-        "Dark": { "$ref": "Theme/card-foreground-dark" }
+        "Light": {
+          "$ref": "Theme/card-foreground-light"
+        },
+        "Dark": {
+          "$ref": "Theme/card-foreground-dark"
+        }
       },
       "popover": {
-        "Light": { "$ref": "Theme/popover-light" },
-        "Dark": { "$ref": "Theme/popover-dark" }
+        "Light": {
+          "$ref": "Theme/popover-light"
+        },
+        "Dark": {
+          "$ref": "Theme/popover-dark"
+        }
       },
       "popover-foreground": {
-        "Light": { "$ref": "Theme/popover-foreground-light" },
-        "Dark": { "$ref": "Theme/popover-foreground-dark" }
+        "Light": {
+          "$ref": "Theme/popover-foreground-light"
+        },
+        "Dark": {
+          "$ref": "Theme/popover-foreground-dark"
+        }
       },
       "primary": {
-        "Light": { "$ref": "Theme/primary-light" },
-        "Dark": { "$ref": "Theme/primary-dark" }
+        "Light": {
+          "$ref": "Theme/primary-light"
+        },
+        "Dark": {
+          "$ref": "Theme/primary-dark"
+        }
       },
       "primary-foreground": {
-        "Light": { "$ref": "Theme/primary-foreground-light" },
-        "Dark": { "$ref": "Theme/primary-foreground-dark" }
+        "Light": {
+          "$ref": "Theme/primary-foreground-light"
+        },
+        "Dark": {
+          "$ref": "Theme/primary-foreground-dark"
+        }
       },
       "secondary": {
-        "Light": { "$ref": "Theme/secondary-light" },
-        "Dark": { "$ref": "Theme/secondary-dark" }
+        "Light": {
+          "$ref": "Theme/secondary-light"
+        },
+        "Dark": {
+          "$ref": "Theme/secondary-dark"
+        }
       },
       "secondary-foreground": {
-        "Light": { "$ref": "Theme/secondary-foreground-light" },
-        "Dark": { "$ref": "Theme/secondary-foreground-dark" }
+        "Light": {
+          "$ref": "Theme/secondary-foreground-light"
+        },
+        "Dark": {
+          "$ref": "Theme/secondary-foreground-dark"
+        }
       },
       "muted": {
-        "Light": { "$ref": "Theme/muted-light" },
-        "Dark": { "$ref": "Theme/muted-dark" }
+        "Light": {
+          "$ref": "Theme/muted-light"
+        },
+        "Dark": {
+          "$ref": "Theme/muted-dark"
+        }
       },
       "muted-foreground": {
-        "Light": { "$ref": "Theme/muted-foreground-light" },
-        "Dark": { "$ref": "Theme/muted-foreground-dark" }
+        "Light": {
+          "$ref": "Theme/muted-foreground-light"
+        },
+        "Dark": {
+          "$ref": "Theme/muted-foreground-dark"
+        }
       },
       "accent": {
-        "Light": { "$ref": "Theme/accent-light" },
-        "Dark": { "$ref": "Theme/accent-dark" }
+        "Light": {
+          "$ref": "Theme/accent-light"
+        },
+        "Dark": {
+          "$ref": "Theme/accent-dark"
+        }
       },
       "accent-foreground": {
-        "Light": { "$ref": "Theme/accent-foreground-light" },
-        "Dark": { "$ref": "Theme/accent-foreground-dark" }
+        "Light": {
+          "$ref": "Theme/accent-foreground-light"
+        },
+        "Dark": {
+          "$ref": "Theme/accent-foreground-dark"
+        }
       },
       "destructive": {
-        "Light": { "$ref": "Theme/destructive-light" },
-        "Dark": { "$ref": "Theme/destructive-dark" }
+        "Light": {
+          "$ref": "Theme/destructive-light"
+        },
+        "Dark": {
+          "$ref": "Theme/destructive-dark"
+        }
       },
       "destructive-foreground": {
-        "Light": { "$ref": "Theme/destructive-foreground-light" },
-        "Dark": { "$ref": "Theme/destructive-foreground-dark" }
+        "Light": {
+          "$ref": "Theme/destructive-foreground-light"
+        },
+        "Dark": {
+          "$ref": "Theme/destructive-foreground-dark"
+        }
       },
       "border": {
-        "Light": { "$ref": "Theme/border-light" },
-        "Dark": { "$ref": "Theme/border-dark" }
+        "Light": {
+          "$ref": "Theme/border-light"
+        },
+        "Dark": {
+          "$ref": "Theme/border-dark"
+        }
       },
       "input": {
-        "Light": { "$ref": "Theme/input-light" },
-        "Dark": { "$ref": "Theme/input-dark" }
+        "Light": {
+          "$ref": "Theme/input-light"
+        },
+        "Dark": {
+          "$ref": "Theme/input-dark"
+        }
       },
       "ring": {
-        "Light": { "$ref": "Theme/ring-light" },
-        "Dark": { "$ref": "Theme/ring-dark" }
+        "Light": {
+          "$ref": "Theme/ring-light"
+        },
+        "Dark": {
+          "$ref": "Theme/ring-dark"
+        }
       }
     },
     "Layout": {
-      "modes": ["Default"],
+      "modes": [
+        "Default"
+      ],
       "spacing": {
-        "0": "number",
-        "1": "number",
-        "2": "number",
-        "3": "number",
-        "4": "number",
-        "5": "number",
-        "6": "number",
-        "7": "number",
-        "8": "number",
-        "9": "number",
-        "10": "number",
-        "11": "number",
-        "12": "number",
-        "14": "number",
-        "16": "number",
-        "20": "number",
-        "24": "number",
-        "28": "number",
-        "32": "number",
-        "36": "number",
-        "40": "number",
-        "44": "number",
-        "48": "number",
-        "52": "number",
-        "56": "number",
-        "60": "number",
-        "64": "number",
-        "72": "number",
-        "80": "number",
-        "96": "number"
+        "0": 0,
+        "1": 4,
+        "2": 8,
+        "3": 12,
+        "4": 16,
+        "5": 20,
+        "6": 24,
+        "7": 28,
+        "8": 32,
+        "9": 36,
+        "10": 40,
+        "11": 44,
+        "12": 48,
+        "14": 56,
+        "16": 64,
+        "20": 80,
+        "24": 96,
+        "28": 112,
+        "32": 128,
+        "36": 144,
+        "40": 160,
+        "44": 176,
+        "48": 192,
+        "52": 208,
+        "56": 224,
+        "60": 240,
+        "64": 256,
+        "72": 288,
+        "80": 320,
+        "96": 384
       },
       "radius": {
-        "none": "number",
-        "sm": "number",
-        "md": "number",
-        "lg": "number",
-        "xl": "number",
-        "2xl": "number",
-        "3xl": "number",
-        "4xl": "number",
-        "full": "number"
+        "none": 0,
+        "sm": 4,
+        "md": 8,
+        "lg": 12,
+        "xl": 16,
+        "2xl": 24,
+        "3xl": 32,
+        "4xl": 40,
+        "full": 9999
       },
       "border-width": {
-        "border": "number"
+        "border": 1
       }
     },
     "Typography": {
-      "modes": ["Default"],
-      "font": "string",
+      "modes": [
+        "Default"
+      ],
+      "font": "Inter, ui-sans-serif, system-ui, sans-serif",
       "text": {
-        "xs": { "font-size": "number", "line-height": "number" },
-        "sm": { "font-size": "number", "line-height": "number" },
-        "base": { "font-size": "number", "line-height": "number" },
-        "lg": { "font-size": "number", "line-height": "number" },
-        "xl": { "font-size": "number", "line-height": "number" },
-        "2xl": { "font-size": "number", "line-height": "number" },
-        "3xl": { "font-size": "number", "line-height": "number" }
+        "xs": {
+          "font-size": 12,
+          "line-height": 16
+        },
+        "sm": {
+          "font-size": 14,
+          "line-height": 20
+        },
+        "base": {
+          "font-size": 16,
+          "line-height": 24
+        },
+        "lg": {
+          "font-size": 20,
+          "line-height": 28
+        },
+        "xl": {
+          "font-size": 24,
+          "line-height": 32
+        },
+        "2xl": {
+          "font-size": 32,
+          "line-height": 36
+        },
+        "3xl": {
+          "font-size": 40,
+          "line-height": 40
+        }
       },
       "font-weight": {
-        "normal": "number",
-        "medium": "number",
-        "bold": "number"
+        "normal": 400,
+        "medium": 500,
+        "bold": 600
       }
     }
   }

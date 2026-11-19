@@ -36,7 +36,9 @@ Two reserved constructs:
 - **`schemes`** on a collection declares the *shape* of scheme groups (`steps: [50, …, 950]`) — **not** which schemes exist. Scheme names and palettes are project data; the constructor generates one group per project scheme.
 - **`{role}` templates** in references (`"Color/{primary}/600"`) declare which roles the contract needs. Project data binds each role to an actual scheme (`{"primary": "blue"}`); an unbound role is a constructor error. This is the generic scheme-selection mechanism — any target defines its own roles through its templates, with more or fewer schemes.
 
-`shadcn.schema.json` is the first definition: Color (base + scheme shape), Theme (the 19 shadcn tokens as `-light`/`-dark` variant pairs — the variant dimension lives in the names), Mode (the contract, switching Light/Dark onto the theme pairs — that switch is Mode's whole purpose), Layout and Typography.
+`shadcn.schema.json` is the first definition: Color (base + scheme shape), Theme (the 19 shadcn tokens as `-light`/`-dark` variant pairs — the variant dimension lives in the names), Mode (the contract, switching Light/Dark onto the theme pairs — that switch is Mode's whole purpose), Layout and Typography. Literal leaves whose values are shadcn conventions are fixed **in the definition** (`"#ffffff"`, spacing steps, `Inter, ui-sans-serif…`) — a descriptor string is a type keyword (`color|number|string|boolean`) when the value comes from project data, otherwise it is the fixed value.
+
+The plugin's **Generate** button is the constructor's first consumer: paste your color schemes (`{ "pink": [11 hexes], … }` — one per step) and pick which scheme each shadcn role (`primary`, `neutral`, `destructive`) binds to — core's `constructShadcn` builds the final tree (scheme groups from the steps, role templates resolved to `$path` refs, fixed values emitted) and imports it with the same wipe-and-rebuild as Import. Unbound roles, unknown scheme bindings, wrong step counts and non-hex values are reported as issues, never silently skipped.
 
 ## Figma plugin (export + import)
 

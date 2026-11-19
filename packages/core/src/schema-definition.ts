@@ -8,7 +8,8 @@
  * constructor that takes a definition and produces a token tree.
  */
 
-/** leaf value kinds a definition can declare */
+/** leaf value kinds a definition can declare when the value is supplied by
+ * project data instead of fixed in the definition */
 export type SchemaValueType = 'color' | 'number' | 'string' | 'boolean'
 
 /**
@@ -25,7 +26,12 @@ export interface SchemaValueMap {
   [mode: string]: SchemaValue
 }
 
-export type SchemaValue = SchemaValueType | SchemaValueRef | SchemaValueMap
+/**
+ * a leaf descriptor is either a type keyword (the value comes from project
+ * data) or a fixed literal value — any string that is not a type keyword,
+ * any number, any boolean.
+ */
+export type SchemaValue = string | number | boolean | SchemaValueRef | SchemaValueMap
 
 /** the shape every generated scheme group carries (steps like 50…950) */
 export interface SchemaSchemes {

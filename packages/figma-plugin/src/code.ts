@@ -1,9 +1,10 @@
 import type { TokenTree, TokenValue } from '@token-schema/core'
+import { constructShadcn, type ConstructData } from '@token-schema/core'
 import type { FigmaAliasValue, FigmaCollection, FigmaOutput, FigmaValue, FigmaVariable, FigmaVarType } from './figma-types'
 import { exportTokenTree, type ExportStats } from './export'
 import { planImport } from './import'
 
-figma.showUI(__html__, { width: 420, height: 680 })
+figma.showUI(__html__, { width: 420, height: 800 })
 
 interface ExportMessage {
   type: 'export'
@@ -14,7 +15,13 @@ interface ImportMessage {
   tree: TokenTree
 }
 
-type PluginMessage = ExportMessage | ImportMessage
+interface GenerateMessage {
+  type: 'generate'
+  schemes: ConstructData['schemes']
+  roles: ConstructData['roles']
+}
+
+type PluginMessage = ExportMessage | ImportMessage | GenerateMessage
 
 figma.ui.onmessage = async (msg: PluginMessage) => {
   try {
@@ -25,6 +32,15 @@ figma.ui.onmessage = async (msg: PluginMessage) => {
     if (msg?.type === 'import') {
       const count = await importTree(msg.tree)
       figma.ui.postMessage({ type: 'done', count })
+    }
+    if (msg?.type === 'generate') {
+      const { tree, issues } = constructShadcn({ schemes: msg.schemes, roles: msg.roles })
+      if (Object.keys(tree).length === 0) {
+        figma.ui.postMessage({ type: 'error', message: issues.join('\n') || 'generation produced an empty tree' })
+        return
+      }
+      const count = await importTree(tree)
+      figma.ui.postMessage({ type: 'done', count, warnings: issues })
     }
   } catch (e) {
     figma.ui.postMessage({ type: 'error', message: String(e) })

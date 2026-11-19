@@ -1,3 +1,4 @@
+export { construct, constructShadcn, type ConstructData, type ConstructResult } from './construct'
 export type {
   SchemaCollection,
   SchemaDefinition,

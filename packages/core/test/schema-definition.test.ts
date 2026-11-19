@@ -28,7 +28,7 @@ describe('shadcn.schema.json', () => {
     const color = schema.collections.Color
     expect(color.modes).toEqual(['Default'])
     expect(color.schemes.steps).toEqual([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950])
-    expect(color.base).toEqual({ white: 'color', black: 'color', transparent: 'color' })
+    expect(color.base).toEqual({ white: '#ffffff', black: '#000000', transparent: '#ffffff00' })
     // which schemes exist is project data — the definition must not name them
     expect(Object.keys(color).filter(k => !['modes', 'schemes', 'base'].includes(k))).toEqual([])
   })
@@ -67,20 +67,23 @@ describe('shadcn.schema.json', () => {
     }
   })
 
-  it('declares layout and typography shapes', () => {
+  it('declares layout and typography values', () => {
     const layout = schema.collections.Layout
     expect(layout.modes).toEqual(['Default'])
     expect(Object.keys(layout.spacing)).toHaveLength(30)
     expect(Object.keys(layout.radius)).toEqual(['none', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', 'full'])
-    expect((layout.spacing as Record<string, string>)['0']).toBe('number')
-    expect((layout.spacing as Record<string, string>)['96']).toBe('number')
+    expect((layout.spacing as Record<string, number>)['0']).toBe(0)
+    expect((layout.spacing as Record<string, number>)['4']).toBe(16)
+    expect((layout.spacing as Record<string, number>)['96']).toBe(384)
+    expect((layout.radius as Record<string, number>).full).toBe(9999)
 
     const typography = schema.collections.Typography
-    expect(typography.font).toBe('string')
+    expect(typography.font).toContain('Inter')
     expect(Object.keys(typography.text as object)).toEqual(['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl'])
-    expect((typography.text as Record<string, Record<string, string>>).base).toEqual({
-      'font-size': 'number',
-      'line-height': 'number'
+    expect((typography.text as Record<string, Record<string, number>>).base).toEqual({
+      'font-size': 16,
+      'line-height': 24
     })
+    expect(typography['font-weight']).toEqual({ normal: 400, medium: 500, bold: 600 })
   })
 })
