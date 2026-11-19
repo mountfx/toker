@@ -12,7 +12,7 @@ A token tree is groups all the way down. Leaves are literals or references:
 | `{ "$path": "Color/neutral/900" }` | reference to another token — paths use `/` and match figma's own variable addresses exactly (`Collection/name`) |
 | `{ "$path": "Color/neutral/900", "alpha": 0.5 }` | reference with an alpha override (0–1) applied on top of the target color |
 | `{ "$path": "Color/base", "alpha": { "$path": "Layout/pct" } }` | reference whose **alpha is itself a reference** to a numeric token — its value passes through unchanged (figma reads it as a percentage) |
-| `{ "$path": "Radii/radius", "offset": "-4px" }` | reference with a length offset |
+| `{ "$path": "Radii/radius", "offset": "-4px" }` | reference with a length offset — reserved: the figma plugin neither produces nor consumes offsets yet |
 | `{ "description": "…" }` | group metadata |
 | `{ "modes": ["Neutral", "Blue"] }` | collection metadata — the mode names; per-mode values below use the mode names as keys |
 
@@ -25,7 +25,7 @@ Two packages, deliberately separated:
 | Package | Responsibility |
 | --- | --- |
 | `@token-schema/figma-plugin` | **all** knowledge of figma's own structure — reads local variable collections and translates them faithfully to the notation above. Works for every project: no naming conventions, no canonical layers, nothing is skipped (unrepresentable values are exported as-is with a warning). |
-| `@token-schema/core` | the notation itself as shared types, plus **schema definitions** — shape contracts a future constructor will turn into token trees. |
+| `@token-schema/core` | the notation itself as shared types, plus **schema definitions** — shape contracts the constructor turns into token trees via the target registry. |
 
 ## Schema definitions
 
@@ -46,7 +46,7 @@ Two reserved constructs:
 
 **Targets are a registry** (`core/src/targets.ts`): a target is a definition plus its roles, split into **required** (referenced by named `{role}` templates — the wiring roles, must be bound) and **optional** (the definition's `roles` list beyond the required set — mapping one generates its wildcard family, leaving it empty skips it). Family tokens whose role is unbound skip like the wildcards they override. The plugin's Generate section renders the required fields plus, when the target declares optional roles, a free-form input (`role = scheme` lines) — a new target is one definition file plus one registry entry, no plugin changes. Generation aborts with the issues when anything fails to resolve — broken trees are never imported.
 
-The plugin's **Generate** button is the constructor's first consumer: paste your color schemes (`{ "pink": [11 hexes], … }` — one per step) and pick which scheme each shadcn role (`primary`, `neutral`, `destructive`) binds to — core's `constructShadcn` builds the final tree (scheme groups from the steps, role templates resolved to `$path` refs, fixed values emitted) and imports it with the same wipe-and-rebuild as Import. Unbound roles, unknown scheme bindings, wrong step counts and non-hex values are reported as issues, never silently skipped.
+The plugin's **Generate** button drives the constructor: paste your color schemes (one palette per scheme — the exact shape depends on the target's `schemes` declaration) and pick which scheme each required role binds to — the target's `construct` builds the final tree (scheme groups from the steps, role templates and wildcards resolved to `$path` refs, fixed values emitted) and imports it with the same wipe-and-rebuild as Import. Unbound required roles, unknown scheme bindings, wrong step counts and non-hex values are reported as issues, never silently skipped.
 
 ## Figma plugin (export + import)
 
