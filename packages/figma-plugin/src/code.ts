@@ -119,8 +119,27 @@ async function importTokens(output: FigmaOutput): Promise<number> {
       const modeId = modeIds.get(modeName)
       if (!modeId) continue
       if (value !== null && typeof value === 'object' && '$path' in (value as Record<string, unknown>)) {
-        const target = resolveRefPath((value as { $path: string }).$path, varMap)
-        if (!target) throw new Error(`unresolved reference "${(value as { $path: string }).$path}"`)
+        const ref = value as { $path: string; alpha?: number }
+        const target = resolveRefPath(ref.$path, varMap)
+        if (!target) throw new Error(`unresolved reference "${ref.$path}"`)
+        if (
+          typeof ref.alpha === 'number' &&
+          variable.resolvedType === 'COLOR' &&
+          ref.alpha >= 0 &&
+          ref.alpha <= 1
+        ) {
+          try {
+            variable.setValueForMode(modeId, {
+              color: { type: 'VARIABLE_ALIAS', id: target.id },
+              opacity: ref.alpha * 100
+            })
+            continue
+          } catch (e) {
+            void e
+            // older figma runtimes reject composed writes — degrade to a plain
+            // alias; the alpha stays available via the -alpha variable
+          }
+        }
         variable.setValueForMode(modeId, { type: 'VARIABLE_ALIAS', id: target.id })
       } else if (variable.resolvedType === 'COLOR') {
         variable.setValueForMode(modeId, hexToRgb(String(value)))

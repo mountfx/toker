@@ -85,6 +85,28 @@ node packages/cli/dist/index.js lint src/ --schema shadcn.schema.json --data dat
 2. Figma: *Plugins → Development → Import plugin from manifest…* → `packages/figma-plugin/manifest.json`
 3. **Import variables**: pick `tokens/figma.json` — creates `Color → Theme → Scheme → Mode → Radii → …` collections with modes and `$ref` wiring (the plugin resolves each ref to a variable by probing the file: grouped `a/b/c` first, flattened `a/b-c` second; idempotent re-imports update values and remove stale variables)
 4. **Export schema**: reads the file's local variables and reconstructs a token tree (color values inlined, per-scheme values reconstructed as scheme-maps) — roundtrip verified by `test/export-roundtrip.test.ts`
+
+### Alpha and composed colors
+
+Figma exposes authored `color + opacity` values as `VariableComposedColor` — an aliased color variable
+plus a separate opacity. The pipeline handles all three shapes:
+
+- `{$path, alpha}` refs emit natively: the importer writes `VariableComposedColor`
+  (`{color: VARIABLE_ALIAS, opacity: alpha × 100}`), so Figma's variables table shows the alias +
+  opacity chip. Composed emission always targets an **alpha-free base variable** — if the reference
+  chain stacks alpha modifiers, the materializer falls back to a composed 8-bit hex literal instead
+  (otherwise the alpha would be applied twice).
+- `VariableComposedColor` values export back as alpha modifiers: opacity uses **percentage units**
+  (6 = 6%) and maps to the schema's 0–1 `alpha` fraction; an `opacity` that aliases a numeric
+  variable is resolved to that variable's value (percent / 100).
+- Pre-alpha files that stored composed hex + a separate `<name>-alpha` FLOAT pair keep working:
+  the reverse mapper reconstructs `{$path, alpha}` from the pair.
+
+Opacity set on a referenced token **in Figma's variables-table UI is not persisted to variable
+values** — the Plugin API's `VariableAlias` is a bare pointer with no opacity field. Alpha survives
+export only when baked into the variable value (composed or RGBA) or expressed as a
+`VariableComposedColor`.
+
 5. Manual test checklist:
    - Scheme collection has one mode per scheme; Mode collection has Light/Dark
    - `Scheme/primary-light` shows different alias per mode column; `Scheme/background-light` shows the same alias

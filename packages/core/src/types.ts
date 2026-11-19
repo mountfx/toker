@@ -60,7 +60,11 @@ export interface FigmaComposedColor {
   opacity: FigmaValue
 }
 
-export type FigmaValue = string | number | { $path: string } | FigmaComposedColor
+export type FigmaValue =
+  | string
+  | number
+  | { $path: string; alpha?: number }
+  | FigmaComposedColor
 export type FigmaVarType = 'COLOR' | 'FLOAT' | 'STRING'
 
 export interface FigmaVariable {

@@ -1090,7 +1090,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "name": "scrim-light",
           "type": "COLOR",
           "values": {
-            "Default": "#1717170f",
+            "Default": {
+              "$path": "color.neutral.900",
+              "alpha": 0.06,
+            },
           },
         },
         {
@@ -1105,7 +1108,10 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "name": "scrim-dark",
           "type": "COLOR",
           "values": {
-            "Default": "#00000066",
+            "Default": {
+              "$path": "color.static.black",
+              "alpha": 0.4,
+            },
           },
         },
         {
@@ -1406,8 +1412,14 @@ exports[`generate (shadcn fixture) > produces snapshot outputs > figma 1`] = `
           "name": "scrim",
           "type": "COLOR",
           "values": {
-            "Dark": "#00000066",
-            "Light": "#1717170f",
+            "Dark": {
+              "$path": "color.static.black",
+              "alpha": 0.4,
+            },
+            "Light": {
+              "$path": "color.neutral.900",
+              "alpha": 0.06,
+            },
           },
         },
         {

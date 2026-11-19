@@ -320,7 +320,10 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
         if (offset !== undefined) return applied
         const { perScheme: _stripped, ...clean } = applied.value
         void _stripped
-        return { type: 'value', value: { ...clean, refTarget: `${resolvedPath}.${resolvedVariant}` } }
+        return {
+          type: 'value',
+          value: { ...clean, refTarget: composedRefTarget(alpha, value, clean, `${resolvedPath}.${resolvedVariant}`) }
+        }
       }
       const expanded: VariantValues = {}
       for (const key of axis) {
@@ -330,7 +333,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
         if (applied.type !== 'value') continue
         const { perScheme: _clean, ...cleanValue } = applied.value as ResolvedValue & { perScheme?: ResolvedValue }
         void _clean
-        expanded[key] = { ...(cleanValue as ResolvedValue), refTarget: `${resolvedPath}.${key}` }
+        expanded[key] = { ...(cleanValue as ResolvedValue), refTarget: composedRefTarget(alpha, value, cleanValue as ResolvedValue, `${resolvedPath}.${key}`) }
       }
       return { type: 'expansion', variants: expanded }
     }
@@ -344,7 +347,19 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
     if (offset !== undefined) return { type: 'value', value: applied.value }
     const { perScheme: _strippedScheme, ...cleanValue } = applied.value
     void _strippedScheme
-    return { type: 'value', value: { ...cleanValue, refTarget: resolvedPath } }
+    return { type: 'value', value: { ...cleanValue, refTarget: composedRefTarget(alpha, value, cleanValue, resolvedPath) } }
+  }
+
+  // composedRefTarget picks the reference target for native composed emission:
+  // a { $path, alpha } figma value must point at a variable whose own value
+  // carries no alpha, otherwise the alpha would be applied twice on import.
+  // - when this hop declares alpha: only safe if the target itself is alpha-free
+  // - when alpha flows through from deeper in the chain: keep the deeper
+  //   alpha-free target instead of overwriting it with this hop
+  function composedRefTarget(alpha: number | undefined, base: ResolvedValue, clean: ResolvedValue, hop: string): string | undefined {
+    if (alpha !== undefined) return base.alpha !== undefined ? undefined : hop
+    if (clean.alpha !== undefined && clean.refTarget !== undefined) return clean.refTarget
+    return hop
   }
 
   function applyModifiers(base: ResolvedValue, alpha: number | undefined, offset: string | number | undefined, logicalPath: string, resolvedPath: string, resolvedVariant: string | null): { type: 'value'; value: ResolvedValue } {
@@ -634,6 +649,7 @@ export function materializeTree(schemaJson: unknown, data: unknown): Materialize
 
   function figmaValue(value: ResolvedValue): FigmaValue {
     if (value.alpha !== undefined && value.kind === 'COLOR') {
+      if (value.refTarget) return { $path: value.refTarget, alpha: value.alpha }
       return value.value as string
     }
     if (value.refTarget) return { $path: value.refTarget }
