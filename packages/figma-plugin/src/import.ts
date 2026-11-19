@@ -34,6 +34,10 @@ function isTokenLeaf(v: unknown): v is TokenValue {
   return isPlainObject(v) && '$path' in v
 }
 
+function isRefValue(v: unknown): v is TokenRef {
+  return isPlainObject(v) && '$path' in v
+}
+
 export function planImport(tree: TokenTree): ImportPlan {
   const warnings: string[] = []
   const collections: ImportCollection[] = []
@@ -114,9 +118,19 @@ function variableFromValue(
   warnings: string[]
 ): ImportVariable {
   const type = inferType(value, tree, collectionKey, name, [], warnings)
+  validateAlphaRef(value, collectionKey, name, tree, warnings)
   const values: Record<string, TokenValue> = {}
   for (const mode of modeNames) values[mode] = value
   return { name, type, values }
+}
+
+/** an alpha that is itself a reference must point at an existing token —
+ * otherwise it is dropped on import */
+function validateAlphaRef(value: TokenValue, collectionKey: string, label: string, tree: TokenTree, warnings: string[]): void {
+  if (!isRefValue(value) || typeof value.alpha !== 'object' || value.alpha === null) return
+  if (resolveNode(tree, value.alpha.$path) === undefined) {
+    warnings.push(`${collectionKey}/${label}: alpha reference "${value.alpha.$path}" is not a token — the alpha is dropped on import`)
+  }
 }
 
 function variableFromModeMap(
@@ -136,6 +150,7 @@ function variableFromModeMap(
   for (const mode of modeNames) {
     if (!(mode in values)) values[mode] = first
   }
+  for (const key of keys) validateAlphaRef(values[key], '', name, tree, warnings)
   const types = modeNames.map(mode => inferType(values[mode], tree, '', name, [], warnings))
   const type = types[0]
   if (types.some(t => t !== type)) {

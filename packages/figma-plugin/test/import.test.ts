@@ -163,6 +163,37 @@ describe('planImport', () => {
     expect(plan.warnings).toEqual([])
   })
 
+  it('plans alpha references as COLOR and preserves the referenced alpha', () => {
+    const plan = planImport({
+      color: {
+        modes: ['Mode 1'],
+        neutral: { '900': '#1a3340' }
+      },
+      layout: { modes: ['Mode 1'], pct: 40 },
+      scheme: {
+        modes: ['Light', 'Dark'],
+        scrim: { light: { $path: 'color.neutral.900', alpha: { $path: 'layout.pct' } } }
+      }
+    })
+    expect(plan.warnings).toEqual([])
+    const v = plan.collections.find(c => c.name === 'scheme')!.variables[0]
+    expect(v.type).toBe('COLOR')
+    expect(v.values.Light).toEqual({ $path: 'color.neutral.900', alpha: { $path: 'layout.pct' } })
+  })
+
+  it('warns when an alpha reference points at nothing', () => {
+    const plan = planImport({
+      color: { modes: ['Mode 1'], base: '#3b82f6' },
+      scheme: {
+        modes: ['Light', 'Dark'],
+        scrim: { light: { $path: 'color.base', alpha: { $path: 'layout.missing' } } }
+      }
+    })
+    const v = plan.collections.find(c => c.name === 'scheme')!.variables[0]
+    expect(v.values.Light).toEqual({ $path: 'color.base', alpha: { $path: 'layout.missing' } })
+    expect(plan.warnings.some(w => w.includes('alpha reference "layout.missing" is not a token'))).toBe(true)
+  })
+
   it('round-trips an exported tree back into the same plan structure', () => {
     const figma: FigmaOutput = {
       collections: [
@@ -203,6 +234,54 @@ describe('planImport', () => {
     expect(scrim.values).toEqual({
       Neutral: { $path: 'color.neutral.900', alpha: 0.06 },
       Blue: { $path: 'color.neutral.900', alpha: 0.06 }
+    })
+  })
+
+  it('round-trips alpha references through export and plan', () => {
+    const figma: FigmaOutput = {
+      collections: [
+        {
+          name: 'Color',
+          modes: ['Mode 1'],
+          hiddenFromPublishing: true,
+          variables: [
+            { name: 'neutral/900', type: 'COLOR', values: { 'Mode 1': '#1a3340' } }
+          ]
+        },
+        {
+          name: 'Layout',
+          modes: ['Mode 1'],
+          hiddenFromPublishing: true,
+          variables: [
+            { name: 'pct', type: 'FLOAT', values: { 'Mode 1': 40 } }
+          ]
+        },
+        {
+          name: 'Scheme',
+          modes: ['Neutral', 'Blue'],
+          hiddenFromPublishing: true,
+          variables: [
+            {
+              name: 'overlay-light',
+              type: 'COLOR',
+              values: {
+                Neutral: { color: { $alias: 'Color/neutral/900' }, opacity: { $alias: 'Layout/pct' } },
+                Blue: { color: { $alias: 'Color/neutral/900' }, opacity: { $alias: 'Layout/pct' } }
+              }
+            }
+          ]
+        }
+      ]
+    }
+    const { tree } = exportTokenTree(figma)
+    const plan = planImport(tree)
+    expect(plan.warnings).toEqual([])
+    const scheme = plan.collections.find(c => c.name === 'scheme')!
+    const overlay = scheme.variables.find(v => v.name === 'overlay-light')!
+    expect(overlay.type).toBe('COLOR')
+    expect(overlay.values).toEqual({
+      Neutral: { $path: 'color.neutral.900', alpha: { $path: 'layout.pct' } },
+      Blue: { $path: 'color.neutral.900', alpha: { $path: 'layout.pct' } }
     })
   })
 })

@@ -98,14 +98,13 @@ function resolveOpacityAlias(alias: string, ctx: Ctx): number | null {
 }
 
 function composedToToken(composed: { color: FigmaValue; opacity: FigmaValue }, ctx: Ctx): TokenValue {
-  let alpha: number | null = null
+  let alpha: number | { $path: string } | null = null
   if (typeof composed.opacity === 'number') {
     alpha = composed.opacity / 100
   } else if (isAliasValue(composed.opacity)) {
-    alpha = resolveOpacityAlias((composed.opacity as FigmaAliasValue).$alias, ctx)
-    if (alpha === null) {
-      ctx.warnings.push(`${ctx.label}: composed opacity references an unresolvable or non-numeric variable — exported without alpha`)
-    }
+    // preserve the reference — figma resolves the aliased numeric variable
+    // per mode, which is more faithful than baking a resolved number
+    alpha = refPathOf(composed.opacity, ctx) as { $path: string }
   } else {
     ctx.warnings.push(`${ctx.label}: unsupported composed opacity — exported without alpha`)
   }
@@ -115,8 +114,20 @@ function composedToToken(composed: { color: FigmaValue; opacity: FigmaValue }, c
     return alpha !== null ? { $path: ref.$path, alpha } : ref
   }
   if (typeof color === 'string' && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(color)) {
+    // figma's own constraint: a literal color can only pair with an aliased
+    // opacity — the reference is resolved and baked into the hex, there is
+    // no reference-preserving representation for this shape
+    let resolved: number | null = null
+    if (typeof composed.opacity === 'number') {
+      resolved = composed.opacity / 100
+    } else if (isAliasValue(composed.opacity)) {
+      resolved = resolveOpacityAlias((composed.opacity as FigmaAliasValue).$alias, ctx)
+      if (resolved === null) {
+        ctx.warnings.push(`${ctx.label}: composed opacity references an unresolvable or non-numeric variable — exported without alpha`)
+      }
+    }
     const baseAlpha = color.length === 9 ? parseInt(color.slice(7), 16) / 255 : 1
-    const finalAlpha = alpha === null ? baseAlpha : alpha * baseAlpha
+    const finalAlpha = resolved === null ? baseAlpha : resolved * baseAlpha
     return alphaByteHex(color, finalAlpha)
   }
   ctx.warnings.push(`${ctx.label}: unsupported composed color — exported as-is`)

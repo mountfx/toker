@@ -131,7 +131,7 @@ function hexToRgb(hex: string): RGB | RGBA {
   return a !== undefined && a < 1 ? { ...rgb, a } : rgb
 }
 
-function isPathValue(value: TokenValue): value is { $path: string; alpha?: number } {
+function isPathValue(value: TokenValue): value is { $path: string; alpha?: number | { $path: string } } {
   return typeof value === 'object' && value !== null && '$path' in value
 }
 
@@ -144,45 +144,26 @@ function refMapKey(path: string): string {
 
 async function importTree(tree: TokenTree): Promise<number> {
   const plan = planImport(tree)
+
+  // wipe: every local collection (and all of its variables) is removed —
+  // the file is reconstructed entirely from the pasted tree
+  const local = await figma.variables.getLocalVariableCollectionsAsync()
+  for (const c of local) c.remove()
+
   const varMap = new Map<string, Variable>()
   const pending: { variable: Variable; values: Record<string, TokenValue>; modeIds: Map<string, string> }[] = []
 
   for (const c of plan.collections) {
-    const local = await figma.variables.getLocalVariableCollectionsAsync()
-    let collection = local.find(l => l.name === c.name)
-    const created = !collection
-    if (!collection) collection = figma.variables.createVariableCollection(c.name)
-
-    if (created) {
-      collection.renameMode(collection.modes[0].modeId, c.modes[0])
-      for (let i = 1; i < c.modes.length; i++) collection.addMode(c.modes[i])
-    } else {
-      const existing = new Set(collection.modes.map(m => m.name))
-      for (const modeName of c.modes) {
-        if (!existing.has(modeName)) collection.addMode(modeName)
-      }
-    }
+    const collection = figma.variables.createVariableCollection(c.name)
+    collection.renameMode(collection.modes[0].modeId, c.modes[0])
+    for (let i = 1; i < c.modes.length; i++) collection.addMode(c.modes[i])
 
     const modeIds: Map<string, string> = new Map(
       collection.modes.map((m): [string, string] => [m.name, m.modeId])
     )
 
-    const plannedNames = new Set(c.variables.map(v => v.name))
-    for (const id of [...collection.variableIds]) {
-      const v = await figma.variables.getVariableByIdAsync(id)
-      if (v && v.variableCollectionId === collection.id && !plannedNames.has(v.name)) v.remove()
-    }
-
     for (const planned of c.variables) {
-      let variable: Variable | null = null
-      for (const id of [...collection.variableIds]) {
-        const candidate = await figma.variables.getVariableByIdAsync(id)
-        if (candidate && candidate.name === planned.name) {
-          variable = candidate
-          break
-        }
-      }
-      if (!variable) variable = figma.variables.createVariable(planned.name, collection, planned.type)
+      const variable = figma.variables.createVariable(planned.name, collection, planned.type)
       varMap.set(`${c.name}/${planned.name}`, variable)
       pending.push({ variable, values: planned.values, modeIds })
     }
@@ -195,22 +176,33 @@ async function importTree(tree: TokenTree): Promise<number> {
       if (isPathValue(value)) {
         const target = varMap.get(refMapKey(value.$path))
         if (!target) continue
-        if (
-          typeof value.alpha === 'number' &&
-          variable.resolvedType === 'COLOR' &&
-          value.alpha >= 0 &&
-          value.alpha <= 1
-        ) {
+        if (variable.resolvedType === 'COLOR' && value.alpha !== undefined) {
           try {
-            variable.setValueForMode(modeId, {
-              color: { type: 'VARIABLE_ALIAS', id: target.id },
-              opacity: value.alpha * 100
-            })
-            continue
+            // numeric alpha is a 0..1 fraction — composed opacity is a
+            // percentage. a referenced alpha passes the target variable's
+            // value through unchanged (figma reads it as a percentage)
+            if (typeof value.alpha === 'number') {
+              if (value.alpha >= 0 && value.alpha <= 1) {
+                variable.setValueForMode(modeId, {
+                  color: { type: 'VARIABLE_ALIAS', id: target.id },
+                  opacity: value.alpha * 100
+                })
+                continue
+              }
+            } else {
+              const numeric = varMap.get(refMapKey(value.alpha.$path))
+              if (numeric) {
+                variable.setValueForMode(modeId, {
+                  color: { type: 'VARIABLE_ALIAS', id: target.id },
+                  opacity: { type: 'VARIABLE_ALIAS', id: numeric.id }
+                })
+                continue
+              }
+            }
           } catch (e) {
             void e
             // older figma runtimes reject composed writes — degrade to a
-            // plain alias; the alpha stays available via the -alpha variable
+            // plain alias below
           }
         }
         variable.setValueForMode(modeId, { type: 'VARIABLE_ALIAS', id: target.id })

@@ -48,7 +48,7 @@ describe('exportTokenTree', () => {
     expect(tree.scheme['overlay-light']).toEqual({ $path: 'color.base', alpha: 0.5 })
   })
 
-  it('resolves opacity aliases to numeric variables (percent units)', () => {
+  it('preserves opacity aliases as alpha references', () => {
     const figma: FigmaOutput = {
       collections: [
         collection('Color', ['Default'], [
@@ -71,10 +71,13 @@ describe('exportTokenTree', () => {
     }
     const { tree, warnings } = exportTokenTree(figma)
     expect(warnings).toEqual([])
-    expect(tree.scheme['overlay-light']).toEqual({ $path: 'color.base', alpha: 0.4 })
+    expect(tree.scheme['overlay-light']).toEqual({
+      $path: 'color.base',
+      alpha: { $path: 'layout.pct' }
+    })
   })
 
-  it('resolves opacity aliases per mode', () => {
+  it('keeps the alpha reference mode-agnostic regardless of the numeric variable\'s modes', () => {
     const figma: FigmaOutput = {
       collections: [
         collection('Color', ['Default'], [
@@ -95,11 +98,62 @@ describe('exportTokenTree', () => {
         ])
       ]
     }
-    // the owning collection's mode names (Neutral) do not match the numeric
-    // variable's modes (Light/Dark) — the first value is used with a warning
     const { tree, warnings } = exportTokenTree(figma)
-    expect(tree.scheme['overlay-light']).toEqual({ $path: 'color.base', alpha: 0.1 })
     expect(warnings).toEqual([])
+    // the reference resolves per mode inside figma — nothing is baked here
+    expect(tree.scheme['overlay-light']).toEqual({
+      $path: 'color.base',
+      alpha: { $path: 'layout.pct' }
+    })
+  })
+
+  it('resolves the alpha reference for literal colors (no reference-preserving representation)', () => {
+    const figma: FigmaOutput = {
+      collections: [
+        collection('Layout', ['Default'], [
+          { name: 'pct', type: 'FLOAT', values: { Default: 40 } }
+        ]),
+        collection('Scheme', ['Neutral', 'Blue'], [
+          {
+            name: 'scrim-light',
+            type: 'COLOR',
+            values: {
+              Neutral: { color: '#171717', opacity: { $alias: 'Layout/pct' } },
+              Blue: { color: '#171717', opacity: { $alias: 'Layout/pct' } }
+            }
+          }
+        ])
+      ]
+    }
+    const { tree, warnings } = exportTokenTree(figma)
+    expect(warnings).toEqual([])
+    expect(tree.scheme['scrim-light']).toBe('#17171766')
+  })
+
+  it('emits broken opacity aliases as references for the import to report', () => {
+    const figma: FigmaOutput = {
+      collections: [
+        collection('Color', ['Default'], [
+          { name: 'base', type: 'COLOR', values: { Default: '#3b82f6' } }
+        ]),
+        collection('Scheme', ['Neutral', 'Blue'], [
+          {
+            name: 'overlay-light',
+            type: 'COLOR',
+            values: {
+              Neutral: { color: { $alias: 'Color/base' }, opacity: { $alias: 'Layout/missing' } },
+              Blue: { color: { $alias: 'Color/base' }, opacity: { $alias: 'Layout/missing' } }
+            }
+          }
+        ])
+      ]
+    }
+    const { tree, warnings } = exportTokenTree(figma)
+    expect(warnings).toEqual([])
+    expect(tree.scheme['overlay-light']).toEqual({
+      $path: 'color.base',
+      alpha: { $path: 'layout.missing' }
+    })
   })
 
   it('flattens literal color + percent opacity into 8-digit hex', () => {
@@ -140,29 +194,6 @@ describe('exportTokenTree', () => {
     const { tree } = exportTokenTree(figma)
     // a = 0x80/255 ~ 0.502, x 0.5 -> 0x40
     expect(tree.scheme['veil-light']).toBe('#ffffff40')
-  })
-
-  it('warns instead of skipping when an opacity alias is unresolvable', () => {
-    const figma: FigmaOutput = {
-      collections: [
-        collection('Color', ['Default'], [
-          { name: 'base', type: 'COLOR', values: { Default: '#3b82f6' } }
-        ]),
-        collection('Scheme', ['Neutral', 'Blue'], [
-          {
-            name: 'overlay-light',
-            type: 'COLOR',
-            values: {
-              Neutral: { color: { $alias: 'Color/base' }, opacity: { $alias: 'Layout/missing' } },
-              Blue: { color: { $alias: 'Color/base' }, opacity: { $alias: 'Layout/missing' } }
-            }
-          }
-        ])
-      ]
-    }
-    const { tree, warnings } = exportTokenTree(figma)
-    expect(tree.scheme['overlay-light']).toEqual({ $path: 'color.base' })
-    expect(warnings[0]).toContain('unresolvable or non-numeric')
   })
 
   it('keeps differing mode values as mode-keyed variants and collapses equal ones', () => {

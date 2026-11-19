@@ -7,8 +7,12 @@
 /** A reference to another token in the tree, addressed by its dotted path. */
 export interface TokenRef {
   $path: string
-  /** alpha override in the 0..1 fraction range, applied on top of the target color */
-  alpha?: number
+  /**
+   * alpha override applied on top of the target color: either a 0..1
+   * fraction, or a reference to a numeric token whose value is passed
+   * through unchanged (figma interprets it as a percentage)
+   */
+  alpha?: number | TokenRef
   /** length offset in px or rem (e.g. "-4px", "0.5rem"), applied on top of the target length */
   offset?: string | number
 }

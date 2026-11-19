@@ -40,7 +40,7 @@
       <textarea id="outExtracted" rows="6" spellcheck="false"></textarea>
     </div>
     <h2 style="margin-top:16px;">Import</h2>
-    <p>Paste a token tree JSON below and press import — collections and variables are created, updated or removed to match the tree.</p>
+    <p>Paste a token tree JSON below and press import — <strong>every local variable collection is deleted first</strong>, then rebuilt from the tree.</p>
     <textarea id="inSchema" rows="8" spellcheck="false" placeholder='{ "color": { "modes": ["Mode 1"], "base": { "white": "#ffffff" } } }'></textarea>
     <div class="row">
       <button id="import">Import variables</button>

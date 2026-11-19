@@ -11,6 +11,7 @@ A token tree is groups all the way down. Leaves are literals or references:
 | `"#1a3340"`, `12`, `true` | literals (hex colors use 8 digits `#rrggbbaa` when alpha < 1) |
 | `{ "$path": "color.neutral.900" }` | reference to another token by its dotted path |
 | `{ "$path": "color.neutral.900", "alpha": 0.5 }` | reference with an alpha override (0–1) applied on top of the target color |
+| `{ "$path": "color.base", "alpha": { "$path": "layout.pct" } }` | reference whose **alpha is itself a reference** to a numeric token — its value passes through unchanged (figma reads it as a percentage) |
 | `{ "$path": "radii.radius", "offset": "-4px" }` | reference with a length offset |
 | `{ "description": "…" }` | group metadata |
 | `{ "modes": ["Neutral", "Blue"] }` | collection metadata — the mode names; per-mode values below use lowercased mode names as keys |
@@ -31,7 +32,7 @@ Two packages, deliberately separated:
 3. **Export schema** — reads every local variable collection and emits the tree; copy the JSON into your token schema
 4. **Import variables** — paste a token tree JSON and the plugin reconstructs the variables: collections and modes are created, variables with the inferred types are created or updated, aliases are wired as variable references, and `{$path, alpha}` refs become native composed colors (`{color: alias, opacity: alpha × 100}` — falling back to a plain alias on older Figma runtimes)
 
-Import is an idempotent reconstruction: variables that exist in Figma but not in the pasted tree are deleted. Variable **types** are inferred from the values (hex → COLOR, number → FLOAT, boolean → BOOLEAN, string → STRING; references resolve through the chain). Per-mode values are recognized by the collection's `modes` metadata — leaf objects whose keys all belong to that mode set are mode maps, anything else is nested variable names (this is why the `modes` key is part of the notation: `{50: …, 100: …}` cannot be told apart from a mode map otherwise).
+Import **replaces everything**: every local variable collection in the file is deleted first, then rebuilt from the pasted tree. Variable **types** are inferred from the values (hex → COLOR, number → FLOAT, boolean → BOOLEAN, string → STRING; references resolve through the chain). Numeric `alpha` values are converted from the 0–1 fraction to composed percentages at the boundary; referenced `alpha`s pass the target variable's value through unchanged, and unreferenced/broken alpha references degrade to plain aliases with a warning. Per-mode values are recognized by the collection's `modes` metadata — leaf objects whose keys all belong to that mode set are mode maps, anything else is nested variable names (this is why the `modes` key is part of the notation: `{50: …, 100: …}` cannot be told apart from a mode map otherwise).
 
 ### Translation rules
 
@@ -39,7 +40,10 @@ Import is an idempotent reconstruction: variables that exist in Figma but not in
 - `VARIABLE_ALIAS` → `{ $path: 'collectionKey.var.path' }`
 - `VariableComposedColor` (an aliased color with an opacity override) → `{ $path, alpha }`;
   composed `opacity` uses **percentage** units (6 = 6%) and maps to the 0–1 `alpha` fraction;
-  an `opacity` that aliases a numeric variable is resolved to that variable's value
+  an `opacity` that aliases a numeric variable is **preserved as an alpha reference**
+  (`alpha: { $path: … }`) — two independent references, resolved per mode inside figma.
+  The one exception: a *literal* color can only pair with an aliased opacity (figma's own
+  constraint), so the reference is resolved and baked into the hex for that shape.
 - Literal color + opacity → 8-digit hex (the color's own alpha, if any, multiplies the override)
 - Modes: if every mode holds the same value it collapses to one; otherwise the lowercased mode
   names become the keys
