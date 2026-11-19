@@ -24,7 +24,7 @@ type Node = { [key: string]: unknown }
 const TYPE_KEYWORDS = new Set(['color', 'number', 'string', 'boolean'])
 const ROLE_TEMPLATE = /\{([^}]+)\}/g
 const WILDCARD = '{*}'
-const ROLE_WILDCARD = '{@}'
+const ROLE_STAR = '*'
 const HEX_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
 
 function isRef(value: unknown): value is { $ref: string } {
@@ -58,9 +58,10 @@ function descriptorHasWildcard(value: unknown): boolean {
 function substituteWildcard(value: unknown, role: string, roles: Record<string, string>): unknown {
   if (typeof value !== 'object' || value === null) return value
   if ('$ref' in value) {
+    // {*} is replaced first — the braces protect it from the bare-* pass
     const resolved = (value as { $ref: string }).$ref
       .replaceAll(WILDCARD, roles[role] ?? role)
-      .replaceAll(ROLE_WILDCARD, role)
+      .replaceAll(ROLE_STAR, role)
     return { $ref: resolved }
   }
   const out: Node = {}
@@ -88,17 +89,18 @@ function collectNamedRoles(value: SchemaValue, roles: Set<string>, skip: string 
  * use {*} as the role's bound scheme.
  */
 function isWildcardKey(key: string): boolean {
-  return key.includes(WILDCARD) || key.includes(ROLE_WILDCARD)
+  return key.includes('*')
 }
 
-/** both placeholders stand for the role in a key */
-function expandWildcardKey(key: string, role: string): string {
-  return key.replaceAll(WILDCARD, role).replaceAll(ROLE_WILDCARD, role)
+/** both wildcards stand for the role in a key — {*} first, the braces
+ * protect it from the bare-* pass */
+function expandWildcardKey(key: string, role: string, roles: Record<string, string>): string {
+  return key.replaceAll(WILDCARD, roles[role] ?? role).replaceAll(ROLE_STAR, role)
 }
 
 function familyRoleForKey(key: string, patterns: string[], declared: string[]): string | null {
   for (const pattern of patterns) {
-    for (const wildcard of [WILDCARD, ROLE_WILDCARD]) {
+    for (const wildcard of [WILDCARD, ROLE_STAR]) {
       const marker = pattern.indexOf(wildcard)
       if (marker < 0) continue
       const before = pattern.slice(0, marker)
@@ -166,7 +168,7 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
     for (const [key, descriptor] of entries) {
       if (!isWildcardKey(key)) continue
       for (const role of expansionRoles) {
-        applyEntry(expandWildcardKey(key, role), substituteWildcard(descriptor, role, data.roles), path, collection, out)
+        applyEntry(expandWildcardKey(key, role, data.roles), substituteWildcard(descriptor, role, data.roles), path, collection, out)
       }
     }
 
@@ -178,7 +180,7 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
       const familyRole = familyRoleForKey(key, patterns, declaredRoles)
       if (familyRole !== null && !(familyRole in data.roles)) continue
       if (descriptorHasWildcard(descriptor)) {
-        issues.push(`${label}: "{*}" in a value requires "{*}" in the key — one token cannot expand into many`)
+        issues.push(`${label}: a "*" in a value requires a "*" in the key — one token cannot expand into many`)
         continue
       }
       applyEntry(key, descriptor, path, collection, out)

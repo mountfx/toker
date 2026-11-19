@@ -253,52 +253,52 @@
       "border-info-dark": {
         "$ref": "Color/{info}/400"
       },
-      "{@}-subtle-light": {
+      "*-subtle-light": {
         "$ref": "Color/{*}/100"
       },
-      "{@}-subtle-dark": {
+      "*-subtle-dark": {
         "$ref": "Color/{*}/900"
       },
-      "{@}-muted-light": {
+      "*-muted-light": {
         "$ref": "Color/{*}/200"
       },
-      "{@}-muted-dark": {
+      "*-muted-dark": {
         "$ref": "Color/{*}/800"
       },
-      "{@}-emphasized-light": {
+      "*-emphasized-light": {
         "$ref": "Color/{*}/300"
       },
-      "{@}-emphasized-dark": {
+      "*-emphasized-dark": {
         "$ref": "Color/{*}/700"
       },
-      "{@}-focus-ring-light": {
+      "*-focus-ring-light": {
         "$ref": "Color/{*}/500"
       },
-      "{@}-focus-ring-dark": {
+      "*-focus-ring-dark": {
         "$ref": "Color/{*}/500"
       },
-      "{@}-fg-light": {
+      "*-fg-light": {
         "$ref": "Color/{*}/700"
       },
-      "{@}-fg-dark": {
+      "*-fg-dark": {
         "$ref": "Color/{*}/300"
       },
-      "{@}-border-light": {
+      "*-border-light": {
         "$ref": "Color/{*}/500"
       },
-      "{@}-border-dark": {
+      "*-border-dark": {
         "$ref": "Color/{*}/400"
       },
-      "{@}-solid-light": {
+      "*-solid-light": {
         "$ref": "Color/{*}/600"
       },
-      "{@}-solid-dark": {
+      "*-solid-dark": {
         "$ref": "Color/{*}/600"
       },
-      "{@}-contrast-light": {
+      "*-contrast-light": {
         "$ref": "Color/base/white"
       },
-      "{@}-contrast-dark": {
+      "*-contrast-dark": {
         "$ref": "Color/base/black"
       }
     },
@@ -523,68 +523,68 @@
           "$ref": "Theme/border-info-dark"
         }
       },
-      "{@}-subtle": {
+      "*-subtle": {
         "Light": {
-          "$ref": "Theme/{@}-subtle-light"
+          "$ref": "Theme/*-subtle-light"
         },
         "Dark": {
-          "$ref": "Theme/{@}-subtle-dark"
+          "$ref": "Theme/*-subtle-dark"
         }
       },
-      "{@}-muted": {
+      "*-muted": {
         "Light": {
-          "$ref": "Theme/{@}-muted-light"
+          "$ref": "Theme/*-muted-light"
         },
         "Dark": {
-          "$ref": "Theme/{@}-muted-dark"
+          "$ref": "Theme/*-muted-dark"
         }
       },
-      "{@}-emphasized": {
+      "*-emphasized": {
         "Light": {
-          "$ref": "Theme/{@}-emphasized-light"
+          "$ref": "Theme/*-emphasized-light"
         },
         "Dark": {
-          "$ref": "Theme/{@}-emphasized-dark"
+          "$ref": "Theme/*-emphasized-dark"
         }
       },
-      "{@}-focus-ring": {
+      "*-focus-ring": {
         "Light": {
-          "$ref": "Theme/{@}-focus-ring-light"
+          "$ref": "Theme/*-focus-ring-light"
         },
         "Dark": {
-          "$ref": "Theme/{@}-focus-ring-dark"
+          "$ref": "Theme/*-focus-ring-dark"
         }
       },
-      "{@}-fg": {
+      "*-fg": {
         "Light": {
-          "$ref": "Theme/{@}-fg-light"
+          "$ref": "Theme/*-fg-light"
         },
         "Dark": {
-          "$ref": "Theme/{@}-fg-dark"
+          "$ref": "Theme/*-fg-dark"
         }
       },
-      "{@}-border": {
+      "*-border": {
         "Light": {
-          "$ref": "Theme/{@}-border-light"
+          "$ref": "Theme/*-border-light"
         },
         "Dark": {
-          "$ref": "Theme/{@}-border-dark"
+          "$ref": "Theme/*-border-dark"
         }
       },
-      "{@}-solid": {
+      "*-solid": {
         "Light": {
-          "$ref": "Theme/{@}-solid-light"
+          "$ref": "Theme/*-solid-light"
         },
         "Dark": {
-          "$ref": "Theme/{@}-solid-dark"
+          "$ref": "Theme/*-solid-dark"
         }
       },
-      "{@}-contrast": {
+      "*-contrast": {
         "Light": {
-          "$ref": "Theme/{@}-contrast-light"
+          "$ref": "Theme/*-contrast-light"
         },
         "Dark": {
-          "$ref": "Theme/{@}-contrast-dark"
+          "$ref": "Theme/*-contrast-dark"
         }
       }
     },

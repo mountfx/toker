@@ -30,8 +30,8 @@ describe('the {*} wildcard template', () => {
     collections: {
       Theme: {
         modes: ['Default'],
-        '{@}-subtle-light': { $ref: 'Color/{*}/100' },
-        '{@}-contrast-light': { $ref: 'Color/base/white' },
+        '*-subtle-light': { $ref: 'Color/{*}/100' },
+        '*-contrast-light': { $ref: 'Color/base/white' },
         'brand-subtle-light': { $ref: 'Color/{brand}/400' }
       },
       Color: { modes: ['Default'], base: { white: '#ffffff' }, schemes: { steps: [100, 400] } }
@@ -58,7 +58,7 @@ describe('the {*} wildcard template', () => {
         ...definition.collections,
         Theme: {
           modes: ['Default'],
-          '{@}-subtle-light': { $ref: 'Color/{*}/100' },
+          '*-subtle-light': { $ref: 'Color/{*}/100' },
           'brand-subtle-light': { $ref: 'Color/{brand}/400' }
         }
       }
@@ -80,7 +80,7 @@ describe('the {*} wildcard template', () => {
       }
     }
     const { issues } = construct(broken, { schemes: { crimson: ['#aa0000', '#cc0000'] }, roles: { brand: 'crimson' } })
-    expect(issues.some(i => i.includes('"{*}" in a value requires "{*}" in the key'))).toBe(true)
+    expect(issues.some(i => i.includes('a "*" in a value requires a "*" in the key'))).toBe(true)
   })
 
   it('rejects roles and schemes containing *', () => {
@@ -101,7 +101,7 @@ describe('chakra.schema.json', () => {
     expect(target.optional).toEqual(['blue', 'cyan', 'green', 'orange', 'pink', 'purple', 'red', 'teal', 'yellow'])
     expect(chakra.roles).toHaveLength(14)
     const theme = chakra.collections.Theme
-    expect(Object.keys(theme).filter(k => k !== 'modes').some(k => k.includes('{@}'))).toBe(true)
+    expect(Object.keys(theme).filter(k => k !== 'modes').some(k => k.includes('*'))).toBe(true)
   })
 
   it('constructs the full tree through the registry target', () => {
