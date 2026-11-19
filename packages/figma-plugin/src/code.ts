@@ -41,8 +41,8 @@ figma.ui.onmessage = async (msg: PluginMessage) => {
       figma.ui.postMessage({ type: 'export-result', ...result })
     }
     if (msg?.type === 'import') {
-      const count = await importTree(msg.tree)
-      figma.ui.postMessage({ type: 'done', count })
+      const { count, failures } = await importTree(msg.tree)
+      figma.ui.postMessage({ type: 'done', count, warnings: failures })
     }
     if (msg?.type === 'generate') {
       const target = schemaTargets.find(t => t.name === msg.target)
@@ -180,7 +180,7 @@ function refMapKey(path: string): string {
   return path
 }
 
-async function importTree(tree: TokenTree): Promise<number> {
+async function importTree(tree: TokenTree): Promise<{ count: number; failures: string[] }> {
   const plan = planImport(tree)
 
   // wipe: every local collection (and all of its variables) is removed —
@@ -207,50 +207,62 @@ async function importTree(tree: TokenTree): Promise<number> {
     }
   }
 
+  // a failed write must not abort the import — the remaining variables
+  // would keep their unset placeholders; failures are surfaced instead
+  const failures: string[] = []
   for (const { variable, values, modeIds } of pending) {
     for (const [modeName, value] of Object.entries(values)) {
       const modeId = modeIds.get(modeName)
       if (!modeId) continue
-      if (isPathValue(value)) {
-        const target = varMap.get(refMapKey(value.$path))
-        if (!target) continue
-        if (variable.resolvedType === 'COLOR' && value.alpha !== undefined) {
-          try {
-            // numeric alpha is a 0..1 fraction — composed opacity is a
-            // percentage. a referenced alpha passes the target variable's
-            // value through unchanged (figma reads it as a percentage)
-            if (typeof value.alpha === 'number') {
-              if (value.alpha >= 0 && value.alpha <= 1) {
-                variable.setValueForMode(modeId, {
-                  color: { type: 'VARIABLE_ALIAS', id: target.id },
-                  opacity: value.alpha * 100
-                })
-                continue
-              }
-            } else {
-              const numeric = varMap.get(refMapKey(value.alpha.$path))
-              if (numeric) {
-                variable.setValueForMode(modeId, {
-                  color: { type: 'VARIABLE_ALIAS', id: target.id },
-                  opacity: { type: 'VARIABLE_ALIAS', id: numeric.id }
-                })
-                continue
-              }
-            }
-          } catch (e) {
-            void e
-            // older figma runtimes reject composed writes — degrade to a
-            // plain alias below
+      try {
+        if (isPathValue(value)) {
+          const target = varMap.get(refMapKey(value.$path))
+          if (!target) {
+            failures.push(`${variable.name} (${modeName}): reference "${value.$path}" does not exist`)
+            continue
           }
+          if (variable.resolvedType === 'COLOR' && value.alpha !== undefined) {
+            try {
+              // numeric alpha is a 0..1 fraction — composed opacity is a
+              // percentage. a referenced alpha passes the target variable's
+              // value through unchanged (figma reads it as a percentage)
+              if (typeof value.alpha === 'number') {
+                if (value.alpha >= 0 && value.alpha <= 1) {
+                  variable.setValueForMode(modeId, {
+                    color: { type: 'VARIABLE_ALIAS', id: target.id },
+                    opacity: value.alpha * 100
+                  })
+                  continue
+                }
+              } else {
+                const numeric = varMap.get(refMapKey(value.alpha.$path))
+                if (numeric) {
+                  variable.setValueForMode(modeId, {
+                    color: { type: 'VARIABLE_ALIAS', id: target.id },
+                    opacity: { type: 'VARIABLE_ALIAS', id: numeric.id }
+                  })
+                  continue
+                }
+              }
+            } catch (e) {
+              void e
+              // older figma runtimes reject composed writes — degrade to a
+              // plain alias below
+            }
+          }
+          variable.setValueForMode(modeId, { type: 'VARIABLE_ALIAS', id: target.id })
+        } else if (variable.resolvedType === 'COLOR' && typeof value === 'string' && value.startsWith('#')) {
+          variable.setValueForMode(modeId, hexToRgb(value))
+        } else if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+          variable.setValueForMode(modeId, value)
+        } else {
+          failures.push(`${variable.name} (${modeName}): unsupported value ${JSON.stringify(value)}`)
         }
-        variable.setValueForMode(modeId, { type: 'VARIABLE_ALIAS', id: target.id })
-      } else if (variable.resolvedType === 'COLOR' && typeof value === 'string' && value.startsWith('#')) {
-        variable.setValueForMode(modeId, hexToRgb(value))
-      } else if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-        variable.setValueForMode(modeId, value)
+      } catch (e) {
+        failures.push(`${variable.name} (${modeName}): ${e instanceof Error ? e.message : String(e)}`)
       }
     }
   }
 
-  return varMap.size
+  return { count: varMap.size, failures }
 }
