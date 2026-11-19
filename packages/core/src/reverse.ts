@@ -1,4 +1,4 @@
-import type { FigmaCollection, FigmaOutput, FigmaVariable, SchemaTree } from './types'
+import type { FigmaCollection, FigmaOutput, FigmaValue, FigmaVariable, SchemaTree } from './types'
 import { parseTokenTreeIssues, parseFigmaStateIssues } from './schema'
 
 interface WorkNode {
@@ -13,6 +13,26 @@ export interface ReverseResult {
 
 function isAlphaVarName(name: string): boolean {
   return name.endsWith('-alpha') || name.endsWith('-opacity')
+}
+
+function isComposedValue(v: unknown): v is { color: FigmaValue; opacity: FigmaValue } {
+  return (
+    typeof v === 'object' && v !== null && !Array.isArray(v) &&
+    'color' in v && 'opacity' in v && !('$path' in v) && !('$alias' in v)
+  )
+}
+
+function inlineAlphaOf(v: unknown): number | undefined {
+  if (typeof v === 'object' && v !== null && 'alpha' in v && typeof (v as { alpha: unknown }).alpha === 'number') {
+    return (v as { alpha: number }).alpha
+  }
+  return undefined
+}
+
+function refWithVariant(path: string, strippedVariant: string | null, enclosing: string | null, alpha: number | undefined): unknown {
+  const keep = strippedVariant !== null && (enclosing === null || strippedVariant !== enclosing)
+  const target = keep ? `${path}.${strippedVariant}` : path
+  return alpha !== undefined ? { $path: target, alpha } : { $path: target }
 }
 
 function isRefValue(v: unknown): v is { $path: string } {
@@ -65,6 +85,7 @@ interface CollectionInfo {
 interface AliasResolution {
   path: string
   strippedVariant: string | null
+  alpha?: number
 }
 
 function classifyVariantKeys(collection: FigmaCollection): string[] | null {
@@ -110,6 +131,72 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     })
   }
   figma = normalized
+
+  normalizeComposedValues(figma)
+
+  function resolveNumericAliasPercent(alias: string, mode: string): number | null {
+    const slash = alias.indexOf('/')
+    if (slash <= 0) return null
+    const collectionName = alias.slice(0, slash)
+    const varName = alias.slice(slash + 1)
+    const collection = figma.collections.find(c => c.name === collectionName)
+    if (!collection) return null
+    const target = collection.variables.find(v => v.name === varName)
+    if (!target) return null
+    const key = Object.keys(target.values).find(k => k.toLowerCase() === mode.toLowerCase())
+    const value = key !== undefined ? target.values[key] : Object.values(target.values)[0]
+    return typeof value === 'number' ? value / 100 : null
+  }
+
+  function normalizeComposedValues(input: FigmaOutput): void {
+    for (const collection of input.collections) {
+      for (const variable of collection.variables) {
+        for (const [mode, raw] of Object.entries(variable.values)) {
+          if (!isComposedValue(raw)) continue
+          const composed = raw
+          let alpha: number | null = null
+          if (typeof composed.opacity === 'number') {
+            alpha = composed.opacity / 100
+          } else if (
+            composed.opacity !== null && typeof composed.opacity === 'object' &&
+            '$alias' in composed.opacity
+          ) {
+            const resolved = resolveNumericAliasPercent(
+              (composed.opacity as { $alias: string }).$alias, mode
+            )
+            if (resolved === null) {
+              warnings.push(
+                `${collection.name}/${variable.name}[${mode}]: composed opacity references an unresolvable or non-numeric variable, kept as-is`
+              )
+              continue
+            }
+            alpha = resolved
+          } else {
+            warnings.push(
+              `${collection.name}/${variable.name}[${mode}]: unsupported composed opacity, kept as-is`
+            )
+            continue
+          }
+          const colorPart = composed.color
+          if (
+            colorPart !== null && typeof colorPart === 'object' && !Array.isArray(colorPart) &&
+            ('$path' in colorPart || '$alias' in colorPart)
+          ) {
+            variable.values[mode] = { ...colorPart, alpha } as unknown as FigmaValue
+          } else if (typeof colorPart === 'string' && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(colorPart)) {
+            const baseAlpha = colorPart.length === 9 ? parseInt(colorPart.slice(7), 16) / 255 : 1
+            const finalAlpha = alpha * baseAlpha
+            const byte = Math.round(finalAlpha * 255).toString(16).padStart(2, '0')
+            variable.values[mode] = `#${colorPart.replace('#', '').slice(0, 6)}${byte}`
+          } else {
+            warnings.push(
+              `${collection.name}/${variable.name}[${mode}]: unsupported composed color, kept as-is`
+            )
+          }
+        }
+      }
+    }
+  }
 
   if (figma.collections.length === 0) {
     warnings.push(
@@ -278,6 +365,8 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     if (value === undefined) return undefined
     if (isReferenceValue(value)) {
       const resolved = resolvePath(referencePathOf(value))
+      const inline = inlineAlphaOf(value)
+      if (inline !== undefined) return { $path: resolved.path, alpha: inline }
       const alphaVar = allVariables?.find(v => v.name === `${variable.name}-alpha` || v.name === `${variable.name}-opacity`)
       if (alphaVar) {
         const alphaKey = Object.keys(alphaVar.values).find(k => k.toLowerCase() === mode.toLowerCase())
@@ -320,21 +409,23 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
 
   function multiModeValues(resolutions: AliasResolution[], modeNames: string[], label: string, enclosingVariant: string | null, variable: FigmaVariable, c: CollectionInfo): unknown {
     const uniquePaths = new Set(resolutions.map(r => r.path))
-    if (uniquePaths.size === 1 && new Set(resolutions.map(r => r.strippedVariant)).size === 1) {
-      const { path, strippedVariant } = resolutions[0]
+    const uniformAlpha = resolutions.every(r => r.alpha === resolutions[0].alpha)
+    if (uniquePaths.size === 1 && new Set(resolutions.map(r => r.strippedVariant)).size === 1 && uniformAlpha) {
+      const { path, strippedVariant, alpha } = resolutions[0]
       let out: unknown
       if (enclosingVariant !== null && strippedVariant === enclosingVariant) out = { $path: path }
       else if (strippedVariant !== null) out = { $path: `${path}.${strippedVariant}` }
       else out = { $path: path }
+      if (alpha !== undefined && out !== null && typeof out === 'object') (out as Record<string, unknown>).alpha = alpha
       return attachUniformOpacity(out, variable, c)
     }
     const out: Record<string, unknown> = {}
     for (let i = 0; i < resolutions.length; i++) {
-      const { path, strippedVariant } = resolutions[i]
+      const { path, strippedVariant, alpha } = resolutions[i]
       const mode = modeNames[i]
-      if (strippedVariant !== null && strippedVariant === mode) out[mode] = { $path: path }
-      else if (strippedVariant !== null) out[mode] = { $path: `${path}.${strippedVariant}` }
-      else out[mode] = { $path: path }
+      if (strippedVariant !== null && strippedVariant === mode) out[mode] = alpha !== undefined ? { $path: path, alpha } : { $path: path }
+      else if (strippedVariant !== null) out[mode] = alpha !== undefined ? { $path: `${path}.${strippedVariant}`, alpha } : { $path: `${path}.${strippedVariant}` }
+      else out[mode] = alpha !== undefined ? { $path: path, alpha } : { $path: path }
     }
     return out
   }
@@ -355,10 +446,8 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
     if (modes.length === 1) {
       const raw = variable.values[modes[0]]
       if (isReferenceValue(raw)) {
-        const { path, strippedVariant } = resolvePath(referencePathOf(raw))
-        if (enclosingVariant !== null && strippedVariant === enclosingVariant) return { $path: path }
-        if (strippedVariant !== null) return { $path: `${path}.${strippedVariant}` }
-        return { $path: path }
+        const resolved = resolvePath(referencePathOf(raw))
+        return refWithVariant(resolved.path, resolved.strippedVariant, enclosingVariant, inlineAlphaOf(raw))
       }
       return leafValue(variable, modes[0], variables, c)
     }
@@ -371,30 +460,18 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
       for (let i = 0; i < modes.length; i++) {
         const raw = perMode[i]
         if (isReferenceValue(raw)) {
-          const { path, strippedVariant } = resolvePath(referencePathOf(raw))
-          const enclosing = modeNames[i]
-          if (strippedVariant === enclosing) token[enclosing] = { $path: path }
-          else if (strippedVariant !== null) token[enclosing] = { $path: `${path}.${strippedVariant}` }
-          else token[enclosing] = { $path: path }
+          const resolved = resolvePath(referencePathOf(raw))
+          token[modeNames[i]] = refWithVariant(resolved.path, resolved.strippedVariant, modeNames[i], inlineAlphaOf(raw))
         } else {
           token[modeNames[i]] = leafValue(variable, modes[i], variables, c)
         }
       }
       return token
     }
-    const resolutions = (perMode as ({ $path: string } | { $alias: string })[]).map(v =>
-      resolvePath(referencePathOf(v))
-    )
-    const uniquePaths = new Set(resolutions.map(r => r.path))
-    const uniformStripped = new Set(resolutions.map(r => r.strippedVariant))
-    if (uniquePaths.size === 1 && uniformStripped.size === 1) {
-      const { path, strippedVariant } = resolutions[0]
-      let out: unknown
-      if (enclosingVariant !== null && strippedVariant === enclosingVariant) out = { $path: path }
-      else if (strippedVariant !== null) out = { $path: `${path}.${strippedVariant}` }
-      else out = { $path: path }
-      return attachUniformOpacity(out, variable, c)
-    }
+    const resolutions = (perMode as ({ $path: string } | { $alias: string })[]).map(v => ({
+      ...resolvePath(referencePathOf(v)),
+      alpha: inlineAlphaOf(v)
+    }))
     return multiModeValues(resolutions, modeNames, `${c.key}/${variable.name}`, enclosingVariant, variable, c)
   }
 
@@ -421,24 +498,21 @@ export function reverseMapFigma(figma: FigmaOutput): ReverseResult {
               token[variant] = leafValue(variable, modes[0], c.collection.variables, c)
             } else {
               warnings.push(`${label}.${variant}: per-scheme values are mixed references and literals, using the reference`)
-              const { path, strippedVariant } = resolvePath(referencePathOf(firstRef))
-              if (strippedVariant === variant) token[variant] = { $path: path }
-              else if (strippedVariant !== null) token[variant] = { $path: `${path}.${strippedVariant}` }
-              else token[variant] = { $path: path }
+              const resolved = resolvePath(referencePathOf(firstRef))
+              token[variant] = refWithVariant(resolved.path, resolved.strippedVariant, variant, inlineAlphaOf(firstRef))
             }
           } else {
-            const resolutions = (perMode as ({ $path: string } | { $alias: string })[]).map(v =>
-              resolvePath(referencePathOf(v))
-            )
+            const resolutions = (perMode as ({ $path: string } | { $alias: string })[]).map(v => ({
+              ...resolvePath(referencePathOf(v)),
+              alpha: inlineAlphaOf(v)
+            }))
             token[variant] = multiModeValues(resolutions, modes.map(m => m.toLowerCase()), label, variant, variable, c)
           }
         } else {
           const raw = variable.values[modes[0]]
           if (isReferenceValue(raw)) {
-            const { path, strippedVariant } = resolvePath(referencePathOf(raw))
-            if (strippedVariant === variant) token[variant] = { $path: path }
-            else if (strippedVariant !== null) token[variant] = { $path: `${path}.${strippedVariant}` }
-            else token[variant] = { $path: path }
+            const resolved = resolvePath(referencePathOf(raw))
+            token[variant] = refWithVariant(resolved.path, resolved.strippedVariant, variant, inlineAlphaOf(raw))
           } else {
             token[variant] = leafValue(variable, modes[0], c.collection.variables, c)
           }

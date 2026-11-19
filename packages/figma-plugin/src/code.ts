@@ -209,12 +209,12 @@ async function toValue(raw: unknown): Promise<FigmaValue> {
     if (typeof raw === 'object' && raw !== null && 'r' in raw) {
       return rgbToHex(raw as RGB | RGBA)
     }
-    if (typeof raw === 'object' && raw !== null && 'color' in raw) {
-      const composed = raw as { color: unknown }
-      if (typeof composed.color === 'object' && composed.color !== null && 'r' in (composed.color as object)) {
-        return rgbToHex(composed.color as RGB)
+    if (typeof raw === 'object' && raw !== null && 'color' in raw && 'opacity' in raw) {
+      const composed = raw as { color: unknown; opacity: unknown }
+      return {
+        color: await toValue(composed.color),
+        opacity: await toValue(composed.opacity)
       }
-      throw new Error('composed color with variable-bound color is not exportable')
     }
     if (typeof raw === 'number') return raw
     if (typeof raw === 'string') return raw

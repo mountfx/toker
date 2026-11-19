@@ -55,7 +55,12 @@ export interface ResolvedOutput {
   tree: ResolvedTree
 }
 
-export type FigmaValue = string | number | { $path: string }
+export interface FigmaComposedColor {
+  color: FigmaValue
+  opacity: FigmaValue
+}
+
+export type FigmaValue = string | number | { $path: string } | FigmaComposedColor
 export type FigmaVarType = 'COLOR' | 'FLOAT' | 'STRING'
 
 export interface FigmaVariable {

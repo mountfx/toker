@@ -57,7 +57,13 @@ const laxValue: z.ZodType<any> = z.union([
   z.string(),
   z.number(),
   z.object({ $alias: z.string().min(1) }).passthrough(),
-  z.object({ $path: z.string().min(1) }).passthrough()
+  z.object({ $path: z.string().min(1) }).passthrough(),
+  z
+    .object({
+      color: z.lazy(() => laxValue),
+      opacity: z.lazy(() => laxValue)
+    })
+    .passthrough()
 ])
 
 export const figmaStateZod = z
