@@ -204,6 +204,18 @@ function refMapKey(path: string): string {
   return path
 }
 
+function inputSummary(schemes: ConstructData['schemes'], roles: ConstructData['roles']): string[] {
+  const out: string[] = ['role bindings:']
+  for (const [role, scheme] of Object.entries(roles)) {
+    const palette = schemes[scheme]
+    const shape = Array.isArray(palette) ? `${palette.length} colors` : palette ? `{${Object.keys(palette).join(', ')}}` : 'MISSING'
+    out.push(`  ${role} → ${scheme} (${shape})`)
+  }
+  const unbound = Object.keys(schemes).filter(name => !Object.values(roles).includes(name))
+  if (unbound.length > 0) out.push(`  schemes not bound to any role: ${unbound.join(', ')}`)
+  return out
+}
+
 async function writeReport(lines: string[]): Promise<void> {
   const existing = await figma.variables.getLocalVariableCollectionsAsync()
   const survey: string[] = []
