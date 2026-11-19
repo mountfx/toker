@@ -9,7 +9,7 @@ import type { SchemaDefinition } from '../src/schema-definition'
 const chakraPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'schema', 'chakra.schema.json')
 const chakra = JSON.parse(readFileSync(chakraPath, 'utf8'))
 
-const radixPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'schema', 'radix-themes.schema.json')
+const radixPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'schema', 'radix.schema.json')
 const radix = JSON.parse(readFileSync(radixPath, 'utf8'))
 
 const CHAKRA_SCHEMES: Record<string, string[]> = Object.fromEntries(
@@ -139,9 +139,9 @@ describe('chakra.schema.json', () => {
   })
 })
 
-describe('radix-themes.schema.json', () => {
+describe('radix.schema.json', () => {
   it('declares the two roles with variant palettes and alpha steps', () => {
-    const target = schemaTargets.find(t => t.name === 'radix-themes')!
+    const target = schemaTargets.find(t => t.name === 'radix')!
     expect(target.roles).toEqual(['accent', 'gray'])
     const schemes = radix.collections.Color.schemes
     expect(schemes.steps).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
@@ -150,7 +150,7 @@ describe('radix-themes.schema.json', () => {
   })
 
   it('constructs variant palettes with alpha steps and resolves theme refs', () => {
-    const target = schemaTargets.find(t => t.name === 'radix-themes')!
+    const target = schemaTargets.find(t => t.name === 'radix')!
     const scales = {
       light: ['#fbfdff', '#f5f9ff', '#e8f2ff', '#dbebff', '#cfe1ff', '#bfd7ff', '#a8c8ff', '#8ab4ff', '#5e8aff', '#3f6fee', '#2f63df', '#1f4fc4'],
       dark: ['#000916', '#001338', '#00215c', '#002a75', '#003391', '#003cb0', '#0047cc', '#0054f0', '#1a68ff', '#3a7fff', '#5c95ff', '#8ab0ff'],
@@ -175,7 +175,7 @@ describe('radix-themes.schema.json', () => {
   })
 
   it('requires one palette per declared variant', () => {
-    const target = schemaTargets.find(t => t.name === 'radix-themes')!
+    const target = schemaTargets.find(t => t.name === 'radix')!
     const { issues } = target.construct({
       schemes: { indigo: Array.from({ length: 24 }, (_, i) => `#${(i + 1).toString(16).padStart(2, '0')}4400`) },
       roles: { accent: 'indigo', gray: 'indigo' }

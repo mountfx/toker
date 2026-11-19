@@ -1,5 +1,5 @@
 {
-  "name": "radix-themes",
+  "name": "radix",
   "description": "Contract for projects built with Radix Themes (radix-ui.com/themes). Two roles \u2014 accentColor and grayColor \u2014 bound by project data. Scales are 12 steps (1\u201312) with hand-tuned alpha variants (a1\u2013a12) and separate light/dark palettes per scale, generated via the definition's schemes.alphaSteps and schemes.variants. Background tokens map to white (light) and the gray scale steps 1\u20132 (dark) \u2014 best-known mapping. Chart and high-contrast tokens are intentionally not part of the contract.",
   "roles": [
     "accent",

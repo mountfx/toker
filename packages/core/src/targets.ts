@@ -3,7 +3,7 @@ import { construct, type ConstructData, type ConstructResult } from './construct
 import shadcnDefinition from '../schema/shadcn.schema.json'
 import nuxtUiDefinition from '../schema/nuxt-ui.schema.json'
 import chakraDefinition from '../schema/chakra.schema.json'
-import radixThemesDefinition from '../schema/radix-themes.schema.json'
+import radixThemesDefinition from '../schema/radix.schema.json'
 
 const ROLE_TEMPLATE = /\{([^}]+)\}/g
 
@@ -54,5 +54,5 @@ export const schemaTargets: SchemaTarget[] = [
   target('shadcn', shadcnDefinition),
   target('nuxt-ui', nuxtUiDefinition),
   target('chakra', chakraDefinition),
-  target('radix-themes', radixThemesDefinition)
+  target('radix', radixThemesDefinition)
 ]
