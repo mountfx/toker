@@ -156,7 +156,7 @@
       },
       "dimmed-foreground-light": {
         "*": {
-          "$ref": "Color/*/500"
+          "$ref": "Color/*/700"
         }
       },
       "dimmed-foreground-dark": {
@@ -176,7 +176,7 @@
       },
       "muted-foreground-light": {
         "*": {
-          "$ref": "Color/*/500"
+          "$ref": "Color/*/800"
         }
       },
       "muted-foreground-dark": {
@@ -196,7 +196,7 @@
       },
       "elevated-foreground-light": {
         "*": {
-          "$ref": "Color/*/600"
+          "$ref": "Color/*/900"
         }
       },
       "elevated-foreground-dark": {
