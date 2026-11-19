@@ -26,7 +26,7 @@ type PluginMessage = ExportMessage | ImportMessage | GenerateMessage
 
 figma.ui.postMessage({
   type: 'targets',
-  targets: schemaTargets.map(t => ({ name: t.name, roles: t.roles }))
+  targets: schemaTargets.map(t => ({ name: t.name, required: t.required, optional: t.optional }))
 })
 
 figma.ui.onmessage = async (msg: PluginMessage) => {

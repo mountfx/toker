@@ -93,9 +93,11 @@ describe('the {*} wildcard template', () => {
 })
 
 describe('chakra.schema.json', () => {
-  it('declares the fourteen contract roles and expands the wildcard families', () => {
+  it('splits the wiring roles from the wildcard families', () => {
     const target = schemaTargets.find(t => t.name === 'chakra')!
-    expect(target.roles).toEqual(chakra.roles)
+    // yellow is required too — its deviation overrides reference it by name
+    expect(target.required).toEqual(['error', 'gray', 'info', 'success', 'warning', 'yellow'])
+    expect(target.optional).toEqual(['blue', 'cyan', 'green', 'orange', 'pink', 'purple', 'red', 'teal'])
     expect(chakra.roles).toHaveLength(14)
     const theme = chakra.collections.Theme
     expect(Object.keys(theme).filter(k => k !== 'modes').some(k => k.includes('{*}'))).toBe(true)
@@ -142,7 +144,8 @@ describe('chakra.schema.json', () => {
 describe('radix.schema.json', () => {
   it('declares the two roles with variant palettes and alpha steps', () => {
     const target = schemaTargets.find(t => t.name === 'radix')!
-    expect(target.roles).toEqual(['accent', 'gray'])
+    expect(target.required).toEqual(['accent', 'gray'])
+    expect(target.optional).toEqual([])
     const schemes = radix.collections.Color.schemes
     expect(schemes.steps).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
     expect(schemes.alphaSteps).toHaveLength(12)

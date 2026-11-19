@@ -22,7 +22,9 @@ describe('nuxt-ui.schema.json', () => {
   })
 
   it('declares seven roles by usage — collected from the templates', () => {
-    expect(definitionRoles(schema)).toEqual(['error', 'info', 'neutral', 'primary', 'secondary', 'success', 'warning'])
+    const { required, optional } = definitionRoles(schema)
+    expect(required).toEqual(['error', 'info', 'neutral', 'primary', 'secondary', 'success', 'warning'])
+    expect(optional).toEqual([])
     // the definition never names the schemes — project data binds the roles
     expect(Object.keys(schema.collections.Color).filter(k => !['modes', 'schemes', 'base'].includes(k))).toEqual([])
   })
@@ -92,7 +94,8 @@ describe('nuxt-ui.schema.json', () => {
   it('keeps the earlier registry targets', () => {
     expect(schemaTargets.map(t => t.name).slice(0, 2)).toEqual(['shadcn', 'nuxt-ui'])
     const shadcn = schemaTargets.find(t => t.name === 'shadcn')!
-    expect(shadcn.roles).toEqual(['destructive', 'neutral', 'primary'])
+    expect(shadcn.required).toEqual(['destructive', 'neutral', 'primary'])
+    expect(shadcn.optional).toEqual([])
   })
 
   it('collects roles for arbitrary definitions', () => {
@@ -107,6 +110,6 @@ describe('nuxt-ui.schema.json', () => {
         B: { modes: ['Default'], schemes: { steps: [50, 100] } }
       }
     }
-    expect(definitionRoles(definition)).toEqual(['accent', 'brand'])
+    expect(definitionRoles(definition)).toEqual({ required: ['accent', 'brand'], optional: [] })
   })
 })

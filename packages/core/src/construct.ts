@@ -92,8 +92,10 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
     }
   }
 
-  // every referenced or declared role must be bound
-  const usedRoles = new Set<string>(definition.roles ?? [])
+  // only roles referenced by named {role} templates are required — roles
+  // that exist solely for the {*} wildcard are optional: binding one adds
+  // its token family, leaving it empty simply skips the expansion
+  const usedRoles = new Set<string>()
   for (const collection of Object.values(definition.collections)) {
     for (const [key, descriptor] of Object.entries(collection)) {
       if (key === 'modes' || key === 'schemes') continue

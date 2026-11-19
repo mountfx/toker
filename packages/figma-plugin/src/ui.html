@@ -36,6 +36,10 @@
   "neutral": ["#f8f7f8", "…"]
 }'></textarea>
     <div class="roles" id="roleFields"></div>
+    <p class="hint" id="optionalHint" style="display:none;">Optional — map one of these to add its token family:</p>
+    <div class="roles" id="optionalFields"></div>
+    <p class="hint" id="extraHint" style="display:none;">Extra roles (one per line: <code>role = scheme</code>):</p>
+    <textarea id="extraRoles" rows="3" style="display:none;" spellcheck="false" placeholder="brand = pink"></textarea>
     <button id="generate">Generate variables</button>
     <style>
       select#genTarget {
@@ -46,6 +50,12 @@
       .roles { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
       .roles label { font-size: 11px; color: #666; display: flex; align-items: center; gap: 8px; }
       .roles input { flex: 1; font-size: 11px; padding: 4px 6px; border: 1px solid #ddd; border-radius: 4px; }
+      .hint { font-size: 10px; color: #999; margin: 0 0 4px; }
+      textarea#extraRoles {
+        width: 100%; box-sizing: border-box; font-family: 'SFMono-Regular', Menlo, monospace;
+        font-size: 10px; line-height: 1.4; border: 1px solid #ddd; border-radius: 6px;
+        padding: 8px; resize: vertical; margin-bottom: 12px;
+      }
     </style>
     <script>
       var exportButton = document.getElementById('export')
@@ -56,6 +66,10 @@
       var genSchemes = document.getElementById('genSchemes')
       var genTarget = document.getElementById('genTarget')
       var roleFields = document.getElementById('roleFields')
+      var optionalFields = document.getElementById('optionalFields')
+      var optionalHint = document.getElementById('optionalHint')
+      var extraHint = document.getElementById('extraHint')
+      var extraRoles = document.getElementById('extraRoles')
       var generateButton = document.getElementById('generate')
       var selectedTarget = null
 
@@ -64,18 +78,32 @@
         status.className = cls || ''
       }
 
-      function renderRoleFields(roles) {
+      function renderRoleFields(required, optional) {
         roleFields.innerHTML = ''
-        for (var i = 0; i < roles.length; i++) {
+        for (var i = 0; i < required.length; i++) {
           var label = document.createElement('label')
-          label.textContent = roles[i]
+          label.textContent = required[i]
           var input = document.createElement('input')
           input.type = 'text'
           input.placeholder = 'scheme name'
-          input.dataset.role = roles[i]
+          input.dataset.role = required[i]
           label.appendChild(input)
           roleFields.appendChild(label)
         }
+        optionalFields.innerHTML = ''
+        optionalHint.style.display = optional.length > 0 ? 'block' : 'none'
+        for (var j = 0; j < optional.length; j++) {
+          var optLabel = document.createElement('label')
+          optLabel.textContent = optional[j]
+          var optInput = document.createElement('input')
+          optInput.type = 'text'
+          optInput.placeholder = 'scheme name (optional)'
+          optInput.dataset.role = optional[j]
+          optLabel.appendChild(optInput)
+          optionalFields.appendChild(optLabel)
+        }
+        extraHint.style.display = 'block'
+        extraRoles.style.display = 'block'
       }
 
       exportButton.addEventListener('click', function () {
@@ -120,6 +148,34 @@
             return
           }
           roles[role] = scheme
+        }
+        var optionalInputs = optionalFields.querySelectorAll('input[data-role]')
+        for (var j = 0; j < optionalInputs.length; j++) {
+          var optRole = optionalInputs[j].dataset.role
+          var optScheme = optionalInputs[j].value.trim()
+          if (!optScheme) continue
+          if (!(optScheme in parsed)) {
+            setStatus('role "' + optRole + '" is bound to "' + optScheme + '" — no such scheme', 'err')
+            return
+          }
+          roles[optRole] = optScheme
+        }
+        var lines = extraRoles.value.split('\n')
+        for (var k = 0; k < lines.length; k++) {
+          var line = lines[k].trim()
+          if (!line) continue
+          var sep = line.indexOf('=')
+          if (sep <= 0) {
+            setStatus('extra roles must be "role = scheme" lines — got: ' + line, 'err')
+            return
+          }
+          var extraRole = line.slice(0, sep).trim()
+          var extraScheme = line.slice(sep + 1).trim()
+          if (!(extraScheme in parsed)) {
+            setStatus('extra role "' + extraRole + '" is bound to "' + extraScheme + '" — no such scheme', 'err')
+            return
+          }
+          roles[extraRole] = extraScheme
         }
         generateButton.disabled = true
         setStatus('generating…')
@@ -182,11 +238,14 @@
             genTarget.appendChild(option)
           }
           selectedTarget = msg.targets.length > 0 ? msg.targets[0].name : null
-          if (selectedTarget) renderRoleFields(msg.targets[0].roles)
+          if (selectedTarget) {
+            var first = msg.targets[0]
+            renderRoleFields(first.required, first.optional)
+          }
           genTarget.addEventListener('change', function () {
             selectedTarget = genTarget.value
             var chosen = msg.targets.find(function (t) { return t.name === selectedTarget })
-            if (chosen) renderRoleFields(chosen.roles)
+            if (chosen) renderRoleFields(chosen.required, chosen.optional)
           })
         } else if (msg.type === 'done') {
           var note = '✓ imported ' + msg.count + ' variables'

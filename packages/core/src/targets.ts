@@ -18,24 +18,28 @@ function collectRoles(value: unknown, roles: Set<string>): void {
   for (const inner of Object.values(value)) collectRoles(inner, roles)
 }
 
-/** the roles a definition's reference templates declare — the definition
- * never names the schemes themselves, project data binds each role. an
- * explicit `roles` list on the definition wins over the collected set. */
-export function definitionRoles(definition: SchemaDefinition): string[] {
-  if (definition.roles) return [...definition.roles]
-  const roles = new Set<string>()
+/** the roles a definition needs: required = referenced by named {role}
+ * templates (must be bound); optional = the definition's explicit `roles`
+ * list beyond the required set (binding one generates its wildcard family).
+ * the definition never names the schemes themselves, project data binds
+ * each role */
+export function definitionRoles(definition: SchemaDefinition): { required: string[]; optional: string[] } {
+  const collected = new Set<string>()
   for (const collection of Object.values(definition.collections)) {
     for (const [key, descriptor] of Object.entries(collection)) {
       if (key === 'modes' || key === 'schemes') continue
-      collectRoles(descriptor, roles)
+      collectRoles(descriptor, collected)
     }
   }
-  return [...roles].sort()
+  const required = [...collected].sort()
+  const optional = (definition.roles ?? []).filter(role => !collected.has(role))
+  return { required, optional: [...new Set(optional)].sort() }
 }
 
 export interface SchemaTarget {
   name: string
-  roles: string[]
+  required: string[]
+  optional: string[]
   construct(data: ConstructData): ConstructResult
 }
 
@@ -43,7 +47,7 @@ function target(name: string, definition: unknown): SchemaTarget {
   const def = definition as SchemaDefinition
   return {
     name,
-    roles: definitionRoles(def),
+    ...definitionRoles(def),
     construct(data) {
       return construct(def, data)
     }
