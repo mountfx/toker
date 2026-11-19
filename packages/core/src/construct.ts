@@ -1,10 +1,15 @@
 import type { SchemaCollection, SchemaDefinition, SchemaValue } from './schema-definition'
 import type { TokenTree, TokenValue } from './types'
 import shadcnDefinition from '../schema/shadcn.schema.json'
+import nuxtUiDefinition from '../schema/nuxt-ui.schema.json'
 
 export interface ConstructData {
-  /** scheme name → step values, positionally paired with the definition's steps */
-  schemes: Record<string, string[]>
+  /**
+   * scheme name → step values, positionally paired with the definition's
+   * steps. when the definition declares `variants`, each scheme supplies
+   * {variant: colors} instead.
+   */
+  schemes: Record<string, string[] | Record<string, string[]>>
   /** role → scheme name, binding the `{role}` path templates */
   roles: Record<string, string>
 }
@@ -18,6 +23,7 @@ type Node = { [key: string]: unknown }
 
 const TYPE_KEYWORDS = new Set(['color', 'number', 'string', 'boolean'])
 const ROLE_TEMPLATE = /\{([^}]+)\}/g
+const WILDCARD = '{*}'
 const HEX_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
 
 function isRef(value: unknown): value is { $ref: string } {
@@ -36,11 +42,31 @@ function resolveRoleTemplates(path: string, roles: Record<string, string>): stri
   return path.replace(ROLE_TEMPLATE, (_, role: string) => roles[role] ?? `{${role}}`)
 }
 
+function descriptorHasWildcard(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  if ('$ref' in value) return (value as { $ref: string }).$ref.includes(WILDCARD)
+  return Object.values(value).some(inner => descriptorHasWildcard(inner))
+}
+
+/** replaces every {*} with the role's bound scheme name, deep through refs
+ * and maps — the key keeps the role name, the value follows the binding */
+function substituteWildcard(value: unknown, role: string, roles: Record<string, string>): unknown {
+  if (typeof value !== 'object' || value === null) return value
+  if ('$ref' in value) {
+    return { $ref: (value as { $ref: string }).$ref.replaceAll(WILDCARD, roles[role] ?? role) }
+  }
+  const out: Node = {}
+  for (const [key, inner] of Object.entries(value)) {
+    out[key] = substituteWildcard(inner, role, roles)
+  }
+  return out
+}
+
 function referencedRoles(value: SchemaValue, roles: Set<string>): void {
   if (typeof value !== 'object' || value === null) return
   if ('$ref' in value) {
     for (const match of (value.$ref as string).matchAll(ROLE_TEMPLATE)) {
-      roles.add(match[1])
+      if (match[1] !== '*') roles.add(match[1])
     }
     return
   }
@@ -51,17 +77,23 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
   const issues: string[] = []
   const tree: Node = {}
 
-  const schemeNames = Object.keys(data.schemes)
-  for (const scheme of schemeNames) {
-    const values = data.schemes[scheme]
-    for (const value of values) {
-      if (typeof value !== 'string' || !HEX_RE.test(value)) {
-        issues.push(`scheme "${scheme}" has a value that is not a 6- or 8-digit hex: ${JSON.stringify(value)}`)
-      }
+  // the wildcard enumerates every bound role — user-added roles included
+  const expansionRoles = Object.keys(data.roles)
+  for (const role of expansionRoles) {
+    if (role.includes('*')) {
+      issues.push(`role "${role}" must not contain "*" — it collides with the {${WILDCARD}} template`)
     }
   }
 
-  const usedRoles = new Set<string>()
+  const schemeNames = Object.keys(data.schemes)
+  for (const scheme of schemeNames) {
+    if (scheme.includes('*')) {
+      issues.push(`scheme "${scheme}" must not contain "*" — it collides with the {${WILDCARD}} template`)
+    }
+  }
+
+  // every referenced or declared role must be bound
+  const usedRoles = new Set<string>(definition.roles ?? [])
   for (const collection of Object.values(definition.collections)) {
     for (const [key, descriptor] of Object.entries(collection)) {
       if (key === 'modes' || key === 'schemes') continue
@@ -78,60 +110,92 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
   }
 
   function walkShape(node: Node, path: string[], collection: SchemaCollection, out: Node): void {
-    for (const [key, descriptor] of Object.entries(node)) {
-      const nextPath = [...path, key]
-      const label = nextPath.join('/')
-      if (typeof descriptor === 'string' && isTypeKeyword(descriptor)) {
-        issues.push(`${label}: "${descriptor}" needs a value from project data — not supported by this data shape`)
-        continue
+    const entries = Object.entries(node)
+
+    // wildcards expand first — specific keys are applied afterwards and win
+    for (const [key, descriptor] of entries) {
+      if (!key.includes(WILDCARD)) continue
+      for (const role of expansionRoles) {
+        applyEntry(key.replaceAll(WILDCARD, role), substituteWildcard(descriptor, role, data.roles), path, collection, out)
       }
-      if (isRef(descriptor)) {
-        const unresolved = descriptor.$ref
-        if (ROLE_TEMPLATE.test(unresolved)) {
-          for (const match of unresolved.matchAll(ROLE_TEMPLATE)) {
-            if (!(match[1] in data.roles)) {
-              issues.push(`${label}: template {${match[1]}} has no binding`)
-            }
-          }
-        }
-        const resolved = resolveRoleTemplates(unresolved, data.roles)
-        ;(out as Node)[key] = { $path: resolved }
-        continue
-      }
-      if (isModeMap(descriptor)) {
-        const keys = Object.keys(descriptor)
-        // an object is a per-mode value map only when every key belongs to
-        // the collection's modes — anything else is a nested group
-        const allModes = keys.length > 0 && keys.every(k => collection.modes.includes(k))
-        const nested: Node = {}
-        walkShape(descriptor as Node, nextPath, collection, nested)
-        ;(out as Node)[key] = nested
-        continue
-      }
-      ;(out as Node)[key] = descriptor as TokenValue
     }
+
+    for (const [key, descriptor] of entries) {
+      if (key.includes(WILDCARD)) continue
+      const label = [...path, key].join('/')
+      if (descriptorHasWildcard(descriptor)) {
+        issues.push(`${label}: "{*}" in a value requires "{*}" in the key — one token cannot expand into many`)
+        continue
+      }
+      applyEntry(key, descriptor, path, collection, out)
+    }
+  }
+
+  function applyEntry(key: string, descriptor: unknown, path: string[], collection: SchemaCollection, out: Node): void {
+    const nextPath = [...path, key]
+    const label = nextPath.join('/')
+    if (typeof descriptor === 'string' && isTypeKeyword(descriptor)) {
+      issues.push(`${label}: "${descriptor}" needs a value from project data — not supported by this data shape`)
+      return
+    }
+    if (isRef(descriptor)) {
+      const unresolved = descriptor.$ref
+      for (const match of unresolved.matchAll(ROLE_TEMPLATE)) {
+        if (match[1] !== '*' && !(match[1] in data.roles)) {
+          issues.push(`${label}: template {${match[1]}} has no binding`)
+        }
+      }
+      const resolved = resolveRoleTemplates(unresolved, data.roles)
+      ;(out as Node)[key] = { $path: resolved }
+      return
+    }
+    if (isModeMap(descriptor)) {
+      const keys = Object.keys(descriptor)
+      // an object is a per-mode value map only when every key belongs to
+      // the collection's modes — anything else is a nested group
+      const allModes = keys.length > 0 && keys.every(k => collection.modes.includes(k))
+      const nested: Node = {}
+      walkShape(descriptor as Node, nextPath, collection, nested)
+      ;(out as Node)[key] = nested
+      return
+    }
+    ;(out as Node)[key] = descriptor as TokenValue
   }
 
   for (const [name, collection] of Object.entries(definition.collections)) {
     const node: Node = { modes: [...collection.modes] }
     if (collection.schemes) {
-      const steps = collection.schemes.steps.map(String)
+      const schemes = collection.schemes
+      const stepKeys = [...schemes.steps, ...(schemes.alphaSteps ?? [])].map(String)
       if (schemeNames.length === 0) {
         issues.push('no color schemes provided')
       }
       for (const scheme of schemeNames) {
-        const values = data.schemes[scheme]
-        if (values.length !== steps.length) {
-          issues.push(
-            `scheme "${scheme}" has ${values.length} colors but the schema defines ${steps.length} steps — supply one value per step: [${steps.join(', ')}]`
-          )
-          continue
+        const supplied = data.schemes[scheme]
+        if (schemes.variants) {
+          if (Array.isArray(supplied) || typeof supplied !== 'object' || supplied === null) {
+            issues.push(
+              `scheme "${scheme}" must supply one palette per variant — {${schemes.variants.join(', ')}}`
+            )
+            continue
+          }
+          for (const variant of schemes.variants) {
+            const values = (supplied as Record<string, string[]>)[variant]
+            if (!values) {
+              issues.push(`scheme "${scheme}" is missing the "${variant}" palette`)
+              continue
+            }
+            validatePalette(scheme, `${variant}`, values, stepKeys, issues)
+            node[`${scheme}-${variant}`] = groupFrom(schemes.steps, schemes.alphaSteps, values)
+          }
+        } else {
+          if (!Array.isArray(supplied)) {
+            issues.push(`scheme "${scheme}" must be an array of colors`)
+            continue
+          }
+          validatePalette(scheme, '', supplied, stepKeys, issues)
+          node[scheme] = groupFrom(schemes.steps, schemes.alphaSteps, supplied)
         }
-        const group: Node = {}
-        steps.forEach((step, i) => {
-          group[step] = values[i]
-        })
-        node[scheme] = group
       }
     }
     const shape: Node = {}
@@ -141,6 +205,29 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
     }
     walkShape(shape, [name], collection, node)
     tree[name] = node
+  }
+
+  function validatePalette(scheme: string, variant: string, values: string[], stepKeys: string[], into: string[]): void {
+    const label = variant ? `${scheme} (${variant})` : scheme
+    for (const value of values) {
+      if (typeof value !== 'string' || !HEX_RE.test(value)) {
+        into.push(`scheme "${label}" has a value that is not a 6- or 8-digit hex: ${JSON.stringify(value)}`)
+      }
+    }
+    if (values.length !== stepKeys.length) {
+      into.push(
+        `scheme "${label}" has ${values.length} colors but the schema defines ${stepKeys.length} steps — supply one value per step: [${stepKeys.join(', ')}]`
+      )
+    }
+  }
+
+  function groupFrom(steps: Array<string | number>, alphaSteps: Array<string | number> | undefined, values: string[]): Node {
+    const group: Node = {}
+    const keys = [...steps, ...(alphaSteps ?? [])].map(String)
+    keys.forEach((key, i) => {
+      group[key] = values[i]
+    })
+    return group
   }
 
   // validate that every produced reference resolves to an existing node
@@ -154,9 +241,7 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
     return current
   }
   for (const [collectionName, collectionNode] of Object.entries(tree)) {
-    void collectionName
     for (const [key, value] of Object.entries(collectionNode as Node)) {
-      void key
       if (typeof value === 'object' && value !== null && '$path' in value) {
         if (resolveNode(tree, (value as { $path: string }).$path.split('/')) === undefined) {
           issues.push(`${collectionName}/${key}: reference "${(value as { $path: string }).$path}" resolves to nothing`)
@@ -170,4 +255,8 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
 
 export function constructShadcn(data: ConstructData): ConstructResult {
   return construct(shadcnDefinition as unknown as SchemaDefinition, data)
+}
+
+export function constructNuxtUi(data: ConstructData): ConstructResult {
+  return construct(nuxtUiDefinition as unknown as SchemaDefinition, data)
 }

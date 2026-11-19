@@ -33,9 +33,21 @@ export interface SchemaValueMap {
  */
 export type SchemaValue = string | number | boolean | SchemaValueRef | SchemaValueMap
 
-/** the shape every generated scheme group carries (steps like 50…950) */
+/** the shape every generated scheme group carries */
 export interface SchemaSchemes {
   steps: Array<string | number>
+  /**
+   * extra step keys generated from alpha variants of the same scale
+   * (e.g. radix's a1..a12) — the data supplies one value per step plus one
+   * per alpha step, positionally
+   */
+  alphaSteps?: Array<string | number>
+  /**
+   * per-variant palettes (e.g. radix's light/dark scales) — the data
+   * supplies {variant: colors} and the construct generates one group per
+   * variant, named {scheme}-{variant}
+   */
+  variants?: string[]
 }
 
 export interface SchemaCollection {
@@ -48,5 +60,10 @@ export interface SchemaCollection {
 export interface SchemaDefinition {
   name: string
   description?: string
+  /**
+   * the contract's role names — used for the plugin's role fields and for
+   * unbound-role validation. roles are contract; scheme names are data.
+   */
+  roles?: string[]
   collections: Record<string, SchemaCollection>
 }
