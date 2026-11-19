@@ -25,7 +25,18 @@ Two packages, deliberately separated:
 | Package | Responsibility |
 | --- | --- |
 | `@token-schema/figma-plugin` | **all** knowledge of figma's own structure — reads local variable collections and translates them faithfully to the notation above. Works for every project: no naming conventions, no canonical layers, nothing is skipped (unrepresentable values are exported as-is with a warning). |
-| `@token-schema/core` | the notation itself as shared types. Currently logic-free. In a later iteration this package will construct structures from a schema and emit them to other formats. |
+| `@token-schema/core` | the notation itself as shared types, plus **schema definitions** — shape contracts a future constructor will turn into token trees. |
+
+## Schema definitions
+
+A schema definition (`packages/core/schema/*.schema.json`) describes the **shape** of a final token tree: the same nesting as the notation, with type descriptors instead of values — `"color" | "number" | "string" | "boolean"` for literals, `{$ref: …}` for references, mode maps for per-mode tokens.
+
+Two reserved constructs:
+
+- **`schemes`** on a collection declares the *shape* of scheme groups (`steps: [50, …, 950]`) — **not** which schemes exist. Scheme names and palettes are project data; the constructor generates one group per project scheme.
+- **`{role}` templates** in references (`"Color/{primary}/600"`) declare which roles the contract needs. Project data binds each role to an actual scheme (`{"primary": "blue"}`); an unbound role is a constructor error. This is the generic scheme-selection mechanism — any target defines its own roles through its templates, with more or fewer schemes.
+
+`shadcn.schema.json` is the first definition: Color (base + scheme shape), Theme (the 19 shadcn tokens as `-light`/`-dark` variant pairs — the variant dimension lives in the names), Mode (the contract, switching Light/Dark onto the theme pairs — that switch is Mode's whole purpose), Layout and Typography.
 
 ## Figma plugin (export + import)
 

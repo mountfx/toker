@@ -1,0 +1,46 @@
+/**
+ * The schema-definition format: the token tree with type descriptors instead
+ * of values, plus the `schemes` generator. A definition describes the shape
+ * of a final token tree — which schemes exist and how roles bind to them is
+ * project data, not part of the definition.
+ *
+ * This module is types only by design; a later iteration adds the
+ * constructor that takes a definition and produces a token tree.
+ */
+
+/** leaf value kinds a definition can declare */
+export type SchemaValueType = 'color' | 'number' | 'string' | 'boolean'
+
+/**
+ * a reference to another token in the produced tree. paths may contain
+ * `{role}` templates (e.g. "Color/{primary}/600") — project data binds each
+ * referenced role to one of the actual scheme groups.
+ */
+export interface SchemaValueRef {
+  $ref: string
+}
+
+/** per-mode values, keyed by the collection's mode names */
+export interface SchemaValueMap {
+  [mode: string]: SchemaValue
+}
+
+export type SchemaValue = SchemaValueType | SchemaValueRef | SchemaValueMap
+
+/** the shape every generated scheme group carries (steps like 50…950) */
+export interface SchemaSchemes {
+  steps: Array<string | number>
+}
+
+export interface SchemaCollection {
+  modes: string[]
+  /** generates one scheme group per project scheme, shaped by `steps` */
+  schemes?: SchemaSchemes
+  [name: string]: SchemaValue | SchemaSchemes | string[] | undefined
+}
+
+export interface SchemaDefinition {
+  name: string
+  description?: string
+  collections: Record<string, SchemaCollection>
+}
