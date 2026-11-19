@@ -264,5 +264,20 @@ async function importTree(tree: TokenTree): Promise<{ count: number; failures: s
     }
   }
 
+  // verify: read every variable back — an unset value in figma shows as a
+  // type placeholder ("String value"), so report exactly which variables
+  // ended up without a value and of what type
+  for (const { variable, values, modeIds } of pending) {
+    for (const modeName of Object.keys(values)) {
+      const modeId = modeIds.get(modeName)
+      if (!modeId) continue
+      if (variable.valuesByMode[modeId] === undefined) {
+        failures.push(
+          `${variable.name} (${modeName}, ${variable.resolvedType}): value is not set after import — write was rejected silently`
+        )
+      }
+    }
+  }
+
   return { count: varMap.size, failures }
 }
