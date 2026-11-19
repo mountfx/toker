@@ -50,7 +50,7 @@ function isComposed(v: unknown): v is { color: unknown; opacity: unknown } {
   return v !== null && typeof v === 'object' && 'color' in v && 'opacity' in v
 }
 
-async function exportSchema(): Promise<{ tree: TokenTree; warnings: string[]; stats: ExportStats; extracted: FigmaOutput }> {
+async function exportSchema(): Promise<{ tree: TokenTree; warnings: string[]; stats: ExportStats }> {
   const extractionWarnings: string[] = []
   const collections = await figma.variables.getLocalVariableCollectionsAsync()
   const output: FigmaOutput = { collections: [] }
@@ -89,7 +89,7 @@ async function exportSchema(): Promise<{ tree: TokenTree; warnings: string[]; st
   }
 
   const { tree, warnings, stats } = exportTokenTree(output)
-  return { tree, warnings: [...extractionWarnings, ...warnings], stats, extracted: output }
+  return { tree, warnings: [...extractionWarnings, ...warnings], stats }
 }
 
 async function toValue(raw: unknown): Promise<FigmaValue> {

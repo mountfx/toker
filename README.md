@@ -31,10 +31,10 @@ Two packages, deliberately separated:
 
 1. Build: `pnpm --filter @token-schema/figma-plugin build`
 2. Figma: *Plugins → Development → Import plugin from manifest…* → `packages/figma-plugin/manifest.json`
-3. **Export schema** — reads every local variable collection and emits the tree; copy the JSON into your token schema
-4. **Import variables** — paste a token tree JSON and the plugin reconstructs the variables: collections and modes are created, variables with the inferred types are created or updated, aliases are wired as variable references, and `{$path, alpha}` refs become native composed colors (`{color: alias, opacity: alpha × 100}` — falling back to a plain alias on older Figma runtimes)
+3. **Export schema** — reads every local variable collection and downloads `token-schema.json`
+4. **Import variables** — select a `token-schema.json` and the plugin reconstructs the variables: collections and modes are created, variables with the inferred types are created, aliases are wired as variable references, and `{$path, alpha}` refs become native composed colors (`{color: alias, opacity: alpha × 100}` — falling back to a plain alias on older Figma runtimes)
 
-Import **replaces everything**: every local variable collection in the file is deleted first, then rebuilt from the pasted tree. Variable **types** are inferred from the values (hex → COLOR, number → FLOAT, boolean → BOOLEAN, string → STRING; references resolve through the chain). Numeric `alpha` values are converted from the 0–1 fraction to composed percentages at the boundary; referenced `alpha`s pass the target variable's value through unchanged, and unreferenced/broken alpha references degrade to plain aliases with a warning. Per-mode values are recognized by the collection's `modes` metadata — leaf objects whose keys all belong to that mode set are mode maps, anything else is nested variable names (this is why the `modes` key is part of the notation: `{50: …, 100: …}` cannot be told apart from a mode map otherwise).
+Import **replaces everything**: every local variable collection in the file is deleted first, then rebuilt from the selected file. Variable **types** are inferred from the values (hex → COLOR, number → FLOAT, boolean → BOOLEAN, string → STRING; references resolve through the chain). Numeric `alpha` values are converted from the 0–1 fraction to composed percentages at the boundary; referenced `alpha`s pass the target variable's value through unchanged, and unreferenced/broken alpha references degrade to plain aliases with a warning. Per-mode values are recognized by the collection's `modes` metadata — leaf objects whose keys all belong to that mode set are mode maps, anything else is nested variable names (this is why the `modes` key is part of the notation: `{50: …, 100: …}` cannot be told apart from a mode map otherwise).
 
 **Ordering**: the original creation order is not preserved — collections and variables are created in a deterministic natural-sorted order instead. Names compare segment-wise (`a/b/c` splits on `/`); within a segment, digit chunks compare numerically (`neutral/50` before `neutral/100`), non-digit chunks lexically, digits before letters (`radii/2xl` before `radii/lg`); numeric ties fall back to lexical order.
 
@@ -61,8 +61,6 @@ The status line reports what was found — `N refs, N composed colors, N literal
   one thing the plugin cannot read; everything else is a plain variable read.
 - Warnings never remove content: name collisions, unresolvable opacity aliases and unsupported
   shapes are exported as-is and reported.
-- **Copy extracted variables** dumps the raw read of every collection — share it when the mapping
-  misses something.
 
 ### Known boundary
 

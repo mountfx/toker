@@ -5,56 +5,33 @@
       body { font-family: Inter, system-ui, sans-serif; margin: 12px; color: #1a1a1a; }
       h2 { font-size: 13px; margin: 0 0 4px; }
       p { font-size: 11px; color: #666; margin: 0 0 12px; line-height: 1.5; }
+      input[type='file'] { font-size: 11px; margin-bottom: 12px; width: 100%; }
       button {
         background: #0d99ff; color: #fff; border: 0; border-radius: 6px;
         padding: 8px 14px; font-size: 12px; font-weight: 500; cursor: pointer;
       }
       button:disabled { background: #ccc; cursor: default; }
-      button.ghost { background: #e5e5e5; color: #1a1a1a; }
       pre { font-size: 11px; white-space: pre-wrap; margin: 12px 0; }
       .ok { color: #0a8a4b; } .err { color: #c9392e; }
-      #exportPanel { display: none; }
-      textarea {
-        width: 100%; box-sizing: border-box; font-family: 'SFMono-Regular', Menlo, monospace;
-        font-size: 10px; line-height: 1.4; border: 1px solid #ddd; border-radius: 6px;
-        padding: 8px; resize: vertical;
-      }
-      .row { display: flex; gap: 8px; margin-bottom: 12px; }
+      hr { border: 0; border-top: 1px solid #e5e5e5; margin: 16px 0; }
     </style>
   </head>
   <body>
     <h2>Token Schema</h2>
-    <p>Export this file's local variables as a token tree, or paste a token tree JSON and reconstruct the variables — references become <code>$path</code>, opacity overrides become <code>alpha</code>.</p>
+    <p>Export this file's local variables as a token tree, or import a <code>token-schema.json</code> to reconstruct the variables — references become <code>$path</code>, opacity overrides become <code>alpha</code>.</p>
     <button id="export">Export schema</button>
     <pre id="status"></pre>
-    <div id="exportPanel">
-      <textarea id="outSchema" rows="14" spellcheck="false"></textarea>
-      <div class="row">
-        <button id="copy">Copy schema</button>
-        <button id="copyExtracted" class="ghost">Copy extracted variables</button>
-      </div>
-      <p style="margin:0 0 4px; font-size:10px; color:#999;">
-        The extracted variables dump is the raw read of every collection — share it when the mapping misses something.
-        If you set opacity on an aliased color and the count above reports 0 composed values, your Figma version is not returning composed colors — update the desktop app.
-      </p>
-      <textarea id="outExtracted" rows="6" spellcheck="false"></textarea>
-    </div>
-    <h2 style="margin-top:16px;">Import</h2>
-    <p>Paste a token tree JSON below and press import — <strong>every local variable collection is deleted first</strong>, then rebuilt from the tree.</p>
-    <textarea id="inSchema" rows="8" spellcheck="false" placeholder='{ "Color": { "modes": ["Mode 1"], "base": { "white": "#ffffff" } } }'></textarea>
-    <div class="row">
-      <button id="import">Import variables</button>
-    </div>
+    <hr />
+    <h2>Import</h2>
+    <p>Select a <code>token-schema.json</code> — <strong>every local variable collection is deleted first</strong>, then rebuilt from the file.</p>
+    <input type="file" id="file" accept="application/json,.json" />
+    <button id="import" disabled>Import variables</button>
     <script>
       var exportButton = document.getElementById('export')
       var status = document.getElementById('status')
-      var exportPanel = document.getElementById('exportPanel')
-      var outSchema = document.getElementById('outSchema')
-      var copyButton = document.getElementById('copy')
-      var copyExtractedButton = document.getElementById('copyExtracted')
-      var outExtracted = document.getElementById('outExtracted')
+      var fileInput = document.getElementById('file')
       var importButton = document.getElementById('import')
-      var inSchema = document.getElementById('inSchema')
+      var pendingTree = null
 
       function setStatus(text, cls) {
         status.textContent = text
@@ -67,79 +44,59 @@
         parent.postMessage({ pluginMessage: { type: 'export' } }, '*')
       })
 
+      fileInput.addEventListener('change', function (e) {
+        var file = e.target.files[0]
+        if (!file) return
+        var reader = new FileReader()
+        reader.onload = function () {
+          try {
+            var parsed = JSON.parse(reader.result)
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+              throw new Error('expected a json object of collections')
+            }
+            pendingTree = parsed
+            importButton.disabled = false
+            setStatus('loaded ' + file.name + ' — press import to replace all local variable collections', 'ok')
+          } catch (err) {
+            pendingTree = null
+            importButton.disabled = true
+            setStatus('invalid token-schema.json: ' + (err.message || err), 'err')
+          }
+        }
+        reader.readAsText(file)
+      })
+
       importButton.addEventListener('click', function () {
-        var text = inSchema.value
-        if (!text.trim()) {
-          setStatus('nothing to import — paste a token tree json first', 'err')
-          return
-        }
-        var parsed
-        try {
-          parsed = JSON.parse(text)
-        } catch (err) {
-          setStatus('invalid json: ' + err.message, 'err')
-          return
-        }
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-          setStatus('not a token tree — expected a json object of collections', 'err')
-          return
-        }
+        if (!pendingTree) return
         importButton.disabled = true
         setStatus('importing…')
-        parent.postMessage({ pluginMessage: { type: 'import', tree: parsed } }, '*')
+        parent.postMessage({ pluginMessage: { type: 'import', tree: pendingTree } }, '*')
       })
 
-      function copyToClipboard(text, label) {
-        function legacyCopy() {
-          var helper = document.createElement('textarea')
-          helper.value = text
-          helper.style.position = 'fixed'
-          helper.style.top = '0'
-          helper.style.left = '0'
-          helper.style.width = '1px'
-          helper.style.height = '1px'
-          document.body.appendChild(helper)
-          helper.focus()
-          helper.select()
-          var ok = false
-          try {
-            ok = document.execCommand('copy')
-          } catch (e) {
-            ok = false
-          }
-          document.body.removeChild(helper)
-          if (ok) setStatus('copied ' + label, 'ok')
-          else setStatus('copy failed — select the text in the box and copy manually', 'err')
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(function () { setStatus('copied ' + label, 'ok') }, legacyCopy)
-        } else {
-          legacyCopy()
-        }
+      function downloadSchema(json, filename) {
+        var blob = new Blob([json], { type: 'application/json' })
+        var url = URL.createObjectURL(blob)
+        var a = document.createElement('a')
+        a.href = url
+        a.download = filename
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
       }
-
-      copyButton.addEventListener('click', function () {
-        copyToClipboard(outSchema.value, 'schema')
-      })
-
-      copyExtractedButton.addEventListener('click', function () {
-        copyToClipboard(outExtracted.value, 'extracted variables')
-      })
 
       window.onmessage = function (e) {
         var msg = e.data.pluginMessage
         if (!msg) return
         exportButton.disabled = false
-        importButton.disabled = false
+        importButton.disabled = pendingTree === null
         if (msg.type === 'done') {
           setStatus('✓ imported ' + msg.count + ' variables', 'ok')
         } else if (msg.type === 'export-result') {
-          outSchema.value = JSON.stringify(msg.tree, null, 2)
-          outExtracted.value = JSON.stringify(msg.extracted, null, 2)
-          exportPanel.style.display = 'block'
+          downloadSchema(JSON.stringify(msg.tree, null, 2), 'token-schema.json')
           var stats = msg.stats || { aliases: 0, composed: 0, literals: 0 }
           var warnings = msg.warnings || []
-          var note = '✓ exported — ' + stats.aliases + ' refs, ' + stats.composed + ' composed colors, ' + stats.literals + ' literals'
+          var note = '✓ downloaded token-schema.json — ' + stats.aliases + ' refs, ' + stats.composed + ' composed colors, ' + stats.literals + ' literals'
           if (warnings.length > 0) note += '\n⚠ ' + warnings.length + ' warnings: ' + warnings.slice(0, 4).join(' | ') + (warnings.length > 4 ? ' …' : '')
           setStatus(note, warnings.length > 0 ? 'err' : 'ok')
         } else if (msg.type === 'error') {
