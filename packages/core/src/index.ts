@@ -1,5 +1,4 @@
-export { construct, constructShadcn, type ConstructData, type ConstructResult } from './construct'
-export { definitionRoleSplit } from './construct'
+export { construct, constructShadcn, definitionRoleSplit, type ConstructData, type ConstructResult } from './construct'
 export { schemaTargets, type SchemaTarget } from './targets'
 export type {
   SchemaCollection,
@@ -7,7 +6,6 @@ export type {
   SchemaSchemes,
   SchemaValue,
   SchemaValueMap,
-  SchemaValueRef,
-  SchemaValueType
+  SchemaValueRef
 } from './schema-definition'
 export type { TokenCollection, TokenGroup, TokenRef, TokenValue, TokenTree } from './types'

@@ -1,7 +1,6 @@
 import type { SchemaCollection, SchemaDefinition, SchemaValue } from './schema-definition'
 import type { TokenTree, TokenValue } from './types'
 import shadcnDefinition from '../schema/shadcn.schema.json'
-import nuxtUiDefinition from '../schema/nuxt-ui.schema.json'
 
 export interface ConstructData {
   /**
@@ -25,6 +24,8 @@ const TYPE_KEYWORDS = new Set(['color', 'number', 'string', 'boolean'])
 const ROLE_TEMPLATE = /\{([^}]+)\}/g
 const WILDCARD = '{*}'
 const ROLE_STAR = '*'
+/** removed form — rejected with a targeted issue instead of silent misbehaviour */
+const LEGACY_ROLE_WILDCARD = '{@}'
 const HEX_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
 
 function isRef(value: unknown): value is { $ref: string } {
@@ -45,20 +46,20 @@ function resolveRoleTemplates(path: string, roles: Record<string, string>): stri
 
 function descriptorHasWildcard(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) return false
-  if ('$ref' in value) return (value as { $ref: string }).$ref.includes(WILDCARD)
+  if ('$ref' in value) return (value as { $ref: string }).$ref.includes(ROLE_STAR)
   return Object.values(value).some(inner => descriptorHasWildcard(inner))
 }
 
 /**
- * replaces the wildcards deep through refs and maps: {*} becomes the role's
- * bound scheme name (for paths into the schemes collection) and {@} becomes
- * the role name itself (for paths to the wildcard-generated tokens, which
- * are named after the role).
+ * replaces the wildcards deep through refs and maps: a bare * becomes the
+ * role name (paths to the wildcard-generated tokens, which are named after
+ * the role) and the brace-wrapped {*} becomes the role's bound scheme name
+ * (paths into the schemes collection). the braces are substituted first —
+ * they protect the scheme from the bare-* pass.
  */
 function substituteWildcard(value: unknown, role: string, roles: Record<string, string>): unknown {
   if (typeof value !== 'object' || value === null) return value
   if ('$ref' in value) {
-    // {*} is replaced first — the braces protect it from the bare-* pass
     const resolved = (value as { $ref: string }).$ref
       .replaceAll(WILDCARD, roles[role] ?? role)
       .replaceAll(ROLE_STAR, role)
@@ -71,11 +72,15 @@ function substituteWildcard(value: unknown, role: string, roles: Record<string, 
   return out
 }
 
-function collectNamedRoles(value: SchemaValue, roles: Set<string>, skip: string | null): void {
+function collectNamedRoles(value: SchemaValue, roles: Set<string>, skip: string | null, issues?: string[]): void {
   if (typeof value !== 'object' || value === null) return
   if ('$ref' in value) {
     for (const match of (value.$ref as string).matchAll(ROLE_TEMPLATE)) {
-      if (match[1] !== '*' && match[1] !== '@' && match[1] !== skip) roles.add(match[1])
+      if (match[1] === '@') {
+        if (issues) issues.push('"{@}" is no longer supported — a bare * stands for the role name')
+        continue
+      }
+      if (match[1] !== '*' && match[1] !== skip) roles.add(match[1])
     }
     return
   }
@@ -139,20 +144,26 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
   const expansionRoles = Object.keys(data.roles)
   for (const role of expansionRoles) {
     if (role.includes('*')) {
-      issues.push(`role "${role}" must not contain "*" — it collides with the {${WILDCARD}} template`)
+      issues.push(`role "${role}" must not contain "*" — it collides with the ${WILDCARD} template`)
     }
   }
 
   const schemeNames = Object.keys(data.schemes)
   for (const scheme of schemeNames) {
     if (scheme.includes('*')) {
-      issues.push(`scheme "${scheme}" must not contain "*" — it collides with the {${WILDCARD}} template`)
+      issues.push(`scheme "${scheme}" must not contain "*" — it collides with the ${WILDCARD} template`)
     }
   }
 
   const declaredRoles = definition.roles ?? []
   for (const role of definitionRoleSplit(definition).required) {
     if (!(role in data.roles)) issues.push(`role "{${role}}" has no binding — add it to the roles`)
+  }
+  for (const collection of Object.values(definition.collections)) {
+    for (const [key, descriptor] of Object.entries(collection)) {
+      if (key === 'modes' || key === 'schemes') continue
+      collectNamedRoles(descriptor as SchemaValue, new Set(), null, issues)
+    }
   }
   for (const [role, scheme] of Object.entries(data.roles)) {
     if (!(scheme in data.schemes)) {
@@ -175,6 +186,10 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
     for (const [key, descriptor] of entries) {
       if (isWildcardKey(key)) continue
       const label = [...path, key].join('/')
+      if (key.includes(LEGACY_ROLE_WILDCARD)) {
+        issues.push(`${label}: "{@}" is no longer supported — a bare * stands for the role name`)
+        continue
+      }
       // family tokens skip silently when their role is unbound — the same
       // semantic as the wildcard expansions they override
       const familyRole = familyRoleForKey(key, patterns, declaredRoles)
@@ -197,6 +212,10 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
     if (isRef(descriptor)) {
       const unresolved = descriptor.$ref
       for (const match of unresolved.matchAll(ROLE_TEMPLATE)) {
+        if (match[1] === '@') {
+          issues.push(`${label}: "{@}" is no longer supported — a bare * stands for the role name`)
+          continue
+        }
         if (match[1] !== '*' && !(match[1] in data.roles)) {
           issues.push(`${label}: template {${match[1]}} has no binding`)
         }
@@ -311,8 +330,4 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
 
 export function constructShadcn(data: ConstructData): ConstructResult {
   return construct(shadcnDefinition as unknown as SchemaDefinition, data)
-}
-
-export function constructNuxtUi(data: ConstructData): ConstructResult {
-  return construct(nuxtUiDefinition as unknown as SchemaDefinition, data)
 }

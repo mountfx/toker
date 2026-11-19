@@ -1,7 +1,7 @@
 /**
  * The token-tree notation: a tree of groups whose leaves are literals or
- * references. This is the shared contract between the figma plugin (which
- * produces it) and future tooling that consumes or emits it.
+ * references. This is the shared contract — the figma plugin produces it on
+ * export and consumes it on import.
  */
 
 /** A reference to another token in the tree, addressed by its dotted path. */

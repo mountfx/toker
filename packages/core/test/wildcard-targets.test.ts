@@ -83,6 +83,18 @@ describe('the {*} wildcard template', () => {
     expect(issues.some(i => i.includes('a "*" in a value requires a "*" in the key'))).toBe(true)
   })
 
+  it('rejects the removed {@} form with a targeted issue', () => {
+    const legacy: SchemaDefinition = {
+      ...definition,
+      collections: {
+        ...definition.collections,
+        Theme: { modes: ['Default'], '{@}-subtle-light': { $ref: 'Color/{*}/100' } }
+      }
+    }
+    const { issues } = construct(legacy, { schemes: { crimson: ['#aa0000', '#cc0000'] }, roles: { brand: 'crimson' } })
+    expect(issues.some(i => i.includes('"{@}" is no longer supported — a bare * stands for the role name'))).toBe(true)
+  })
+
   it('rejects roles and schemes containing *', () => {
     const { issues } = construct(definition, {
       schemes: { 'a*b': ['#aa0000', '#cc0000'] },

@@ -2,15 +2,11 @@
  * The schema-definition format: the token tree with type descriptors instead
  * of values, plus the `schemes` generator. A definition describes the shape
  * of a final token tree — which schemes exist and how roles bind to them is
- * project data, not part of the definition.
+ * project data, not part of the definition. `construct` in this package
+ * turns a definition plus project data into a token tree.
  *
- * This module is types only by design; a later iteration adds the
- * constructor that takes a definition and produces a token tree.
+ * This module is types only by design.
  */
-
-/** leaf value kinds a definition can declare when the value is supplied by
- * project data instead of fixed in the definition */
-export type SchemaValueType = 'color' | 'number' | 'string' | 'boolean'
 
 /**
  * a reference to another token in the produced tree. paths may contain
