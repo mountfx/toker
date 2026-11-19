@@ -73,6 +73,11 @@
       function setStatus(text, cls) {
         status.textContent = text
         status.className = cls || ''
+        // the panel status is easy to miss — relay every error as a figma
+        // toast so nothing fails silently
+        if (cls === 'err') {
+          parent.postMessage({ pluginMessage: { type: 'notify', message: 'token-schema: ' + text } }, '*')
+        }
       }
 
       function renderRoleFields(required, optional) {

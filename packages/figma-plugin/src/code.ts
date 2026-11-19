@@ -38,8 +38,17 @@ figma.ui.postMessage({
   }))
 })
 
-figma.ui.onmessage = async (msg: PluginMessage) => {
+interface NotifyMessage {
+  type: 'notify'
+  message: string
+}
+
+figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
   try {
+    if ((msg as NotifyMessage)?.type === 'notify') {
+      figma.notify((msg as NotifyMessage).message)
+      return
+    }
     if (msg?.type === 'export') {
       const result = await exportSchema()
       figma.ui.postMessage({ type: 'export-result', ...result })
@@ -56,6 +65,7 @@ figma.ui.onmessage = async (msg: PluginMessage) => {
       ])
     }
     if (msg?.type === 'generate') {
+      figma.notify(`token-schema ${BUILD}: generate received for "${msg.target}"`)
       const target = schemaTargets.find(t => t.name === msg.target)
       if (!target) {
         figma.ui.postMessage({ type: 'error', message: `unknown target "${msg.target}"` })
