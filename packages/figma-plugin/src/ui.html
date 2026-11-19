@@ -20,7 +20,6 @@
     <h2>Token Schema</h2>
     <p>Export this file's local variables as a token tree, or import a <code>token-schema.json</code> to reconstruct the variables — references become <code>$path</code>, opacity overrides become <code>alpha</code>.</p>
     <button id="export">Export schema</button>
-    <pre id="status"></pre>
     <hr />
     <h2>Import</h2>
     <p>Select a <code>token-schema.json</code> — <strong>every local variable collection is deleted first</strong>, then rebuilt from the file.</p>
@@ -32,13 +31,14 @@
     <label class="target-label" for="genTarget">Target</label>
     <select id="genTarget"></select>
     <textarea id="genSchemes" rows="6" spellcheck="false" placeholder='{
-  "pink": ["#fcf6ff", "#f8eaff", "…11 colors, one per step 50–950"],
+  "pink": ["#fcf6ff", "#f8eaff", "…one color per step, 50–950"],
   "neutral": ["#f8f7f8", "…"]
 }'></textarea>
     <div class="roles" id="roleFields"></div>
     <p class="hint" id="extraHint" style="display:none;"></p>
     <textarea id="extraRoles" rows="3" style="display:none;" spellcheck="false" placeholder="brand = pink"></textarea>
     <button id="generate">Generate variables</button>
+    <pre id="status"></pre>
     <style>
       select#genTarget {
         width: 100%; font-size: 11px; padding: 4px 6px; border: 1px solid #ddd;
