@@ -93,7 +93,7 @@ describe('nuxt-ui.schema.json', () => {
   })
 
   it('keeps the earlier registry targets', () => {
-    expect(schemaTargets.map(t => t.name).slice(0, 2)).toEqual(['shadcn', 'nuxt-ui'])
+    expect(schemaTargets.map(t => t.name).filter(n => n === 'shadcn' || n === 'nuxt-ui')).toEqual(['shadcn', 'nuxt-ui'])
     const shadcn = schemaTargets.find(t => t.name === 'shadcn')!
     expect(shadcn.required).toEqual(['destructive', 'neutral', 'primary'])
     expect(shadcn.optional).toEqual([])

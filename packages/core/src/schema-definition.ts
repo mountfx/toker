@@ -47,7 +47,12 @@ export interface SchemaSchemes {
 }
 
 export interface SchemaCollection {
-  modes: string[]
+  /**
+   * the collection's figma modes. when omitted, the modes are inferred:
+   * a collection containing `*`-keyed mode maps gets one mode per data
+   * scheme, everything else defaults to ["Default"].
+   */
+  modes?: string[]
   /** generates one scheme group per project scheme, shaped by `steps` */
   schemes?: SchemaSchemes
   [name: string]: SchemaValue | SchemaSchemes | string[] | undefined

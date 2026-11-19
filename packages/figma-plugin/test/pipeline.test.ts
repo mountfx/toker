@@ -28,6 +28,13 @@ const DATA: Record<string, ConstructData> = {
       roles
     }
   })(),
+  'shadcn-scheme': {
+    schemes: {
+      green: scale('#2244'),
+      slate: scale('#3366')
+    },
+    roles: { destructive: 'green', neutral: 'slate', primary: 'green' }
+  },
   radix: {
     schemes: {
       indigo: { light: scale('#2244', 24), dark: scale('#3366', 24) }

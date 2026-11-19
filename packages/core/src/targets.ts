@@ -4,6 +4,7 @@ import shadcnDefinition from '../schema/shadcn.schema.json'
 import nuxtUiDefinition from '../schema/nuxt-ui.schema.json'
 import chakraDefinition from '../schema/chakra.schema.json'
 import radixDefinition from '../schema/radix.schema.json'
+import shadcnSchemeDefinition from '../schema/shadcn-scheme.schema.json'
 
 function schemesVariants(definition: unknown): string[] | null {
   const def = definition as SchemaDefinition
@@ -36,6 +37,7 @@ function target(name: string, definition: unknown): SchemaTarget {
 
 export const schemaTargets: SchemaTarget[] = [
   target('shadcn', shadcnDefinition),
+  target('shadcn-scheme', shadcnSchemeDefinition),
   target('nuxt-ui', nuxtUiDefinition),
   target('chakra', chakraDefinition),
   target('radix', radixDefinition)

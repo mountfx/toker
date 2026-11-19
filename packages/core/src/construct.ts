@@ -171,7 +171,7 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
     }
   }
 
-  function walkShape(node: Node, path: string[], collection: SchemaCollection, out: Node): void {
+  function walkShape(node: Node, path: string[], modes: string[], out: Node): void {
     const entries = Object.entries(node)
     const patterns = entries.map(([k]) => k).filter(k => isWildcardKey(k))
 
@@ -179,7 +179,7 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
     for (const [key, descriptor] of entries) {
       if (!isWildcardKey(key)) continue
       for (const role of expansionRoles) {
-        applyEntry(expandWildcardKey(key, role, data.roles), substituteWildcard(descriptor, role, data.roles), path, collection, out)
+        applyEntry(expandWildcardKey(key, role, data.roles), substituteWildcard(descriptor, role, data.roles), path, modes, out)
       }
     }
 
@@ -194,15 +194,21 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
       // semantic as the wildcard expansions they override
       const familyRole = familyRoleForKey(key, patterns, declaredRoles)
       if (familyRole !== null && !(familyRole in data.roles)) continue
+      // a * mode key expands one value per data scheme — a legitimate
+      // wildcard form, routed before the stray-wildcard check
+      if (isModeMap(descriptor) && Object.keys(descriptor).includes('*')) {
+        applyEntry(key, descriptor, path, modes, out)
+        continue
+      }
       if (descriptorHasWildcard(descriptor)) {
         issues.push(`${label}: a "*" in a value requires a "*" in the key — one token cannot expand into many`)
         continue
       }
-      applyEntry(key, descriptor, path, collection, out)
+      applyEntry(key, descriptor, path, modes, out)
     }
   }
 
-  function applyEntry(key: string, descriptor: unknown, path: string[], collection: SchemaCollection, out: Node): void {
+  function applyEntry(key: string, descriptor: unknown, path: string[], modes: string[], out: Node): void {
     const nextPath = [...path, key]
     const label = nextPath.join('/')
     if (typeof descriptor === 'string' && isTypeKeyword(descriptor)) {
@@ -224,13 +230,32 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
       ;(out as Node)[key] = { $path: resolved }
       return
     }
+    if (isModeMap(descriptor) && Object.keys(descriptor).includes('*')) {
+      // a * mode key expands one value per data scheme — the bare * in the
+      // value stands for the scheme's own name, so the collection's modes
+      // are the data's scheme names
+      const nested: Node = {}
+      for (const scheme of schemeNames) {
+        if (isRef(descriptor['*'])) {
+          const resolved = resolveRoleTemplates(
+            (descriptor['*'] as { $ref: string }).$ref,
+            data.roles
+          ).replaceAll(ROLE_STAR, scheme)
+          nested[scheme] = { $path: resolved }
+        } else {
+          nested[scheme] = descriptor['*'] as TokenValue
+        }
+      }
+      ;(out as Node)[key] = nested
+      return
+    }
     if (isModeMap(descriptor)) {
       const keys = Object.keys(descriptor)
       // an object is a per-mode value map only when every key belongs to
       // the collection's modes — anything else is a nested group
-      const allModes = keys.length > 0 && keys.every(k => collection.modes.includes(k))
+      const allModes = keys.length > 0 && keys.every(k => modes.includes(k))
       const nested: Node = {}
-      walkShape(descriptor as Node, nextPath, collection, nested)
+      walkShape(descriptor as Node, nextPath, modes, nested)
       ;(out as Node)[key] = nested
       return
     }
@@ -238,7 +263,12 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
   }
 
   for (const [name, collection] of Object.entries(definition.collections)) {
-    const node: Node = { modes: [...collection.modes] }
+    const shapeEntries = Object.entries(collection).filter(([k]) => k !== 'modes' && k !== 'schemes')
+    const hasSchemeModes = shapeEntries.some(
+      ([, v]) => isModeMap(v) && Object.keys(v as Node).includes('*')
+    )
+    const modes = collection.modes ?? (hasSchemeModes ? [...schemeNames] : ['Default'])
+    const node: Node = { modes: [...modes] }
     if (collection.schemes) {
       const schemes = collection.schemes
       const stepKeys = [...schemes.steps, ...(schemes.alphaSteps ?? [])].map(String)
@@ -274,11 +304,10 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
       }
     }
     const shape: Node = {}
-    for (const [key, descriptor] of Object.entries(collection)) {
-      if (key === 'modes' || key === 'schemes') continue
+    for (const [key, descriptor] of shapeEntries) {
       shape[key] = descriptor
     }
-    walkShape(shape, [name], collection, node)
+    walkShape(shape, [name], modes, node)
     tree[name] = node
   }
 
