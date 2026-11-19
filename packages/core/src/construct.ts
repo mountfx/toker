@@ -62,15 +62,51 @@ function substituteWildcard(value: unknown, role: string, roles: Record<string, 
   return out
 }
 
-function referencedRoles(value: SchemaValue, roles: Set<string>): void {
+function collectNamedRoles(value: SchemaValue, roles: Set<string>, skip: string | null): void {
   if (typeof value !== 'object' || value === null) return
   if ('$ref' in value) {
     for (const match of (value.$ref as string).matchAll(ROLE_TEMPLATE)) {
-      if (match[1] !== '*') roles.add(match[1])
+      if (match[1] !== '*' && match[1] !== skip) roles.add(match[1])
     }
     return
   }
-  for (const inner of Object.values(value)) referencedRoles(inner as SchemaValue, roles)
+  for (const inner of Object.values(value)) collectNamedRoles(inner as SchemaValue, roles, skip)
+}
+
+/**
+ * a specific key is a FAMILY token when it matches a wildcard pattern and
+ * the {*} segment is one of the definition's declared roles — its role is
+ * optional (the token skips when the role is unbound) and its value may
+ * use {*} as the role's bound scheme.
+ */
+function familyRoleForKey(key: string, patterns: string[], declared: string[]): string | null {
+  for (const pattern of patterns) {
+    const marker = pattern.indexOf(WILDCARD)
+    const before = pattern.slice(0, marker)
+    const after = pattern.slice(marker + WILDCARD.length)
+    if (key.startsWith(before) && key.endsWith(after)) {
+      const segment = key.slice(before.length, key.length - after.length)
+      if (segment && !segment.includes('/') && declared.includes(segment)) return segment
+    }
+  }
+  return null
+}
+
+/** the roles the definition requires: only those referenced by named
+ * {role} templates in PLAIN tokens — family tokens' own roles are optional */
+export function definitionRoleSplit(definition: SchemaDefinition): { required: string[]; optional: string[] } {
+  const required = new Set<string>()
+  const declared = definition.roles ?? []
+  for (const collection of Object.values(definition.collections)) {
+    const entries = Object.entries(collection).filter(([k]) => k !== 'modes' && k !== 'schemes')
+    const patterns = entries.map(([k]) => k).filter(k => k.includes(WILDCARD))
+    for (const [key, descriptor] of entries) {
+      if (key.includes(WILDCARD)) continue
+      collectNamedRoles(descriptor as SchemaValue, required, familyRoleForKey(key, patterns, declared))
+    }
+  }
+  const optional = declared.filter(role => !required.has(role))
+  return { required: [...required].sort(), optional: [...new Set(optional)].sort() }
 }
 
 export function construct(definition: SchemaDefinition, data: ConstructData): ConstructResult {
@@ -92,17 +128,8 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
     }
   }
 
-  // only roles referenced by named {role} templates are required — roles
-  // that exist solely for the {*} wildcard are optional: binding one adds
-  // its token family, leaving it empty simply skips the expansion
-  const usedRoles = new Set<string>()
-  for (const collection of Object.values(definition.collections)) {
-    for (const [key, descriptor] of Object.entries(collection)) {
-      if (key === 'modes' || key === 'schemes') continue
-      referencedRoles(descriptor as SchemaValue, usedRoles)
-    }
-  }
-  for (const role of usedRoles) {
+  const declaredRoles = definition.roles ?? []
+  for (const role of definitionRoleSplit(definition).required) {
     if (!(role in data.roles)) issues.push(`role "{${role}}" has no binding — add it to the roles`)
   }
   for (const [role, scheme] of Object.entries(data.roles)) {
@@ -113,6 +140,7 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
 
   function walkShape(node: Node, path: string[], collection: SchemaCollection, out: Node): void {
     const entries = Object.entries(node)
+    const patterns = entries.map(([k]) => k).filter(k => k.includes(WILDCARD))
 
     // wildcards expand first — specific keys are applied afterwards and win
     for (const [key, descriptor] of entries) {
@@ -125,6 +153,10 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
     for (const [key, descriptor] of entries) {
       if (key.includes(WILDCARD)) continue
       const label = [...path, key].join('/')
+      // family tokens skip silently when their role is unbound — the same
+      // semantic as the wildcard expansions they override
+      const familyRole = familyRoleForKey(key, patterns, declaredRoles)
+      if (familyRole !== null && !(familyRole in data.roles)) continue
       if (descriptorHasWildcard(descriptor)) {
         issues.push(`${label}: "{*}" in a value requires "{*}" in the key — one token cannot expand into many`)
         continue

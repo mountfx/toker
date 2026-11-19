@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { definitionRoles, schemaTargets } from '../src/targets'
+import { definitionRoleSplit } from '../src/construct'
+import { schemaTargets } from '../src/targets'
 
 const schemaPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'schema', 'nuxt-ui.schema.json')
 const schema = JSON.parse(readFileSync(schemaPath, 'utf8'))
@@ -22,7 +23,7 @@ describe('nuxt-ui.schema.json', () => {
   })
 
   it('declares seven roles by usage — collected from the templates', () => {
-    const { required, optional } = definitionRoles(schema)
+    const { required, optional } = definitionRoleSplit(schema)
     expect(required).toEqual(['error', 'info', 'neutral', 'primary', 'secondary', 'success', 'warning'])
     expect(optional).toEqual([])
     // the definition never names the schemes — project data binds the roles
@@ -110,6 +111,6 @@ describe('nuxt-ui.schema.json', () => {
         B: { modes: ['Default'], schemes: { steps: [50, 100] } }
       }
     }
-    expect(definitionRoles(definition)).toEqual({ required: ['accent', 'brand'], optional: [] })
+    expect(definitionRoleSplit(definition)).toEqual({ required: ['accent', 'brand'], optional: [] })
   })
 })

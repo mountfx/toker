@@ -36,9 +36,7 @@
   "neutral": ["#f8f7f8", "…"]
 }'></textarea>
     <div class="roles" id="roleFields"></div>
-    <p class="hint" id="optionalHint" style="display:none;">Optional — map one of these to add its token family:</p>
-    <div class="roles" id="optionalFields"></div>
-    <p class="hint" id="extraHint" style="display:none;">Extra roles (one per line: <code>role = scheme</code>):</p>
+    <p class="hint" id="extraHint" style="display:none;"></p>
     <textarea id="extraRoles" rows="3" style="display:none;" spellcheck="false" placeholder="brand = pink"></textarea>
     <button id="generate">Generate variables</button>
     <style>
@@ -66,12 +64,11 @@
       var genSchemes = document.getElementById('genSchemes')
       var genTarget = document.getElementById('genTarget')
       var roleFields = document.getElementById('roleFields')
-      var optionalFields = document.getElementById('optionalFields')
-      var optionalHint = document.getElementById('optionalHint')
       var extraHint = document.getElementById('extraHint')
       var extraRoles = document.getElementById('extraRoles')
       var generateButton = document.getElementById('generate')
       var selectedTarget = null
+      var selectedVariants = null
 
       function setStatus(text, cls) {
         status.textContent = text
@@ -90,20 +87,14 @@
           label.appendChild(input)
           roleFields.appendChild(label)
         }
-        optionalFields.innerHTML = ''
-        optionalHint.style.display = optional.length > 0 ? 'block' : 'none'
-        for (var j = 0; j < optional.length; j++) {
-          var optLabel = document.createElement('label')
-          optLabel.textContent = optional[j]
-          var optInput = document.createElement('input')
-          optInput.type = 'text'
-          optInput.placeholder = 'scheme name (optional)'
-          optInput.dataset.role = optional[j]
-          optLabel.appendChild(optInput)
-          optionalFields.appendChild(optLabel)
+        // optional roles are mapped through the free-form input — only
+        // shown for targets that declare optional roles
+        var hasOptional = optional.length > 0
+        extraHint.style.display = hasOptional ? 'block' : 'none'
+        extraRoles.style.display = hasOptional ? 'block' : 'none'
+        if (hasOptional) {
+          extraHint.textContent = 'Optional roles (one per line: role = scheme) — mapping one of ' + optional.join(', ') + ' generates its token family:'
         }
-        extraHint.style.display = 'block'
-        extraRoles.style.display = 'block'
       }
 
       exportButton.addEventListener('click', function () {
@@ -129,7 +120,19 @@
           return
         }
         for (var name in parsed) {
-          if (!Array.isArray(parsed[name])) {
+          if (selectedVariants) {
+            var palettes = parsed[name]
+            if (!palettes || typeof palettes !== 'object' || Array.isArray(palettes)) {
+              setStatus('scheme "' + name + '" must map to { ' + selectedVariants.join(': [colors…], ') + ': [colors…] }', 'err')
+              return
+            }
+            for (var vi = 0; vi < selectedVariants.length; vi++) {
+              if (!Array.isArray(palettes[selectedVariants[vi]])) {
+                setStatus('scheme "' + name + '" is missing the "' + selectedVariants[vi] + '" palette', 'err')
+                return
+              }
+            }
+          } else if (!Array.isArray(parsed[name])) {
             setStatus('scheme "' + name + '" must map to an array of colors', 'err')
             return
           }
@@ -148,17 +151,6 @@
             return
           }
           roles[role] = scheme
-        }
-        var optionalInputs = optionalFields.querySelectorAll('input[data-role]')
-        for (var j = 0; j < optionalInputs.length; j++) {
-          var optRole = optionalInputs[j].dataset.role
-          var optScheme = optionalInputs[j].value.trim()
-          if (!optScheme) continue
-          if (!(optScheme in parsed)) {
-            setStatus('role "' + optRole + '" is bound to "' + optScheme + '" — no such scheme', 'err')
-            return
-          }
-          roles[optRole] = optScheme
         }
         var lines = extraRoles.value.split('\n')
         for (var k = 0; k < lines.length; k++) {
@@ -240,12 +232,16 @@
           selectedTarget = msg.targets.length > 0 ? msg.targets[0].name : null
           if (selectedTarget) {
             var first = msg.targets[0]
+            selectedVariants = first.schemesVariants
             renderRoleFields(first.required, first.optional)
           }
           genTarget.addEventListener('change', function () {
             selectedTarget = genTarget.value
             var chosen = msg.targets.find(function (t) { return t.name === selectedTarget })
-            if (chosen) renderRoleFields(chosen.required, chosen.optional)
+            if (chosen) {
+              selectedVariants = chosen.schemesVariants
+              renderRoleFields(chosen.required, chosen.optional)
+            }
           })
         } else if (msg.type === 'done') {
           var note = '✓ imported ' + msg.count + ' variables'

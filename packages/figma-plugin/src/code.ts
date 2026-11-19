@@ -26,7 +26,12 @@ type PluginMessage = ExportMessage | ImportMessage | GenerateMessage
 
 figma.ui.postMessage({
   type: 'targets',
-  targets: schemaTargets.map(t => ({ name: t.name, required: t.required, optional: t.optional }))
+  targets: schemaTargets.map(t => ({
+    name: t.name,
+    required: t.required,
+    optional: t.optional,
+    schemesVariants: t.schemesVariants
+  }))
 })
 
 figma.ui.onmessage = async (msg: PluginMessage) => {
@@ -46,12 +51,18 @@ figma.ui.onmessage = async (msg: PluginMessage) => {
         return
       }
       const { tree, issues } = target.construct({ schemes: msg.schemes, roles: msg.roles })
+      // never import a broken tree — issues mean refs would not resolve and
+      // the variables would come out unset
+      if (issues.length > 0) {
+        figma.ui.postMessage({ type: 'error', message: issues.join('\n') })
+        return
+      }
       if (Object.keys(tree).length === 0) {
-        figma.ui.postMessage({ type: 'error', message: issues.join('\n') || 'generation produced an empty tree' })
+        figma.ui.postMessage({ type: 'error', message: 'generation produced an empty tree' })
         return
       }
       const count = await importTree(tree)
-      figma.ui.postMessage({ type: 'done', count, warnings: issues })
+      figma.ui.postMessage({ type: 'done', count })
     }
   } catch (e) {
     figma.ui.postMessage({ type: 'error', message: String(e) })

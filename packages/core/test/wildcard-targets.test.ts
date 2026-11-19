@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { construct, constructShadcn } from '../src/construct'
-import { definitionRoles, schemaTargets } from '../src/targets'
+import { schemaTargets } from '../src/targets'
 import type { SchemaDefinition } from '../src/schema-definition'
 
 const chakraPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'schema', 'chakra.schema.json')
@@ -95,9 +95,10 @@ describe('the {*} wildcard template', () => {
 describe('chakra.schema.json', () => {
   it('splits the wiring roles from the wildcard families', () => {
     const target = schemaTargets.find(t => t.name === 'chakra')!
-    // yellow is required too — its deviation overrides reference it by name
-    expect(target.required).toEqual(['error', 'gray', 'info', 'success', 'warning', 'yellow'])
-    expect(target.optional).toEqual(['blue', 'cyan', 'green', 'orange', 'pink', 'purple', 'red', 'teal'])
+    // yellow is optional — its deviation overrides are family tokens that
+    // skip when the role is unbound
+    expect(target.required).toEqual(['error', 'gray', 'info', 'success', 'warning'])
+    expect(target.optional).toEqual(['blue', 'cyan', 'green', 'orange', 'pink', 'purple', 'red', 'teal', 'yellow'])
     expect(chakra.roles).toHaveLength(14)
     const theme = chakra.collections.Theme
     expect(Object.keys(theme).filter(k => k !== 'modes').some(k => k.includes('{*}'))).toBe(true)
