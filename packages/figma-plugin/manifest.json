@@ -1,11 +1,15 @@
 {
-  "name": "Token Schema",
-  "id": "token-schema-variables",
+  "name": "Token Schema (dev)",
+  "id": "token-schema-variables-v2",
   "api": "1.0.0",
   "main": "dist/code.js",
   "ui": "dist/ui.html",
-  "editorType": ["figma"],
+  "editorType": [
+    "figma"
+  ],
   "networkAccess": {
-    "allowedDomains": ["none"]
+    "allowedDomains": [
+      "none"
+    ]
   }
 }
