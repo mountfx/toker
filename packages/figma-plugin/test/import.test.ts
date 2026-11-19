@@ -6,7 +6,7 @@ import type { FigmaOutput } from '../src/figma-types'
 describe('import ordering', () => {
   it('sorts numeric increments numerically, not lexically', () => {
     const plan = planImport({
-      color: {
+      Color: {
         modes: ['Mode 1'],
         neutral: { '950': '#0a0a0a', '50': '#fafafa', '900': '#171717', '100': '#e5e5e5' }
       }
@@ -21,7 +21,7 @@ describe('import ordering', () => {
 
   it('sorts segments alphabetically and digits before letters', () => {
     const plan = planImport({
-      tokens: {
+      Tokens: {
         modes: ['Default'],
         base: { white: '#ffffff', black: '#000000' },
         radii: { lg: 12, '2xl': 24, md: 8 }
@@ -38,11 +38,11 @@ describe('import ordering', () => {
 
   it('sorts collections by name regardless of json key order', () => {
     const plan = planImport({
-      typography: { modes: ['Mode 1'], font: 'Inter' },
-      color: { modes: ['Mode 1'], base: '#ffffff' },
-      scheme: { modes: ['Mode 1'], a: '#ffffff' }
+      Typography: { modes: ['Mode 1'], font: 'Inter' },
+      Color: { modes: ['Mode 1'], base: '#ffffff' },
+      Scheme: { modes: ['Mode 1'], a: '#ffffff' }
     })
-    expect(plan.collections.map(c => c.name)).toEqual(['color', 'scheme', 'typography'])
+    expect(plan.collections.map(c => c.name)).toEqual(['Color', 'Scheme', 'Typography'])
   })
 
   it('compares natural chunks directly', () => {
@@ -76,7 +76,7 @@ describe('planImport', () => {
 
   it('nests name segments into variable names', () => {
     const plan = planImport({
-      color: {
+      Color: {
         modes: ['Mode 1'],
         neutral: { '50': '#fafafa', '900': '#1a3340' },
         static: { white: '#ffffff' }
@@ -89,9 +89,9 @@ describe('planImport', () => {
 
   it('reads collection modes from the metadata key', () => {
     const plan = planImport({
-      scheme: {
+      Scheme: {
         modes: ['Neutral', 'Blue', 'Pink', 'Green'],
-        'primary-light': { neutral: '#2a424d', blue: '#027dbb' }
+        'primary-light': { Neutral: '#2a424d', Blue: '#027dbb' }
       }
     })
     expect(plan.warnings).toEqual([])
@@ -100,9 +100,9 @@ describe('planImport', () => {
 
   it('treats leaf objects within the mode set as per-mode values', () => {
     const plan = planImport({
-      mode: {
+      Mode: {
         modes: ['Light', 'Dark'],
-        background: { light: '#ffffff', dark: '#0a0a0a' }
+        background: { Light: '#ffffff', Dark: '#0a0a0a' }
       }
     })
     expect(plan.warnings).toEqual([])
@@ -112,9 +112,21 @@ describe('planImport', () => {
     expect(v.values).toEqual({ Light: '#ffffff', Dark: '#0a0a0a' })
   })
 
+  it('accepts mode maps regardless of key case', () => {
+    const plan = planImport({
+      Mode: {
+        modes: ['Light', 'Dark'],
+        background: { light: '#ffffff', dark: '#0a0a0a' }
+      }
+    })
+    expect(plan.warnings).toEqual([])
+    const v = plan.collections[0].variables[0]
+    expect(v.values).toEqual({ Light: '#ffffff', Dark: '#0a0a0a' })
+  })
+
   it('does not mistake numeric sibling variables for mode maps', () => {
     const plan = planImport({
-      color: {
+      Color: {
         modes: ['Mode 1'],
         neutral: { '50': '#fafafa', '100': '#e7eef1' }
       }
@@ -126,36 +138,36 @@ describe('planImport', () => {
 
   it('fills collapsed values across every mode', () => {
     const plan = planImport({
-      color: { modes: ['Mode 1'], base: { white: '#ffffff' } },
-      scheme: {
+      Color: { modes: ['Mode 1'], base: { white: '#ffffff' } },
+      Scheme: {
         modes: ['Light', 'Dark'],
-        'primary-foreground-light': { $path: 'color.base.white' }
+        'primary-foreground-light': { $path: 'Color/base/white' }
       }
     })
     expect(plan.warnings).toEqual([])
-    const v = plan.collections.find(c => c.name === 'scheme')!.variables[0]
+    const v = plan.collections.find(c => c.name === 'Scheme')!.variables[0]
     expect(v.values).toEqual({
-      Light: { $path: 'color.base.white' },
-      Dark: { $path: 'color.base.white' }
+      Light: { $path: 'Color/base/white' },
+      Dark: { $path: 'Color/base/white' }
     })
   })
 
   it('infers alpha refs as COLOR with the alpha carried into the values', () => {
     const plan = planImport({
-      color: {
+      Color: {
         modes: ['Mode 1'],
         neutral: { '900': '#1a3340' },
         static: { black: '#000000' }
       },
-      scheme: {
+      Scheme: {
         modes: ['Light', 'Dark'],
-        scrim: { light: { $path: 'color.neutral.900', alpha: 0.06 }, dark: { $path: 'color.static.black', alpha: 0.4 } }
+        scrim: { light: { $path: 'Color/neutral/900', alpha: 0.06 }, dark: { $path: 'Color/static/black', alpha: 0.4 } }
       }
     })
     expect(plan.warnings).toEqual([])
-    const v = plan.collections.find(c => c.name === 'scheme')!.variables[0]
+    const v = plan.collections.find(c => c.name === 'Scheme')!.variables[0]
     expect(v.type).toBe('COLOR')
-    expect(v.values.Light).toEqual({ $path: 'color.neutral.900', alpha: 0.06 })
+    expect(v.values.Light).toEqual({ $path: 'Color/neutral/900', alpha: 0.06 })
   })
 
   it('resolves ref types through chains with a cycle guard', () => {
@@ -163,13 +175,13 @@ describe('planImport', () => {
       a: {
         modes: ['Default'],
         base: '#171717',
-        middle: { $path: 'a.base' },
-        top: { $path: 'a.middle' }
+        middle: { $path: 'a/base' },
+        top: { $path: 'a/middle' }
       },
       b: {
         modes: ['Default'],
-        loop1: { $path: 'b.loop2' },
-        loop2: { $path: 'b.loop1' }
+        loop1: { $path: 'b/loop2' },
+        loop2: { $path: 'b/loop1' }
       }
     })
     const vars = Object.fromEntries(
@@ -182,11 +194,42 @@ describe('planImport', () => {
 
   it('warns on missing ref targets and defaults to STRING', () => {
     const plan = planImport({
-      a: { modes: ['Default'], broken: { $path: 'nowhere.thing' } }
+      a: { modes: ['Default'], broken: { $path: 'nowhere/thing' } }
     })
     const v = plan.collections[0].variables[0]
     expect(v.type).toBe('STRING')
     expect(plan.warnings.some(w => w.includes('is not a token'))).toBe(true)
+  })
+
+  it('plans alpha references as COLOR and preserves the referenced alpha', () => {
+    const plan = planImport({
+      Color: {
+        modes: ['Mode 1'],
+        neutral: { '900': '#1a3340' }
+      },
+      Layout: { modes: ['Mode 1'], pct: 40 },
+      Scheme: {
+        modes: ['Light', 'Dark'],
+        scrim: { light: { $path: 'Color/neutral/900', alpha: { $path: 'Layout/pct' } } }
+      }
+    })
+    expect(plan.warnings).toEqual([])
+    const v = plan.collections.find(c => c.name === 'Scheme')!.variables[0]
+    expect(v.type).toBe('COLOR')
+    expect(v.values.Light).toEqual({ $path: 'Color/neutral/900', alpha: { $path: 'Layout/pct' } })
+  })
+
+  it('warns when an alpha reference points at nothing', () => {
+    const plan = planImport({
+      Color: { modes: ['Mode 1'], base: '#3b82f6' },
+      Scheme: {
+        modes: ['Light', 'Dark'],
+        scrim: { light: { $path: 'Color/base', alpha: { $path: 'Layout/missing' } } }
+      }
+    })
+    const v = plan.collections.find(c => c.name === 'Scheme')!.variables[0]
+    expect(v.values.Light).toEqual({ $path: 'Color/base', alpha: { $path: 'Layout/missing' } })
+    expect(plan.warnings.some(w => w.includes('alpha reference "Layout/missing" is not a token'))).toBe(true)
   })
 
   it('ignores description keys', () => {
@@ -212,37 +255,6 @@ describe('planImport', () => {
     const plan = planImport({})
     expect(plan.collections).toEqual([])
     expect(plan.warnings).toEqual([])
-  })
-
-  it('plans alpha references as COLOR and preserves the referenced alpha', () => {
-    const plan = planImport({
-      color: {
-        modes: ['Mode 1'],
-        neutral: { '900': '#1a3340' }
-      },
-      layout: { modes: ['Mode 1'], pct: 40 },
-      scheme: {
-        modes: ['Light', 'Dark'],
-        scrim: { light: { $path: 'color.neutral.900', alpha: { $path: 'layout.pct' } } }
-      }
-    })
-    expect(plan.warnings).toEqual([])
-    const v = plan.collections.find(c => c.name === 'scheme')!.variables[0]
-    expect(v.type).toBe('COLOR')
-    expect(v.values.Light).toEqual({ $path: 'color.neutral.900', alpha: { $path: 'layout.pct' } })
-  })
-
-  it('warns when an alpha reference points at nothing', () => {
-    const plan = planImport({
-      color: { modes: ['Mode 1'], base: '#3b82f6' },
-      scheme: {
-        modes: ['Light', 'Dark'],
-        scrim: { light: { $path: 'color.base', alpha: { $path: 'layout.missing' } } }
-      }
-    })
-    const v = plan.collections.find(c => c.name === 'scheme')!.variables[0]
-    expect(v.values.Light).toEqual({ $path: 'color.base', alpha: { $path: 'layout.missing' } })
-    expect(plan.warnings.some(w => w.includes('alpha reference "layout.missing" is not a token'))).toBe(true)
   })
 
   it('round-trips an exported tree back into the same plan structure', () => {
@@ -277,14 +289,14 @@ describe('planImport', () => {
     const { tree } = exportTokenTree(figma)
     const plan = planImport(tree)
     expect(plan.warnings).toEqual([])
-    const color = plan.collections.find(c => c.name === 'color')!
+    const color = plan.collections.find(c => c.name === 'Color')!
     expect(color.modes).toEqual(['Mode 1'])
-    const scheme = plan.collections.find(c => c.name === 'scheme')!
+    const scheme = plan.collections.find(c => c.name === 'Scheme')!
     const scrim = scheme.variables.find(v => v.name === 'scrim-light')!
     expect(scrim.type).toBe('COLOR')
     expect(scrim.values).toEqual({
-      Neutral: { $path: 'color.neutral.900', alpha: 0.06 },
-      Blue: { $path: 'color.neutral.900', alpha: 0.06 }
+      Neutral: { $path: 'Color/neutral/900', alpha: 0.06 },
+      Blue: { $path: 'Color/neutral/900', alpha: 0.06 }
     })
   })
 
@@ -327,12 +339,12 @@ describe('planImport', () => {
     const { tree } = exportTokenTree(figma)
     const plan = planImport(tree)
     expect(plan.warnings).toEqual([])
-    const scheme = plan.collections.find(c => c.name === 'scheme')!
+    const scheme = plan.collections.find(c => c.name === 'Scheme')!
     const overlay = scheme.variables.find(v => v.name === 'overlay-light')!
     expect(overlay.type).toBe('COLOR')
     expect(overlay.values).toEqual({
-      Neutral: { $path: 'color.neutral.900', alpha: { $path: 'layout.pct' } },
-      Blue: { $path: 'color.neutral.900', alpha: { $path: 'layout.pct' } }
+      Neutral: { $path: 'Color/neutral/900', alpha: { $path: 'Layout/pct' } },
+      Blue: { $path: 'Color/neutral/900', alpha: { $path: 'Layout/pct' } }
     })
   })
 })

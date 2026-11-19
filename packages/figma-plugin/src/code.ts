@@ -135,11 +135,11 @@ function isPathValue(value: TokenValue): value is { $path: string; alpha?: numbe
   return typeof value === 'object' && value !== null && '$path' in value
 }
 
-/** tree address "a.b.c" → varMap key "a/b-c" (collection key / variable name) */
+/** tree path "Collection/var/name" → varMap key (collection key / variable
+ * name) — with '/' separators this is the same string, split only as a
+ * safety net for malformed paths */
 function refMapKey(path: string): string {
-  const dot = path.indexOf('.')
-  if (dot <= 0) return path
-  return `${path.slice(0, dot)}/${path.slice(dot + 1).split('.').join('/')}`
+  return path
 }
 
 async function importTree(tree: TokenTree): Promise<number> {

@@ -7,7 +7,7 @@ function collection(name: string, modes: string[], variables: FigmaOutput['colle
 }
 
 describe('exportTokenTree', () => {
-  it('maps aliases to $path references', () => {
+  it('maps aliases to $path references, keeping figma names as-is', () => {
     const figma: FigmaOutput = {
       collections: [
         collection('Color', ['Mode 1'], [
@@ -21,7 +21,7 @@ describe('exportTokenTree', () => {
     const { tree, warnings, stats } = exportTokenTree(figma)
     expect(warnings).toEqual([])
     expect(stats.aliases).toBe(1)
-    expect((tree.theme.base as Record<string, unknown>)['foreground-light']).toEqual({ $path: 'color.neutral.900' })
+    expect((tree.Theme.base as Record<string, unknown>)['foreground-light']).toEqual({ $path: 'Color/neutral/900' })
   })
 
   it('maps composed aliased color + literal percent opacity to $path + alpha', () => {
@@ -45,7 +45,7 @@ describe('exportTokenTree', () => {
     const { tree, warnings, stats } = exportTokenTree(figma)
     expect(warnings).toEqual([])
     expect(stats.composed).toBe(2)
-    expect(tree.scheme['overlay-light']).toEqual({ $path: 'color.base', alpha: 0.5 })
+    expect(tree.Scheme['overlay-light']).toEqual({ $path: 'Color/base', alpha: 0.5 })
   })
 
   it('preserves opacity aliases as alpha references', () => {
@@ -71,9 +71,9 @@ describe('exportTokenTree', () => {
     }
     const { tree, warnings } = exportTokenTree(figma)
     expect(warnings).toEqual([])
-    expect(tree.scheme['overlay-light']).toEqual({
-      $path: 'color.base',
-      alpha: { $path: 'layout.pct' }
+    expect(tree.Scheme['overlay-light']).toEqual({
+      $path: 'Color/base',
+      alpha: { $path: 'Layout/pct' }
     })
   })
 
@@ -101,9 +101,9 @@ describe('exportTokenTree', () => {
     const { tree, warnings } = exportTokenTree(figma)
     expect(warnings).toEqual([])
     // the reference resolves per mode inside figma — nothing is baked here
-    expect(tree.scheme['overlay-light']).toEqual({
-      $path: 'color.base',
-      alpha: { $path: 'layout.pct' }
+    expect(tree.Scheme['overlay-light']).toEqual({
+      $path: 'Color/base',
+      alpha: { $path: 'Layout/pct' }
     })
   })
 
@@ -127,7 +127,7 @@ describe('exportTokenTree', () => {
     }
     const { tree, warnings } = exportTokenTree(figma)
     expect(warnings).toEqual([])
-    expect(tree.scheme['scrim-light']).toBe('#17171766')
+    expect(tree.Scheme['scrim-light']).toBe('#17171766')
   })
 
   it('emits broken opacity aliases as references for the import to report', () => {
@@ -150,9 +150,9 @@ describe('exportTokenTree', () => {
     }
     const { tree, warnings } = exportTokenTree(figma)
     expect(warnings).toEqual([])
-    expect(tree.scheme['overlay-light']).toEqual({
-      $path: 'color.base',
-      alpha: { $path: 'layout.missing' }
+    expect(tree.Scheme['overlay-light']).toEqual({
+      $path: 'Color/base',
+      alpha: { $path: 'Layout/missing' }
     })
   })
 
@@ -173,7 +173,7 @@ describe('exportTokenTree', () => {
     }
     const { tree, warnings } = exportTokenTree(figma)
     expect(warnings).toEqual([])
-    expect(tree.scheme['scrim-light']).toBe('#1717170f')
+    expect(tree.Scheme['scrim-light']).toBe('#1717170f')
   })
 
   it('multiplies a literal color alpha by the composed opacity', () => {
@@ -193,7 +193,7 @@ describe('exportTokenTree', () => {
     }
     const { tree } = exportTokenTree(figma)
     // a = 0x80/255 ~ 0.502, x 0.5 -> 0x40
-    expect(tree.scheme['veil-light']).toBe('#ffffff40')
+    expect(tree.Scheme['veil-light']).toBe('#ffffff40')
   })
 
   it('keeps differing mode values as mode-keyed variants and collapses equal ones', () => {
@@ -215,11 +215,14 @@ describe('exportTokenTree', () => {
     }
     const { tree, warnings } = exportTokenTree(figma)
     expect(warnings).toEqual([])
-    expect(tree.mode.equal).toBe('#111111')
-    expect(tree.mode.switch).toEqual({ light: { $path: 'color.base' }, dark: { $path: 'color.alt' } })
+    expect(tree.Mode.equal).toBe('#111111')
+    expect(tree.Mode.switch).toEqual({
+      Light: { $path: 'Color/base' },
+      Dark: { $path: 'Color/alt' }
+    })
   })
 
-  it('handles non-canonical naming without skips', () => {
+  it('handles non-canonical naming without skips, preserving case and spaces', () => {
     const figma: FigmaOutput = {
       collections: [
         collection('My Colors!', ['Mode 1'], [
@@ -231,9 +234,10 @@ describe('exportTokenTree', () => {
     }
     const { tree, warnings } = exportTokenTree(figma)
     expect(warnings).toEqual([])
-    const group = tree.myColors as Record<string, unknown>
+    const group = tree['My Colors!'] as Record<string, unknown>
     expect(group['50']).toBe('#fafafa')
-    expect(group['deep space']).toEqual({ hero: 42 })
+    // segments are kept exactly as figma spells them, spaces included
+    expect(group['deep space ']).toEqual({ ' hero': 42 })
     expect(group.flag).toBe(true)
   })
 
@@ -248,7 +252,7 @@ describe('exportTokenTree', () => {
     }
     const { tree, warnings } = exportTokenTree(figma)
     expect(warnings.some(w => w.includes('both a value and a group'))).toBe(true)
-    expect((tree.c.a as Record<string, unknown>).b).toEqual({ c: '#222222' })
+    expect((tree.C.a as Record<string, unknown>).b).toEqual({ c: '#222222' })
   })
 
   it('emits the modes metadata key on every collection', () => {
@@ -263,8 +267,8 @@ describe('exportTokenTree', () => {
       ]
     }
     const { tree } = exportTokenTree(figma)
-    expect((tree.color as Record<string, unknown>).modes).toEqual(['Mode 1'])
-    expect((tree.mode as Record<string, unknown>).modes).toEqual(['Light', 'Dark'])
+    expect((tree.Color as Record<string, unknown>).modes).toEqual(['Mode 1'])
+    expect((tree.Mode as Record<string, unknown>).modes).toEqual(['Light', 'Dark'])
   })
 
   it('reports an empty file explicitly', () => {

@@ -21,14 +21,6 @@ function isNode(v: Node[string]): v is Node {
   return typeof v === 'object' && v !== null && !('$path' in v)
 }
 
-export function camelCase(name: string): string {
-  const cleaned = name.replace(/[^a-zA-Z0-9]+/g, ' ').trim()
-  if (!cleaned) return 'tokens'
-  const parts = cleaned.split(' ')
-  const first = parts[0].charAt(0).toLowerCase() + parts[0].slice(1)
-  return [first, ...parts.slice(1).map(p => p.charAt(0).toUpperCase() + p.slice(1))].join('')
-}
-
 function insert(tree: Node, segments: string[], value: TokenValue, warnings: string[], label: string): void {
   let current: Node = tree
   for (let i = 0; i < segments.length - 1; i++) {
@@ -74,14 +66,12 @@ interface Ctx {
 }
 
 function refPathOf(alias: FigmaAliasValue, ctx: Ctx): TokenValue {
-  const slash = alias.$alias.indexOf('/')
-  if (slash <= 0) {
+  // the path is the figma alias itself — collection and variable names are
+  // kept as authored, segments joined by '/'
+  if (!alias.$alias.includes('/')) {
     ctx.warnings.push(`${ctx.label}: alias "${alias.$alias}" has no collection prefix — exported as-is`)
-    return { $path: camelCase(alias.$alias) }
   }
-  const collectionName = alias.$alias.slice(0, slash)
-  const rest = alias.$alias.slice(slash + 1).split('/').join('.')
-  return { $path: `${camelCase(collectionName)}.${rest}` }
+  return { $path: alias.$alias }
 }
 
 function resolveOpacityAlias(alias: string, ctx: Ctx): number | null {
@@ -152,7 +142,7 @@ function modeValuesToToken(values: Record<string, FigmaValue>, modes: string[], 
   for (const mode of modes) {
     const raw = values[mode]
     if (raw === undefined) continue
-    converted[mode.toLowerCase()] = valueToToken(raw, { ...ctx, mode })
+    converted[mode] = valueToToken(raw, { ...ctx, mode })
   }
   const keys = Object.keys(converted)
   if (keys.length === 0) return undefined
@@ -170,7 +160,7 @@ export function exportTokenTree(figma: FigmaOutput): ExportResult {
   const tree: Node = {}
 
   for (const collection of figma.collections) {
-    const collectionKey = camelCase(collection.name)
+    const collectionKey = collection.name
     for (const variable of collection.variables) {
       const label = `${collectionKey}/${variable.name}`
       const value = modeValuesToToken(variable.values, collection.modes, {
@@ -184,7 +174,7 @@ export function exportTokenTree(figma: FigmaOutput): ExportResult {
         warnings.push(`${label}: has no values in any mode, skipped`)
         continue
       }
-      insert(tree, [collectionKey, ...variable.name.split('/').map(s => s.trim())], value, warnings, label)
+      insert(tree, [collectionKey, ...variable.name.split('/')], value, warnings, label)
     }
     if (!isNode(tree[collectionKey])) tree[collectionKey] = {}
     const collectionNode = tree[collectionKey] as Record<string, unknown>

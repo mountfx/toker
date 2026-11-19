@@ -201,7 +201,7 @@ function variableFromModeMap(
 
 function resolveNode(tree: TokenTree, path: string): unknown {
   let current: unknown = tree
-  for (const segment of path.split('.')) {
+  for (const segment of path.split('/')) {
     if (!isPlainObject(current)) return undefined
     current = (current as Node)[segment]
     if (current === undefined) return undefined

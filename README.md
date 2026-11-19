@@ -9,12 +9,14 @@ A token tree is groups all the way down. Leaves are literals or references:
 | Value | Meaning |
 | --- | --- |
 | `"#1a3340"`, `12`, `true` | literals (hex colors use 8 digits `#rrggbbaa` when alpha < 1) |
-| `{ "$path": "color.neutral.900" }` | reference to another token by its dotted path |
-| `{ "$path": "color.neutral.900", "alpha": 0.5 }` | reference with an alpha override (0–1) applied on top of the target color |
-| `{ "$path": "color.base", "alpha": { "$path": "layout.pct" } }` | reference whose **alpha is itself a reference** to a numeric token — its value passes through unchanged (figma reads it as a percentage) |
-| `{ "$path": "radii.radius", "offset": "-4px" }` | reference with a length offset |
+| `{ "$path": "Color/neutral/900" }` | reference to another token — paths use `/` and match figma's own variable addresses exactly (`Collection/name`) |
+| `{ "$path": "Color/neutral/900", "alpha": 0.5 }` | reference with an alpha override (0–1) applied on top of the target color |
+| `{ "$path": "Color/base", "alpha": { "$path": "Layout/pct" } }` | reference whose **alpha is itself a reference** to a numeric token — its value passes through unchanged (figma reads it as a percentage) |
+| `{ "$path": "Radii/radius", "offset": "-4px" }` | reference with a length offset |
 | `{ "description": "…" }` | group metadata |
-| `{ "modes": ["Neutral", "Blue"] }` | collection metadata — the mode names; per-mode values below use lowercased mode names as keys |
+| `{ "modes": ["Neutral", "Blue"] }` | collection metadata — the mode names; per-mode values below use the mode names as keys |
+
+Collections and variables keep their names **exactly as figma spells them** — case, spaces and everything; `$path` values are the figma aliases verbatim.
 
 ## Architecture
 
@@ -38,8 +40,8 @@ Import **replaces everything**: every local variable collection in the file is d
 
 ### Translation rules
 
-- Collection → camelCase top-level key; variable name `a/b-c` → nested groups
-- `VARIABLE_ALIAS` → `{ $path: 'collectionKey.var.path' }`
+- Collection → top-level key with the collection's exact name; variable name `a/b-c` → nested groups
+- `VARIABLE_ALIAS` → `{ $path: 'Collection/var/name' }` — the figma alias, verbatim
 - `VariableComposedColor` (an aliased color with an opacity override) → `{ $path, alpha }`;
   composed `opacity` uses **percentage** units (6 = 6%) and maps to the 0–1 `alpha` fraction;
   an `opacity` that aliases a numeric variable is **preserved as an alpha reference**
@@ -47,8 +49,8 @@ Import **replaces everything**: every local variable collection in the file is d
   The one exception: a *literal* color can only pair with an aliased opacity (figma's own
   constraint), so the reference is resolved and baked into the hex for that shape.
 - Literal color + opacity → 8-digit hex (the color's own alpha, if any, multiplies the override)
-- Modes: if every mode holds the same value it collapses to one; otherwise the lowercased mode
-  names become the keys
+- Modes: if every mode holds the same value it collapses to one; otherwise the mode names
+  (as figma spells them) become the keys
 
 ### Diagnostics
 
