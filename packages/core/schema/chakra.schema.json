@@ -46,54 +46,6 @@
       "modes": [
         "Default"
       ],
-      "{*}-subtle-light": {
-        "$ref": "Color/{*}/100"
-      },
-      "{*}-subtle-dark": {
-        "$ref": "Color/{*}/900"
-      },
-      "{*}-muted-light": {
-        "$ref": "Color/{*}/200"
-      },
-      "{*}-muted-dark": {
-        "$ref": "Color/{*}/800"
-      },
-      "{*}-emphasized-light": {
-        "$ref": "Color/{*}/300"
-      },
-      "{*}-emphasized-dark": {
-        "$ref": "Color/{*}/700"
-      },
-      "{*}-focus-ring-light": {
-        "$ref": "Color/{*}/500"
-      },
-      "{*}-focus-ring-dark": {
-        "$ref": "Color/{*}/500"
-      },
-      "{*}-fg-light": {
-        "$ref": "Color/{*}/700"
-      },
-      "{*}-fg-dark": {
-        "$ref": "Color/{*}/300"
-      },
-      "{*}-border-light": {
-        "$ref": "Color/{*}/500"
-      },
-      "{*}-border-dark": {
-        "$ref": "Color/{*}/400"
-      },
-      "{*}-solid-light": {
-        "$ref": "Color/{*}/600"
-      },
-      "{*}-solid-dark": {
-        "$ref": "Color/{*}/600"
-      },
-      "{*}-contrast-light": {
-        "$ref": "Color/base/white"
-      },
-      "{*}-contrast-dark": {
-        "$ref": "Color/base/black"
-      },
       "gray-fg-light": {
         "$ref": "Color/{gray}/800"
       },
@@ -300,6 +252,54 @@
       },
       "border-info-dark": {
         "$ref": "Color/{info}/400"
+      },
+      "{@}-subtle-light": {
+        "$ref": "Color/{*}/100"
+      },
+      "{@}-subtle-dark": {
+        "$ref": "Color/{*}/900"
+      },
+      "{@}-muted-light": {
+        "$ref": "Color/{*}/200"
+      },
+      "{@}-muted-dark": {
+        "$ref": "Color/{*}/800"
+      },
+      "{@}-emphasized-light": {
+        "$ref": "Color/{*}/300"
+      },
+      "{@}-emphasized-dark": {
+        "$ref": "Color/{*}/700"
+      },
+      "{@}-focus-ring-light": {
+        "$ref": "Color/{*}/500"
+      },
+      "{@}-focus-ring-dark": {
+        "$ref": "Color/{*}/500"
+      },
+      "{@}-fg-light": {
+        "$ref": "Color/{*}/700"
+      },
+      "{@}-fg-dark": {
+        "$ref": "Color/{*}/300"
+      },
+      "{@}-border-light": {
+        "$ref": "Color/{*}/500"
+      },
+      "{@}-border-dark": {
+        "$ref": "Color/{*}/400"
+      },
+      "{@}-solid-light": {
+        "$ref": "Color/{*}/600"
+      },
+      "{@}-solid-dark": {
+        "$ref": "Color/{*}/600"
+      },
+      "{@}-contrast-light": {
+        "$ref": "Color/base/white"
+      },
+      "{@}-contrast-dark": {
+        "$ref": "Color/base/black"
       }
     },
     "Mode": {
@@ -307,70 +307,6 @@
         "Light",
         "Dark"
       ],
-      "{*}-subtle": {
-        "Light": {
-          "$ref": "Theme/{*}-subtle-light"
-        },
-        "Dark": {
-          "$ref": "Theme/{*}-subtle-dark"
-        }
-      },
-      "{*}-muted": {
-        "Light": {
-          "$ref": "Theme/{*}-muted-light"
-        },
-        "Dark": {
-          "$ref": "Theme/{*}-muted-dark"
-        }
-      },
-      "{*}-emphasized": {
-        "Light": {
-          "$ref": "Theme/{*}-emphasized-light"
-        },
-        "Dark": {
-          "$ref": "Theme/{*}-emphasized-dark"
-        }
-      },
-      "{*}-focus-ring": {
-        "Light": {
-          "$ref": "Theme/{*}-focus-ring-light"
-        },
-        "Dark": {
-          "$ref": "Theme/{*}-focus-ring-dark"
-        }
-      },
-      "{*}-fg": {
-        "Light": {
-          "$ref": "Theme/{*}-fg-light"
-        },
-        "Dark": {
-          "$ref": "Theme/{*}-fg-dark"
-        }
-      },
-      "{*}-border": {
-        "Light": {
-          "$ref": "Theme/{*}-border-light"
-        },
-        "Dark": {
-          "$ref": "Theme/{*}-border-dark"
-        }
-      },
-      "{*}-solid": {
-        "Light": {
-          "$ref": "Theme/{*}-solid-light"
-        },
-        "Dark": {
-          "$ref": "Theme/{*}-solid-dark"
-        }
-      },
-      "{*}-contrast": {
-        "Light": {
-          "$ref": "Theme/{*}-contrast-light"
-        },
-        "Dark": {
-          "$ref": "Theme/{*}-contrast-dark"
-        }
-      },
       "bg": {
         "Light": {
           "$ref": "Theme/bg-light"
@@ -585,6 +521,70 @@
         },
         "Dark": {
           "$ref": "Theme/border-info-dark"
+        }
+      },
+      "{@}-subtle": {
+        "Light": {
+          "$ref": "Theme/{@}-subtle-light"
+        },
+        "Dark": {
+          "$ref": "Theme/{@}-subtle-dark"
+        }
+      },
+      "{@}-muted": {
+        "Light": {
+          "$ref": "Theme/{@}-muted-light"
+        },
+        "Dark": {
+          "$ref": "Theme/{@}-muted-dark"
+        }
+      },
+      "{@}-emphasized": {
+        "Light": {
+          "$ref": "Theme/{@}-emphasized-light"
+        },
+        "Dark": {
+          "$ref": "Theme/{@}-emphasized-dark"
+        }
+      },
+      "{@}-focus-ring": {
+        "Light": {
+          "$ref": "Theme/{@}-focus-ring-light"
+        },
+        "Dark": {
+          "$ref": "Theme/{@}-focus-ring-dark"
+        }
+      },
+      "{@}-fg": {
+        "Light": {
+          "$ref": "Theme/{@}-fg-light"
+        },
+        "Dark": {
+          "$ref": "Theme/{@}-fg-dark"
+        }
+      },
+      "{@}-border": {
+        "Light": {
+          "$ref": "Theme/{@}-border-light"
+        },
+        "Dark": {
+          "$ref": "Theme/{@}-border-dark"
+        }
+      },
+      "{@}-solid": {
+        "Light": {
+          "$ref": "Theme/{@}-solid-light"
+        },
+        "Dark": {
+          "$ref": "Theme/{@}-solid-dark"
+        }
+      },
+      "{@}-contrast": {
+        "Light": {
+          "$ref": "Theme/{@}-contrast-light"
+        },
+        "Dark": {
+          "$ref": "Theme/{@}-contrast-dark"
         }
       }
     },

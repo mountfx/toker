@@ -24,6 +24,7 @@ type Node = { [key: string]: unknown }
 const TYPE_KEYWORDS = new Set(['color', 'number', 'string', 'boolean'])
 const ROLE_TEMPLATE = /\{([^}]+)\}/g
 const WILDCARD = '{*}'
+const ROLE_WILDCARD = '{@}'
 const HEX_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
 
 function isRef(value: unknown): value is { $ref: string } {
@@ -48,12 +49,19 @@ function descriptorHasWildcard(value: unknown): boolean {
   return Object.values(value).some(inner => descriptorHasWildcard(inner))
 }
 
-/** replaces every {*} with the role's bound scheme name, deep through refs
- * and maps — the key keeps the role name, the value follows the binding */
+/**
+ * replaces the wildcards deep through refs and maps: {*} becomes the role's
+ * bound scheme name (for paths into the schemes collection) and {@} becomes
+ * the role name itself (for paths to the wildcard-generated tokens, which
+ * are named after the role).
+ */
 function substituteWildcard(value: unknown, role: string, roles: Record<string, string>): unknown {
   if (typeof value !== 'object' || value === null) return value
   if ('$ref' in value) {
-    return { $ref: (value as { $ref: string }).$ref.replaceAll(WILDCARD, roles[role] ?? role) }
+    const resolved = (value as { $ref: string }).$ref
+      .replaceAll(WILDCARD, roles[role] ?? role)
+      .replaceAll(ROLE_WILDCARD, role)
+    return { $ref: resolved }
   }
   const out: Node = {}
   for (const [key, inner] of Object.entries(value)) {
@@ -66,7 +74,7 @@ function collectNamedRoles(value: SchemaValue, roles: Set<string>, skip: string 
   if (typeof value !== 'object' || value === null) return
   if ('$ref' in value) {
     for (const match of (value.$ref as string).matchAll(ROLE_TEMPLATE)) {
-      if (match[1] !== '*' && match[1] !== skip) roles.add(match[1])
+      if (match[1] !== '*' && match[1] !== '@' && match[1] !== skip) roles.add(match[1])
     }
     return
   }
@@ -79,14 +87,26 @@ function collectNamedRoles(value: SchemaValue, roles: Set<string>, skip: string 
  * optional (the token skips when the role is unbound) and its value may
  * use {*} as the role's bound scheme.
  */
+function isWildcardKey(key: string): boolean {
+  return key.includes(WILDCARD) || key.includes(ROLE_WILDCARD)
+}
+
+/** both placeholders stand for the role in a key */
+function expandWildcardKey(key: string, role: string): string {
+  return key.replaceAll(WILDCARD, role).replaceAll(ROLE_WILDCARD, role)
+}
+
 function familyRoleForKey(key: string, patterns: string[], declared: string[]): string | null {
   for (const pattern of patterns) {
-    const marker = pattern.indexOf(WILDCARD)
-    const before = pattern.slice(0, marker)
-    const after = pattern.slice(marker + WILDCARD.length)
-    if (key.startsWith(before) && key.endsWith(after)) {
-      const segment = key.slice(before.length, key.length - after.length)
-      if (segment && !segment.includes('/') && declared.includes(segment)) return segment
+    for (const wildcard of [WILDCARD, ROLE_WILDCARD]) {
+      const marker = pattern.indexOf(wildcard)
+      if (marker < 0) continue
+      const before = pattern.slice(0, marker)
+      const after = pattern.slice(marker + wildcard.length)
+      if (key.startsWith(before) && key.endsWith(after)) {
+        const segment = key.slice(before.length, key.length - after.length)
+        if (segment && !segment.includes('/') && declared.includes(segment)) return segment
+      }
     }
   }
   return null
@@ -99,7 +119,7 @@ export function definitionRoleSplit(definition: SchemaDefinition): { required: s
   const declared = definition.roles ?? []
   for (const collection of Object.values(definition.collections)) {
     const entries = Object.entries(collection).filter(([k]) => k !== 'modes' && k !== 'schemes')
-    const patterns = entries.map(([k]) => k).filter(k => k.includes(WILDCARD))
+    const patterns = entries.map(([k]) => k).filter(k => isWildcardKey(k))
     for (const [key, descriptor] of entries) {
       if (key.includes(WILDCARD)) continue
       collectNamedRoles(descriptor as SchemaValue, required, familyRoleForKey(key, patterns, declared))
@@ -140,18 +160,18 @@ export function construct(definition: SchemaDefinition, data: ConstructData): Co
 
   function walkShape(node: Node, path: string[], collection: SchemaCollection, out: Node): void {
     const entries = Object.entries(node)
-    const patterns = entries.map(([k]) => k).filter(k => k.includes(WILDCARD))
+    const patterns = entries.map(([k]) => k).filter(k => isWildcardKey(k))
 
     // wildcards expand first — specific keys are applied afterwards and win
     for (const [key, descriptor] of entries) {
-      if (!key.includes(WILDCARD)) continue
+      if (!isWildcardKey(key)) continue
       for (const role of expansionRoles) {
-        applyEntry(key.replaceAll(WILDCARD, role), substituteWildcard(descriptor, role, data.roles), path, collection, out)
+        applyEntry(expandWildcardKey(key, role), substituteWildcard(descriptor, role, data.roles), path, collection, out)
       }
     }
 
     for (const [key, descriptor] of entries) {
-      if (key.includes(WILDCARD)) continue
+      if (isWildcardKey(key)) continue
       const label = [...path, key].join('/')
       // family tokens skip silently when their role is unbound — the same
       // semantic as the wildcard expansions they override

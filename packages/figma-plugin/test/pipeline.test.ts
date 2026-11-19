@@ -16,15 +16,18 @@ const DATA: Record<string, ConstructData> = {
     schemes: { green: scale('#00dc'), slate: scale('#0f17') },
     roles: { primary: 'green', secondary: 'green', success: 'green', info: 'slate', warning: 'slate', error: 'slate', neutral: 'slate' }
   },
-  chakra: {
-    schemes: Object.fromEntries(
-      ['gray', 'red', 'orange', 'green', 'blue', 'yellow', 'teal', 'purple', 'pink', 'cyan'].map(name => [name, scale('#2244')])
-    ),
-    roles: Object.fromEntries(
-      ['gray', 'red', 'orange', 'green', 'blue', 'yellow', 'teal', 'purple', 'pink', 'cyan'].map(name => [name, name])
-        .concat([['error', 'red'], ['warning', 'orange'], ['success', 'green'], ['info', 'blue']])
-    )
-  },
+  chakra: (() => {
+    // brand is bound to two roles whose names differ from the scheme — the
+    // wildcard theme/mode refs must follow the role, not the scheme
+    const roles: Record<string, string> = { error: 'brand', warning: 'brand', success: 'brand', info: 'brand', gray: 'brand' }
+    for (const name of ['red', 'orange', 'green', 'blue', 'yellow', 'teal', 'purple', 'pink', 'cyan']) roles[name] = name
+    return {
+      schemes: Object.fromEntries(
+        [...['gray', 'red', 'orange', 'green', 'blue', 'yellow', 'teal', 'purple', 'pink', 'cyan'], 'brand'].map(name => [name, scale('#2244')])
+      ),
+      roles
+    }
+  })(),
   radix: {
     schemes: {
       indigo: { light: scale('#2244', 24), dark: scale('#3366', 24) }
