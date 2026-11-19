@@ -1,6 +1,6 @@
 {
   "name": "chakra",
-  "description": "Contract for projects built with Chakra UI v3. The ten color families are roles declared by the {*} wildcard templates \u2014 project data binds each role to an actual scheme (same-name bindings by default). Deviating families (gray, yellow, orange) are overridden with plain keys that win over the expansions.",
+  "description": "Contract for projects built with Chakra UI v3. The ten color families are roles declared by the * wildcard templates \u2014 project data binds each role to an actual scheme (same-name bindings by default), and every family receives the same step mapping.",
   "roles": [
     "gray",
     "red",
@@ -46,51 +46,6 @@
       "modes": [
         "Default"
       ],
-      "gray-fg-light": {
-        "$ref": "Color/{gray}/800"
-      },
-      "gray-fg-dark": {
-        "$ref": "Color/{gray}/200"
-      },
-      "gray-solid-light": {
-        "$ref": "Color/{gray}/900"
-      },
-      "gray-solid-dark": {
-        "$ref": "Color/base/white"
-      },
-      "gray-border-light": {
-        "$ref": "Color/{gray}/200"
-      },
-      "gray-border-dark": {
-        "$ref": "Color/{gray}/800"
-      },
-      "gray-contrast-dark": {
-        "$ref": "Color/base/black"
-      },
-      "yellow-fg-light": {
-        "$ref": "Color/{yellow}/800"
-      },
-      "yellow-solid-light": {
-        "$ref": "Color/{yellow}/300"
-      },
-      "yellow-solid-dark": {
-        "$ref": "Color/{yellow}/300"
-      },
-      "yellow-border-light": {
-        "$ref": "Color/{yellow}/500"
-      },
-      "yellow-border-dark": {
-        "$ref": "Color/{yellow}/500"
-      },
-      "yellow-contrast-light": {
-        "$ref": "Color/base/black"
-      },
-      "yellow-contrast-dark": {
-        "$ref": "Color/base/black"
-      },
-      "orange-contrast-dark": {
-        "$ref": "Color/base/black"
-      },
       "bg-light": {
         "$ref": "Color/base/white"
       },

@@ -116,9 +116,11 @@ describe('chakra.schema.json', () => {
         expect(theme[`${role}-${token}-dark`]).toBeDefined()
       }
     }
-    // deviations override the wildcard
-    expect(theme['gray-solid-dark']).toEqual({ $path: 'Color/base/white' })
-    expect(theme['yellow-solid-light']).toEqual({ $path: 'Color/yellow/300' })
+    // every family gets the same uniform step mapping
+    expect(theme['gray-solid-light']).toEqual({ $path: 'Color/gray/600' })
+    expect(theme['gray-solid-dark']).toEqual({ $path: 'Color/gray/600' })
+    expect(theme['yellow-solid-light']).toEqual({ $path: 'Color/yellow/600' })
+    expect(theme['yellow-contrast-light']).toEqual({ $path: 'Color/base/white' })
     expect(theme['orange-contrast-dark']).toEqual({ $path: 'Color/base/black' })
     // status roles bind to their schemes
     expect(theme['bg-error-light']).toEqual({ $path: 'Color/red/50' })
