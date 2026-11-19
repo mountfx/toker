@@ -58,12 +58,6 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
       const { count, failures } = await importTree(msg.tree)
       figma.notify(`token-schema ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
       figma.ui.postMessage({ type: 'done', count, warnings: failures })
-      await writeReport([
-        `token-schema ${BUILD}`,
-        `imported ${count} variables`,
-        failures.length === 0 ? 'no failures — every variable was set and read back' : `failures (${failures.length}):`,
-        ...failures.slice(0, 40)
-      ])
     } else if (msg?.type === 'generate') {
       const target = schemaTargets.find(t => t.name === msg.target)
       if (!target) {
@@ -76,7 +70,6 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
       if (issues.length > 0) {
         figma.notify(`token-schema ${BUILD}: generation failed — ${issues.length} issues`)
         figma.ui.postMessage({ type: 'error', message: issues.join('\n') })
-        await writeReport([`token-schema ${BUILD} — generation FAILED with ${issues.length} issues:`, ...issues])
         return
       }
       if (Object.keys(tree).length === 0) {
@@ -86,14 +79,6 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
       const { count, failures } = await importTree(tree)
       figma.notify(`token-schema ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
       figma.ui.postMessage({ type: 'done', count, warnings: failures })
-      await writeReport([
-        `token-schema ${BUILD}`,
-        `target: ${msg.target}`,
-        ...inputSummary(msg.schemes, msg.roles),
-        `imported ${count} variables`,
-        failures.length === 0 ? 'no failures — every variable was set and read back' : `failures (${failures.length}):`,
-        ...failures.slice(0, 40)
-      ])
     }
   } catch (e) {
     const message = String(e)
@@ -198,55 +183,6 @@ function hexToRgb(hex: string): RGB | RGBA {
     b: (n & 255) / 255
   }
   return a !== undefined && a < 1 ? { ...rgb, a } : rgb
-}
-
-function inputSummary(schemes: ConstructData['schemes'], roles: ConstructData['roles']): string[] {
-  const out: string[] = ['role bindings:']
-  for (const [role, scheme] of Object.entries(roles)) {
-    const palette = schemes[scheme]
-    const shape = Array.isArray(palette) ? `${palette.length} colors` : palette ? `{${Object.keys(palette).join(', ')}}` : 'MISSING'
-    out.push(`  ${role} → ${scheme} (${shape})`)
-  }
-  const unbound = Object.keys(schemes).filter(name => !Object.values(roles).includes(name))
-  if (unbound.length > 0) out.push(`  schemes not bound to any role: ${unbound.join(', ')}`)
-  return out
-}
-
-async function writeReport(lines: string[]): Promise<void> {
-  const existing = await figma.variables.getLocalVariableCollectionsAsync()
-  const survey: string[] = []
-  for (const collection of existing) {
-    let unset = 0
-    let total = 0
-    const unsetNames: string[] = []
-    for (const id of collection.variableIds) {
-      const variable = await figma.variables.getVariableByIdAsync(id)
-      if (!variable) continue
-      for (const mode of collection.modes) {
-        total++
-        if (variable.valuesByMode[mode.modeId] === undefined) {
-          unset++
-          if (unsetNames.length < 8) unsetNames.push(`${variable.name} [${mode.name}]`)
-        }
-      }
-    }
-    survey.push(
-      `${collection.name}: ${collection.variableIds.length} variables, modes [${collection.modes.map(m => m.name).join(', ')}] — ${unset}/${total} UNSET${unsetNames.length > 0 ? ': ' + unsetNames.join(', ') : ''}`
-    )
-  }
-  try {
-    await figma.loadFontAsync({ family: 'Inter', style: 'Regular' })
-  } catch {
-    // the report falls back to the default font
-  }
-  const text = figma.createText()
-  text.name = 'token-schema report'
-  text.x = 0
-  text.y = 0
-  text.fontSize = 14
-  text.characters = [...lines, '', 'collections on disk:', ...survey].join('\n')
-  figma.currentPage.appendChild(text)
-  figma.viewport.scrollAndZoomIntoView([text])
 }
 
 async function importTree(tree: TokenTree): Promise<{ count: number; failures: string[] }> {
