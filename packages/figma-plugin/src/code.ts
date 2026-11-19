@@ -279,5 +279,18 @@ async function importTree(tree: TokenTree): Promise<{ count: number; failures: s
     }
   }
 
+  // verify the collections on disk: count the variables that actually exist
+  // per collection — a mismatch means the panel is showing variables this
+  // import did not create
+  const existing = await figma.variables.getLocalVariableCollectionsAsync()
+  for (const collection of existing) {
+    const plannedCount = plan.collections.find(c => c.name === collection.name)?.variables.length
+    if (plannedCount !== undefined && collection.variableIds.length !== plannedCount) {
+      failures.push(
+        `collection "${collection.name}" has ${collection.variableIds.length} variables on disk but the plan created ${plannedCount} — stale variables from an earlier run may still be present`
+      )
+    }
+  }
+
   return { count: varMap.size, failures }
 }
