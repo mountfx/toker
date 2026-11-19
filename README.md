@@ -38,6 +38,10 @@ Two reserved constructs:
 
 `shadcn.schema.json` is the first definition: Color (base + scheme shape), Theme (the 19 shadcn tokens as `-light`/`-dark` variant pairs — the variant dimension lives in the names), Mode (the contract, switching Light/Dark onto the theme pairs — that switch is Mode's whole purpose), Layout and Typography. Literal leaves whose values are shadcn conventions are fixed **in the definition** (`"#ffffff"`, spacing steps, `Inter, ui-sans-serif…`) — a descriptor string is a type keyword (`color|number|string|boolean`) when the value comes from project data, otherwise it is the fixed value.
 
+`nuxt-ui.schema.json` is the second: the same shape for Nuxt UI (ui.nuxt.com) — the seven semantic color roles (`primary`, `secondary`, `success`, `info`, `warning`, `error`, `neutral`) declared by the `{role}` templates and bound by project data exactly like Nuxt UI's own `app.config.ts` `ui.colors`; the text/bg/border tokens map 1:1 from the CSS variables docs (500/400 for role tokens in light/dark), Layout carries the single `--ui-radius` (4px), `--ui-container` (1280px) and `--ui-header-height` (64px). Chart tokens are deliberately excluded — they reference fixed color names that are not guaranteed to exist as project schemes.
+
+**Targets are a registry** (`core/src/targets.ts`): a target is a definition plus the roles collected from its templates. The plugin's Generate section is target-aware — pick Shadcn or Nuxt UI and the role fields render from the registry; a new target is one definition file plus one registry entry, no plugin changes.
+
 The plugin's **Generate** button is the constructor's first consumer: paste your color schemes (`{ "pink": [11 hexes], … }` — one per step) and pick which scheme each shadcn role (`primary`, `neutral`, `destructive`) binds to — core's `constructShadcn` builds the final tree (scheme groups from the steps, role templates resolved to `$path` refs, fixed values emitted) and imports it with the same wipe-and-rebuild as Import. Unbound roles, unknown scheme bindings, wrong step counts and non-hex values are reported as issues, never silently skipped.
 
 ## Figma plugin (export + import)

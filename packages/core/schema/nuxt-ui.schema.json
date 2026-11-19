@@ -1,0 +1,158 @@
+{
+  "name": "nuxt-ui",
+  "description": "Contract for projects built with Nuxt UI (ui.nuxt.com). Semantic color roles (primary, secondary, success, info, warning, error, neutral) are declared by the {role} templates below and bound to actual schemes by project data — the same mechanism as app.config.ts ui.colors. Chart tokens are intentionally not part of the contract: they reference fixed color names that are not guaranteed to exist as project schemes.",
+  "collections": {
+    "Color": {
+      "modes": ["Default"],
+      "base": {
+        "white": "#ffffff"
+      },
+      "schemes": {
+        "steps": [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
+      }
+    },
+    "Theme": {
+      "modes": ["Default"],
+      "primary-light": { "$ref": "Color/{primary}/500" },
+      "primary-dark": { "$ref": "Color/{primary}/400" },
+      "secondary-light": { "$ref": "Color/{secondary}/500" },
+      "secondary-dark": { "$ref": "Color/{secondary}/400" },
+      "success-light": { "$ref": "Color/{success}/500" },
+      "success-dark": { "$ref": "Color/{success}/400" },
+      "info-light": { "$ref": "Color/{info}/500" },
+      "info-dark": { "$ref": "Color/{info}/400" },
+      "warning-light": { "$ref": "Color/{warning}/500" },
+      "warning-dark": { "$ref": "Color/{warning}/400" },
+      "error-light": { "$ref": "Color/{error}/500" },
+      "error-dark": { "$ref": "Color/{error}/400" },
+      "bg-light": { "$ref": "Color/base/white" },
+      "bg-dark": { "$ref": "Color/{neutral}/900" },
+      "bg-muted-light": { "$ref": "Color/{neutral}/50" },
+      "bg-muted-dark": { "$ref": "Color/{neutral}/800" },
+      "bg-elevated-light": { "$ref": "Color/{neutral}/100" },
+      "bg-elevated-dark": { "$ref": "Color/{neutral}/800" },
+      "bg-accented-light": { "$ref": "Color/{neutral}/200" },
+      "bg-accented-dark": { "$ref": "Color/{neutral}/700" },
+      "bg-inverted-light": { "$ref": "Color/{neutral}/900" },
+      "bg-inverted-dark": { "$ref": "Color/base/white" },
+      "text-light": { "$ref": "Color/{neutral}/700" },
+      "text-dark": { "$ref": "Color/{neutral}/200" },
+      "text-muted-light": { "$ref": "Color/{neutral}/500" },
+      "text-muted-dark": { "$ref": "Color/{neutral}/400" },
+      "text-dimmed-light": { "$ref": "Color/{neutral}/400" },
+      "text-dimmed-dark": { "$ref": "Color/{neutral}/500" },
+      "text-toned-light": { "$ref": "Color/{neutral}/600" },
+      "text-toned-dark": { "$ref": "Color/{neutral}/300" },
+      "text-highlighted-light": { "$ref": "Color/{neutral}/900" },
+      "text-highlighted-dark": { "$ref": "Color/base/white" },
+      "text-inverted-light": { "$ref": "Color/base/white" },
+      "text-inverted-dark": { "$ref": "Color/{neutral}/900" },
+      "border-light": { "$ref": "Color/{neutral}/200" },
+      "border-dark": { "$ref": "Color/{neutral}/800" },
+      "border-muted-light": { "$ref": "Color/{neutral}/200" },
+      "border-muted-dark": { "$ref": "Color/{neutral}/700" },
+      "border-accented-light": { "$ref": "Color/{neutral}/300" },
+      "border-accented-dark": { "$ref": "Color/{neutral}/700" },
+      "border-inverted-light": { "$ref": "Color/{neutral}/900" },
+      "border-inverted-dark": { "$ref": "Color/base/white" }
+    },
+    "Mode": {
+      "modes": ["Light", "Dark"],
+      "primary": {
+        "Light": { "$ref": "Theme/primary-light" },
+        "Dark": { "$ref": "Theme/primary-dark" }
+      },
+      "secondary": {
+        "Light": { "$ref": "Theme/secondary-light" },
+        "Dark": { "$ref": "Theme/secondary-dark" }
+      },
+      "success": {
+        "Light": { "$ref": "Theme/success-light" },
+        "Dark": { "$ref": "Theme/success-dark" }
+      },
+      "info": {
+        "Light": { "$ref": "Theme/info-light" },
+        "Dark": { "$ref": "Theme/info-dark" }
+      },
+      "warning": {
+        "Light": { "$ref": "Theme/warning-light" },
+        "Dark": { "$ref": "Theme/warning-dark" }
+      },
+      "error": {
+        "Light": { "$ref": "Theme/error-light" },
+        "Dark": { "$ref": "Theme/error-dark" }
+      },
+      "bg": {
+        "Light": { "$ref": "Theme/bg-light" },
+        "Dark": { "$ref": "Theme/bg-dark" }
+      },
+      "bg-muted": {
+        "Light": { "$ref": "Theme/bg-muted-light" },
+        "Dark": { "$ref": "Theme/bg-muted-dark" }
+      },
+      "bg-elevated": {
+        "Light": { "$ref": "Theme/bg-elevated-light" },
+        "Dark": { "$ref": "Theme/bg-elevated-dark" }
+      },
+      "bg-accented": {
+        "Light": { "$ref": "Theme/bg-accented-light" },
+        "Dark": { "$ref": "Theme/bg-accented-dark" }
+      },
+      "bg-inverted": {
+        "Light": { "$ref": "Theme/bg-inverted-light" },
+        "Dark": { "$ref": "Theme/bg-inverted-dark" }
+      },
+      "text": {
+        "Light": { "$ref": "Theme/text-light" },
+        "Dark": { "$ref": "Theme/text-dark" }
+      },
+      "text-muted": {
+        "Light": { "$ref": "Theme/text-muted-light" },
+        "Dark": { "$ref": "Theme/text-muted-dark" }
+      },
+      "text-dimmed": {
+        "Light": { "$ref": "Theme/text-dimmed-light" },
+        "Dark": { "$ref": "Theme/text-dimmed-dark" }
+      },
+      "text-toned": {
+        "Light": { "$ref": "Theme/text-toned-light" },
+        "Dark": { "$ref": "Theme/text-toned-dark" }
+      },
+      "text-highlighted": {
+        "Light": { "$ref": "Theme/text-highlighted-light" },
+        "Dark": { "$ref": "Theme/text-highlighted-dark" }
+      },
+      "text-inverted": {
+        "Light": { "$ref": "Theme/text-inverted-light" },
+        "Dark": { "$ref": "Theme/text-inverted-dark" }
+      },
+      "border": {
+        "Light": { "$ref": "Theme/border-light" },
+        "Dark": { "$ref": "Theme/border-dark" }
+      },
+      "border-muted": {
+        "Light": { "$ref": "Theme/border-muted-light" },
+        "Dark": { "$ref": "Theme/border-muted-dark" }
+      },
+      "border-accented": {
+        "Light": { "$ref": "Theme/border-accented-light" },
+        "Dark": { "$ref": "Theme/border-accented-dark" }
+      },
+      "border-inverted": {
+        "Light": { "$ref": "Theme/border-inverted-light" },
+        "Dark": { "$ref": "Theme/border-inverted-dark" }
+      }
+    },
+    "Layout": {
+      "modes": ["Default"],
+      "radius": 4,
+      "container": 1280,
+      "header-height": 64
+    },
+    "Typography": {
+      "modes": ["Default"],
+      "font-sans": "Public Sans, system-ui, sans-serif",
+      "font-mono": "JetBrains Mono, monospace"
+    }
+  }
+}

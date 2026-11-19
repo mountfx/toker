@@ -27,19 +27,22 @@
     <input type="file" id="file" accept="application/json,.json" />
     <button id="import" disabled>Import variables</button>
     <hr />
-    <h2>Generate (shadcn)</h2>
-    <p>Paste your color schemes and pick which scheme each shadcn role uses. Generate builds the token tree from the shadcn schema definition and imports it — same wipe-and-rebuild as Import.</p>
+    <h2>Generate</h2>
+    <p>Paste your color schemes, pick a target and which scheme each role uses. Generate builds the token tree from the target's schema definition and imports it — same wipe-and-rebuild as Import.</p>
+    <label class="target-label" for="genTarget">Target</label>
+    <select id="genTarget"></select>
     <textarea id="genSchemes" rows="6" spellcheck="false" placeholder='{
   "pink": ["#fcf6ff", "#f8eaff", "…11 colors, one per step 50–950"],
   "neutral": ["#f8f7f8", "…"]
 }'></textarea>
-    <div class="roles">
-      <label>primary <input type="text" id="rolePrimary" placeholder="scheme name" /></label>
-      <label>neutral <input type="text" id="roleNeutral" placeholder="scheme name" /></label>
-      <label>destructive <input type="text" id="roleDestructive" placeholder="scheme name" /></label>
-    </div>
+    <div class="roles" id="roleFields"></div>
     <button id="generate">Generate variables</button>
     <style>
+      select#genTarget {
+        width: 100%; font-size: 11px; padding: 4px 6px; border: 1px solid #ddd;
+        border-radius: 4px; margin-bottom: 12px; background: #fff; color: #1a1a1a;
+      }
+      .target-label { font-size: 11px; color: #666; display: block; margin-bottom: 4px; }
       .roles { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
       .roles label { font-size: 11px; color: #666; display: flex; align-items: center; gap: 8px; }
       .roles input { flex: 1; font-size: 11px; padding: 4px 6px; border: 1px solid #ddd; border-radius: 4px; }
@@ -51,14 +54,28 @@
       var importButton = document.getElementById('import')
       var pendingTree = null
       var genSchemes = document.getElementById('genSchemes')
-      var rolePrimary = document.getElementById('rolePrimary')
-      var roleNeutral = document.getElementById('roleNeutral')
-      var roleDestructive = document.getElementById('roleDestructive')
+      var genTarget = document.getElementById('genTarget')
+      var roleFields = document.getElementById('roleFields')
       var generateButton = document.getElementById('generate')
+      var selectedTarget = null
 
       function setStatus(text, cls) {
         status.textContent = text
         status.className = cls || ''
+      }
+
+      function renderRoleFields(roles) {
+        roleFields.innerHTML = ''
+        for (var i = 0; i < roles.length; i++) {
+          var label = document.createElement('label')
+          label.textContent = roles[i]
+          var input = document.createElement('input')
+          input.type = 'text'
+          input.placeholder = 'scheme name'
+          input.dataset.role = roles[i]
+          label.appendChild(input)
+          roleFields.appendChild(label)
+        }
       }
 
       exportButton.addEventListener('click', function () {
@@ -68,6 +85,10 @@
       })
 
       generateButton.addEventListener('click', function () {
+        if (!selectedTarget) {
+          setStatus('no generation target available', 'err')
+          return
+        }
         var parsed
         try {
           parsed = JSON.parse(genSchemes.value)
@@ -86,9 +107,10 @@
           }
         }
         var roles = {}
-        var fields = { primary: rolePrimary, neutral: roleNeutral, destructive: roleDestructive }
-        for (var role in fields) {
-          var scheme = fields[role].value.trim()
+        var inputs = roleFields.querySelectorAll('input[data-role]')
+        for (var i = 0; i < inputs.length; i++) {
+          var role = inputs[i].dataset.role
+          var scheme = inputs[i].value.trim()
           if (!scheme) {
             setStatus('pick a scheme for the "' + role + '" role', 'err')
             return
@@ -101,7 +123,7 @@
         }
         generateButton.disabled = true
         setStatus('generating…')
-        parent.postMessage({ pluginMessage: { type: 'generate', schemes: parsed, roles: roles } }, '*')
+        parent.postMessage({ pluginMessage: { type: 'generate', target: selectedTarget, schemes: parsed, roles: roles } }, '*')
       })
 
       fileInput.addEventListener('change', function (e) {
@@ -151,7 +173,22 @@
         exportButton.disabled = false
         importButton.disabled = pendingTree === null
         generateButton.disabled = false
-        if (msg.type === 'done') {
+        if (msg.type === 'targets') {
+          genTarget.innerHTML = ''
+          for (var i = 0; i < msg.targets.length; i++) {
+            var option = document.createElement('option')
+            option.value = msg.targets[i].name
+            option.textContent = msg.targets[i].name
+            genTarget.appendChild(option)
+          }
+          selectedTarget = msg.targets.length > 0 ? msg.targets[0].name : null
+          if (selectedTarget) renderRoleFields(msg.targets[0].roles)
+          genTarget.addEventListener('change', function () {
+            selectedTarget = genTarget.value
+            var chosen = msg.targets.find(function (t) { return t.name === selectedTarget })
+            if (chosen) renderRoleFields(chosen.roles)
+          })
+        } else if (msg.type === 'done') {
           var note = '✓ imported ' + msg.count + ' variables'
           if (msg.warnings && msg.warnings.length > 0) {
             note += '\n⚠ ' + msg.warnings.length + ' issues: ' + msg.warnings.slice(0, 4).join(' | ') + (msg.warnings.length > 4 ? ' …' : '')

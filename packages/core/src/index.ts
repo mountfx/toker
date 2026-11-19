@@ -1,4 +1,5 @@
 export { construct, constructShadcn, type ConstructData, type ConstructResult } from './construct'
+export { definitionRoles, schemaTargets, type SchemaTarget } from './targets'
 export type {
   SchemaCollection,
   SchemaDefinition,

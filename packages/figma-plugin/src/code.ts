@@ -1,5 +1,5 @@
 import type { TokenTree, TokenValue } from '@token-schema/core'
-import { constructShadcn, type ConstructData } from '@token-schema/core'
+import { schemaTargets, type ConstructData } from '@token-schema/core'
 import type { FigmaAliasValue, FigmaCollection, FigmaOutput, FigmaValue, FigmaVariable, FigmaVarType } from './figma-types'
 import { exportTokenTree, type ExportStats } from './export'
 import { planImport } from './import'
@@ -17,11 +17,17 @@ interface ImportMessage {
 
 interface GenerateMessage {
   type: 'generate'
+  target: string
   schemes: ConstructData['schemes']
   roles: ConstructData['roles']
 }
 
 type PluginMessage = ExportMessage | ImportMessage | GenerateMessage
+
+figma.ui.postMessage({
+  type: 'targets',
+  targets: schemaTargets.map(t => ({ name: t.name, roles: t.roles }))
+})
 
 figma.ui.onmessage = async (msg: PluginMessage) => {
   try {
@@ -34,7 +40,12 @@ figma.ui.onmessage = async (msg: PluginMessage) => {
       figma.ui.postMessage({ type: 'done', count })
     }
     if (msg?.type === 'generate') {
-      const { tree, issues } = constructShadcn({ schemes: msg.schemes, roles: msg.roles })
+      const target = schemaTargets.find(t => t.name === msg.target)
+      if (!target) {
+        figma.ui.postMessage({ type: 'error', message: `unknown target "${msg.target}"` })
+        return
+      }
+      const { tree, issues } = target.construct({ schemes: msg.schemes, roles: msg.roles })
       if (Object.keys(tree).length === 0) {
         figma.ui.postMessage({ type: 'error', message: issues.join('\n') || 'generation produced an empty tree' })
         return
