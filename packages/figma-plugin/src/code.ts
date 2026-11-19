@@ -89,7 +89,9 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
       figma.ui.postMessage({ type: 'done', count })
     }
   } catch (e) {
-    figma.ui.postMessage({ type: 'error', message: String(e) })
+    const message = String(e)
+    figma.notify(`token-schema ${BUILD}: ERROR — ${message.slice(0, 120)}`)
+    figma.ui.postMessage({ type: 'error', message })
   }
 }
 
