@@ -39,3 +39,26 @@ export interface FigmaCollection {
 export interface FigmaOutput {
   collections: FigmaCollection[]
 }
+
+/**
+ * shared value-shape predicates — the extractor, the exporter and the
+ * importer all reason about the same figma value shapes
+ */
+
+export function isAliasValue(v: unknown): v is FigmaAliasValue {
+  return typeof v === 'object' && v !== null && '$alias' in v
+}
+
+export function isComposedValue(
+  v: unknown
+): v is { color: string | FigmaAliasValue; opacity: number | FigmaAliasValue } {
+  return (
+    typeof v === 'object' && v !== null &&
+    'color' in v && 'opacity' in v && !('$path' in v) && !('$alias' in v)
+  )
+}
+
+/** a token-tree reference, as produced by the exporter and consumed by the importer */
+export function isPathValue(v: unknown): v is { $path: string; alpha?: number | { $path: string } } {
+  return typeof v === 'object' && v !== null && '$path' in v
+}

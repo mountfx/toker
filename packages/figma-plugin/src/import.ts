@@ -38,6 +38,8 @@ function isRefValue(v: unknown): v is TokenRef {
   return isPlainObject(v) && '$path' in v
 }
 
+void isRefValue
+
 /**
  * deterministic import ordering: digit chunks compare numerically (50 before
  * 100), non-digit chunks lexically, digits before letters. numeric ties fall
@@ -122,7 +124,7 @@ function walk(
     } else if (isPlainObject(value)) {
       const modeKeys = modeMapKeys(value, modeNames)
       if (modeKeys !== null) {
-        out.push(variableFromModeMap(label, value, modeKeys, modeNames, tree, warnings))
+        out.push(variableFromModeMap(label, value, modeKeys, modeNames, collectionKey, tree, warnings))
       } else if (Object.keys(value).length === 0) {
         warnings.push(`${collectionKey}/${label}: empty group, skipped`)
       } else {
@@ -178,6 +180,7 @@ function variableFromModeMap(
   map: Node,
   keys: string[],
   modeNames: string[],
+  collectionKey: string,
   tree: TokenTree,
   warnings: string[]
 ): ImportVariable {
@@ -190,8 +193,8 @@ function variableFromModeMap(
   for (const mode of modeNames) {
     if (!(mode in values)) values[mode] = first
   }
-  for (const key of keys) validateAlphaRef(values[key], '', name, tree, warnings)
-  const types = modeNames.map(mode => inferType(values[mode], tree, '', name, [], warnings))
+  for (const key of keys) validateAlphaRef(values[key], collectionKey, name, tree, warnings)
+  const types = modeNames.map(mode => inferType(values[mode], tree, collectionKey, name, [], warnings))
   const type = types[0]
   if (types.some(t => t !== type)) {
     warnings.push(`${name}: per-mode values infer different types — using "${type}"`)

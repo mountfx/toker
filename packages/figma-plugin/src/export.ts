@@ -1,5 +1,5 @@
 import type { TokenTree, TokenValue } from '@token-schema/core'
-import type { FigmaAliasValue, FigmaCollection, FigmaOutput, FigmaValue } from './figma-types'
+import { isAliasValue, isComposedValue, type FigmaAliasValue, type FigmaCollection, type FigmaOutput, type FigmaValue } from './figma-types'
 
 export interface ExportStats {
   aliases: number
@@ -44,17 +44,6 @@ function alphaByteHex(hex: string, alpha: number): string {
   const byte = Math.round(alpha * 255).toString(16).padStart(2, '0')
   if (byte === 'ff') return hex.slice(0, 7)
   return `#${hex.replace('#', '').slice(0, 6)}${byte}`
-}
-
-function isAliasValue(v: unknown): v is FigmaAliasValue {
-  return typeof v === 'object' && v !== null && '$alias' in v
-}
-
-function isComposedValue(v: unknown): v is { color: FigmaValue; opacity: FigmaValue } {
-  return (
-    typeof v === 'object' && v !== null &&
-    'color' in v && 'opacity' in v && !('$path' in v) && !('$alias' in v)
-  )
 }
 
 interface Ctx {

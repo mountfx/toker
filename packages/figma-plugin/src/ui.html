@@ -17,7 +17,7 @@
     </style>
   </head>
   <body>
-    <div id="buildMarker" style="font-size:10px; color:#fff; background:#0d99ff; border-radius:4px; padding:2px 6px; display:inline-block; margin-bottom:8px;">token-schema build-4</div>
+    <div id="buildMarker" style="font-size:10px; color:#fff; background:#0d99ff; border-radius:4px; padding:2px 6px; display:inline-block; margin-bottom:8px;">token-schema</div>
     <h2>Token Schema</h2>
     <p>Export this file's local variables as a token tree, or import a <code>token-schema.json</code> to reconstruct the variables — references become <code>$path</code>, opacity overrides become <code>alpha</code>.</p>
     <button id="export">Export schema</button>
@@ -70,6 +70,7 @@
       var generateButton = document.getElementById('generate')
       var selectedTarget = null
       var selectedVariants = null
+      var targetsListenerAttached = false
 
       function setStatus(text, cls) {
         status.textContent = text
@@ -228,6 +229,7 @@
         importButton.disabled = pendingTree === null
         generateButton.disabled = false
         if (msg.type === 'targets') {
+          if (msg.build) document.getElementById('buildMarker').textContent = 'token-schema ' + msg.build
           genTarget.innerHTML = ''
           for (var i = 0; i < msg.targets.length; i++) {
             var option = document.createElement('option')
@@ -241,14 +243,17 @@
             selectedVariants = first.schemesVariants
             renderRoleFields(first.required, first.optional)
           }
-          genTarget.addEventListener('change', function () {
-            selectedTarget = genTarget.value
-            var chosen = msg.targets.find(function (t) { return t.name === selectedTarget })
-            if (chosen) {
-              selectedVariants = chosen.schemesVariants
-              renderRoleFields(chosen.required, chosen.optional)
-            }
-          })
+          if (!targetsListenerAttached) {
+            targetsListenerAttached = true
+            genTarget.addEventListener('change', function () {
+              selectedTarget = genTarget.value
+              var chosen = msg.targets.find(function (t) { return t.name === selectedTarget })
+              if (chosen) {
+                selectedVariants = chosen.schemesVariants
+                renderRoleFields(chosen.required, chosen.optional)
+              }
+            })
+          }
         } else if (msg.type === 'done') {
           var note = '✓ imported ' + msg.count + ' variables'
           if (msg.warnings && msg.warnings.length > 0) {

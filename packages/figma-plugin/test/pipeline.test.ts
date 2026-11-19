@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { schemaTargets } from '@token-schema/core'
 import { exportTokenTree } from '../src/export'
 import { planImport } from '../src/import'
-import type { ConstructData, TokenTree } from '@token-schema/core'
+import type { ConstructData } from '@token-schema/core'
 import type { FigmaOutput } from '../src/figma-types'
 
 const scale = (hex: string, count = 11) => Array.from({ length: count }, (_, i) => `${hex}${i.toString(16).padStart(2, '0')}`)
@@ -77,8 +77,6 @@ describe('generate → import pipeline', () => {
       }
       const { tree: reExported } = exportTokenTree(figma)
       expect(Object.keys(reExported).length).toBeGreaterThan(0)
-      void reExported
-      void tree as TokenTree
     })
   }
 })
