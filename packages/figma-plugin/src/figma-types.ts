@@ -24,12 +24,14 @@ export type FigmaValue = string | number | boolean | FigmaAliasValue | FigmaComp
 export type FigmaVarType = 'COLOR' | 'FLOAT' | 'STRING' | 'BOOLEAN'
 
 export interface FigmaVariable {
+  description?: string
   name: string
   type: FigmaVarType
   values: Record<string, FigmaValue>
 }
 
 export interface FigmaCollection {
+  description?: string
   name: string
   modes: string[]
   hiddenFromPublishing: boolean

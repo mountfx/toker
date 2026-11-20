@@ -1,280 +1,158 @@
-import { describe, it, expect } from 'vitest'
-import { exportTokenTree } from '../src/export'
-import type { FigmaOutput } from '../src/figma-types'
+import { describe, expect, it } from 'vitest'
+import { exportTokenTree, parseDescription, serializeDescription } from '../src/export'
+import { EXT_KEY } from '@token-schema/core'
+import type { FigmaCollection, FigmaOutput, FigmaVariable } from '../src/figma-types'
 
-function collection(name: string, modes: string[], variables: FigmaOutput['collections'][number]['variables']): FigmaOutput['collections'][number] {
-  return { name, modes, hiddenFromPublishing: false, variables }
-}
+const colorVar = (name: string, values: FigmaVariable['values'], description?: string): FigmaVariable => ({
+  name,
+  type: 'COLOR',
+  values,
+  ...(description !== undefined ? { description } : {})
+})
 
 describe('exportTokenTree', () => {
-  it('maps aliases to $path references, keeping figma names as-is', () => {
-    const figma: FigmaOutput = {
-      collections: [
-        collection('Color', ['Mode 1'], [
-          { name: 'neutral/900', type: 'COLOR', values: { 'Mode 1': '#1a3340' } }
-        ]),
-        collection('Theme', ['Light'], [
-          { name: 'base/foreground-light', type: 'COLOR', values: { Light: { $alias: 'Color/neutral/900' } } }
-        ])
-      ]
+  it('maps aliases to {dot.path} strings and literals to DTCG colors', () => {
+    const output: FigmaOutput = {
+      collections: [{
+        name: 'Color',
+        modes: ['Default'],
+        hiddenFromPublishing: false,
+        variables: [
+          colorVar('bg', { Default: '#ffffff' }),
+          colorVar('fg', { Default: { $alias: 'Color/bg' } })
+        ]
+      }]
     }
-    const { tree, warnings, stats } = exportTokenTree(figma)
+    const { tree, warnings, stats } = exportTokenTree(output)
     expect(warnings).toEqual([])
-    expect(stats.aliases).toBe(1)
-    expect((tree.Theme.base as Record<string, unknown>)['foreground-light']).toEqual({ $path: 'Color/neutral/900' })
+    expect(stats).toEqual({ aliases: 1, composed: 0, literals: 1 })
+    const color = tree.Color as any
+    expect(color.$extensions[EXT_KEY].modes).toEqual(['Default'])
+    expect(color.bg).toEqual({
+      $type: 'color',
+      $value: { colorSpace: 'srgb', components: [1, 1, 1], hex: '#ffffff' }
+    })
+    expect(color.fg).toEqual({ $type: 'color', $value: '{Color.bg}' })
   })
 
-  it('maps composed aliased color + literal percent opacity to $path + alpha', () => {
-    const figma: FigmaOutput = {
-      collections: [
-        collection('Color', ['Default'], [
-          { name: 'base', type: 'COLOR', values: { Default: '#3b82f6' } }
-        ]),
-        collection('Scheme', ['Neutral', 'Blue'], [
-          {
-            name: 'overlay-light',
-            type: 'COLOR',
-            values: {
-              Neutral: { color: { $alias: 'Color/base' }, opacity: 50 },
-              Blue: { color: { $alias: 'Color/base' }, opacity: 50 }
-            }
-          }
-        ])
-      ]
+  it('maps composed colors to alpha overrides; aliased opacities stay references', () => {
+    const output: FigmaOutput = {
+      collections: [{
+        name: 'Color',
+        modes: ['Default'],
+        hiddenFromPublishing: false,
+        variables: [
+          colorVar('base', { Default: '#0b57d0' }),
+          colorVar('faded', { Default: { color: { $alias: 'Color/base' }, opacity: 50 } }),
+          colorVar('wash', { Default: { color: { $alias: 'Color/base' }, opacity: { $alias: 'Opacity/half' } } })
+        ]
+      }]
     }
-    const { tree, warnings, stats } = exportTokenTree(figma)
+    const { tree, warnings, stats } = exportTokenTree(output)
     expect(warnings).toEqual([])
     expect(stats.composed).toBe(2)
-    expect(tree.Scheme['overlay-light']).toEqual({ $path: 'Color/base', alpha: 0.5 })
+    const color = tree.Color as any
+    expect(color.faded.$value).toBe('{Color.base}')
+    expect(color.faded.$extensions[EXT_KEY].alpha).toBe(0.5)
+    expect(color.wash.$extensions[EXT_KEY].alpha).toBe('{Opacity.half}')
   })
 
-  it('preserves opacity aliases as alpha references', () => {
-    const figma: FigmaOutput = {
-      collections: [
-        collection('Color', ['Default'], [
-          { name: 'base', type: 'COLOR', values: { Default: '#3b82f6' } }
-        ]),
-        collection('Layout', ['Default'], [
-          { name: 'pct', type: 'FLOAT', values: { Default: 40 } }
-        ]),
-        collection('Scheme', ['Neutral', 'Blue'], [
-          {
-            name: 'overlay-light',
-            type: 'COLOR',
-            values: {
-              Neutral: { color: { $alias: 'Color/base' }, opacity: { $alias: 'Layout/pct' } },
-              Blue: { color: { $alias: 'Color/base' }, opacity: { $alias: 'Layout/pct' } }
-            }
-          }
-        ])
-      ]
+  it('bakes literal colors with aliased opacity into the alpha field', () => {
+    const output: FigmaOutput = {
+      collections: [{
+        name: 'Color',
+        modes: ['Default'],
+        hiddenFromPublishing: false,
+        variables: [
+          colorVar('tint', { Default: { color: '#ff0000', opacity: { $alias: 'Color/half' } } }),
+          { name: 'half', type: 'FLOAT', values: { Default: 50 } } as FigmaVariable
+        ]
+      }]
     }
-    const { tree, warnings } = exportTokenTree(figma)
+    const { tree, warnings } = exportTokenTree(output)
     expect(warnings).toEqual([])
-    expect(tree.Scheme['overlay-light']).toEqual({
-      $path: 'Color/base',
-      alpha: { $path: 'Layout/pct' }
+    expect((tree.Color as any).tint.$value).toMatchObject({
+      colorSpace: 'srgb',
+      components: [1, 0, 0],
+      alpha: 0.5
     })
   })
 
-  it('keeps the alpha reference mode-agnostic regardless of the numeric variable\'s modes', () => {
-    const figma: FigmaOutput = {
-      collections: [
-        collection('Color', ['Default'], [
-          { name: 'base', type: 'COLOR', values: { Default: '#3b82f6' } }
-        ]),
-        collection('Layout', ['Light', 'Dark'], [
-          { name: 'pct', type: 'FLOAT', values: { Light: 10, Dark: 80 } }
-        ]),
-        collection('Scheme', ['Neutral', 'Blue'], [
-          {
-            name: 'overlay-light',
-            type: 'COLOR',
-            values: {
-              Neutral: { color: { $alias: 'Color/base' }, opacity: { $alias: 'Layout/pct' } },
-              Blue: { color: { $alias: 'Color/base' }, opacity: { $alias: 'Layout/pct' } }
-            }
-          }
-        ])
-      ]
+  it('collapses identical per-mode values; differing values become mode maps', () => {
+    const output: FigmaOutput = {
+      collections: [{
+        name: 'Theme',
+        modes: ['Light', 'Dark'],
+        hiddenFromPublishing: false,
+        variables: [
+          colorVar('bg', { Light: '#ffffff', Dark: '#0b0b0b' }),
+          colorVar('ring', { Light: '#0b57d0', Dark: '#0b57d0' })
+        ]
+      }]
     }
-    const { tree, warnings } = exportTokenTree(figma)
+    const { tree } = exportTokenTree(output)
+    const theme = tree.Theme as any
+    expect(theme.$extensions[EXT_KEY].modes).toEqual(['Light', 'Dark'])
+    expect(theme.bg.$extensions[EXT_KEY].modeMap).toBe(true)
+    expect(theme.bg.Light.$value).toMatchObject({ hex: '#ffffff' })
+    expect(theme.bg.Dark.$value).toMatchObject({ hex: '#0b0b0b' })
+    // identical per-mode values collapse
+    expect(theme.ring.$extensions).toBeUndefined()
+    expect(theme.ring.$value).toMatchObject({ hex: '#0b57d0' })
+  })
+
+  it('round-trips provenance and descriptions through the token-schema: prefix', () => {
+    const output: FigmaOutput = {
+      collections: [{
+        name: 'Layout',
+        modes: ['Default'],
+        hiddenFromPublishing: false,
+        description: serializeDescription({ dimensions: { theme: { resolve: 'mode', values: ['light', 'dark'] } } }),
+        variables: [
+          colorVar('radius', { Default: 10 }, undefined),
+          { name: 'radius-sm', type: 'FLOAT', values: { Default: 6 }, description: serializeDescription({ formula: '{Layout.radius} * 0.6' }, 'small radius') } as FigmaVariable
+        ]
+      }]
+    }
+    const { tree, warnings } = exportTokenTree(output)
     expect(warnings).toEqual([])
-    // the reference resolves per mode inside figma — nothing is baked here
-    expect(tree.Scheme['overlay-light']).toEqual({
-      $path: 'Color/base',
-      alpha: { $path: 'Layout/pct' }
-    })
+    const layout = tree.Layout as any
+    // collection metadata merges into the extensions
+    expect(layout.$extensions[EXT_KEY].dimensions).toEqual({ theme: { resolve: 'mode', values: ['light', 'dark'] } })
+    expect(layout.$extensions[EXT_KEY].modes).toEqual(['Default'])
+    expect(layout.$description).toBeUndefined()
+    const radiusSm = layout['radius-sm']
+    expect(radiusSm.$extensions[EXT_KEY].formula).toBe('{Layout.radius} * 0.6')
+    expect(radiusSm.$description).toBe('small radius')
   })
 
-  it('resolves the alpha reference for literal colors (no reference-preserving representation)', () => {
-    const figma: FigmaOutput = {
-      collections: [
-        collection('Layout', ['Default'], [
-          { name: 'pct', type: 'FLOAT', values: { Default: 40 } }
-        ]),
-        collection('Scheme', ['Neutral', 'Blue'], [
-          {
-            name: 'scrim-light',
-            type: 'COLOR',
-            values: {
-              Neutral: { color: '#171717', opacity: { $alias: 'Layout/pct' } },
-              Blue: { color: '#171717', opacity: { $alias: 'Layout/pct' } }
-            }
-          }
-        ])
-      ]
+  it('warns on figma names that cannot round-trip', () => {
+    const output: FigmaOutput = {
+      collections: [{
+        name: 'Color',
+        modes: ['Default'],
+        hiddenFromPublishing: false,
+        variables: [colorVar('a.b', { Default: '#ffffff' })]
+      }]
     }
-    const { tree, warnings } = exportTokenTree(figma)
-    expect(warnings).toEqual([])
-    expect(tree.Scheme['scrim-light']).toBe('#17171766')
+    const { warnings } = exportTokenTree(output)
+    expect(warnings.some(w => w.includes('cannot round-trip'))).toBe(true)
+  })
+})
+
+describe('description codec', () => {
+  it('parses provenance and preserves human text', () => {
+    const { provenance, description } = parseDescription('token-schema: {"formula":"a * 2"}\nuser note')
+    expect(provenance).toEqual({ formula: 'a * 2' })
+    expect(description).toBe('user note')
+    expect(parseDescription('just a note')).toEqual({ provenance: {}, description: 'just a note' })
+    expect(parseDescription(undefined)).toEqual({ provenance: {}, description: undefined })
+    // malformed provenance degrades to a plain description
+    expect(parseDescription('token-schema: not-json').description).toBe('token-schema: not-json')
   })
 
-  it('emits broken opacity aliases as references for the import to report', () => {
-    const figma: FigmaOutput = {
-      collections: [
-        collection('Color', ['Default'], [
-          { name: 'base', type: 'COLOR', values: { Default: '#3b82f6' } }
-        ]),
-        collection('Scheme', ['Neutral', 'Blue'], [
-          {
-            name: 'overlay-light',
-            type: 'COLOR',
-            values: {
-              Neutral: { color: { $alias: 'Color/base' }, opacity: { $alias: 'Layout/missing' } },
-              Blue: { color: { $alias: 'Color/base' }, opacity: { $alias: 'Layout/missing' } }
-            }
-          }
-        ])
-      ]
-    }
-    const { tree, warnings } = exportTokenTree(figma)
-    expect(warnings).toEqual([])
-    expect(tree.Scheme['overlay-light']).toEqual({
-      $path: 'Color/base',
-      alpha: { $path: 'Layout/missing' }
-    })
-  })
-
-  it('flattens literal color + percent opacity into 8-digit hex', () => {
-    const figma: FigmaOutput = {
-      collections: [
-        collection('Scheme', ['Neutral', 'Blue'], [
-          {
-            name: 'scrim-light',
-            type: 'COLOR',
-            values: {
-              Neutral: { color: '#171717', opacity: 6 },
-              Blue: { color: '#171717', opacity: 6 }
-            }
-          }
-        ])
-      ]
-    }
-    const { tree, warnings } = exportTokenTree(figma)
-    expect(warnings).toEqual([])
-    expect(tree.Scheme['scrim-light']).toBe('#1717170f')
-  })
-
-  it('multiplies a literal color alpha by the composed opacity', () => {
-    const figma: FigmaOutput = {
-      collections: [
-        collection('Scheme', ['Neutral', 'Blue'], [
-          {
-            name: 'veil-light',
-            type: 'COLOR',
-            values: {
-              Neutral: { color: '#ffffff80', opacity: 50 },
-              Blue: { color: '#ffffff80', opacity: 50 }
-            }
-          }
-        ])
-      ]
-    }
-    const { tree } = exportTokenTree(figma)
-    // a = 0x80/255 ~ 0.502, x 0.5 -> 0x40
-    expect(tree.Scheme['veil-light']).toBe('#ffffff40')
-  })
-
-  it('keeps differing mode values as mode-keyed variants and collapses equal ones', () => {
-    const figma: FigmaOutput = {
-      collections: [
-        collection('Color', ['Default'], [
-          { name: 'base', type: 'COLOR', values: { Default: '#3b82f6' } },
-          { name: 'alt', type: 'COLOR', values: { Default: '#10b981' } }
-        ]),
-        collection('Mode', ['Light', 'Dark'], [
-          { name: 'equal', type: 'COLOR', values: { Light: '#111111', Dark: '#111111' } },
-          {
-            name: 'switch',
-            type: 'COLOR',
-            values: { Light: { $alias: 'Color/base' }, Dark: { $alias: 'Color/alt' } }
-          }
-        ])
-      ]
-    }
-    const { tree, warnings } = exportTokenTree(figma)
-    expect(warnings).toEqual([])
-    expect(tree.Mode.equal).toBe('#111111')
-    expect(tree.Mode.switch).toEqual({
-      Light: { $path: 'Color/base' },
-      Dark: { $path: 'Color/alt' }
-    })
-  })
-
-  it('handles non-canonical naming without skips, preserving case and spaces', () => {
-    const figma: FigmaOutput = {
-      collections: [
-        collection('My Colors!', ['Mode 1'], [
-          { name: '50', type: 'COLOR', values: { 'Mode 1': '#fafafa' } },
-          { name: 'deep space / hero', type: 'COLOR', values: { 'Mode 1': 42 } },
-          { name: 'flag', type: 'BOOLEAN', values: { 'Mode 1': true } }
-        ])
-      ]
-    }
-    const { tree, warnings } = exportTokenTree(figma)
-    expect(warnings).toEqual([])
-    const group = tree['My Colors!'] as Record<string, unknown>
-    expect(group['50']).toBe('#fafafa')
-    // segments are kept exactly as figma spells them, spaces included
-    expect(group['deep space ']).toEqual({ ' hero': 42 })
-    expect(group.flag).toBe(true)
-  })
-
-  it('warns on value/group name collisions and keeps the last writer', () => {
-    const figma: FigmaOutput = {
-      collections: [
-        collection('C', ['Default'], [
-          { name: 'a/b', type: 'COLOR', values: { Default: '#111111' } },
-          { name: 'a/b/c', type: 'COLOR', values: { Default: '#222222' } }
-        ])
-      ]
-    }
-    const { tree, warnings } = exportTokenTree(figma)
-    expect(warnings.some(w => w.includes('both a value and a group'))).toBe(true)
-    expect((tree.C.a as Record<string, unknown>).b).toEqual({ c: '#222222' })
-  })
-
-  it('emits the modes metadata key on every collection', () => {
-    const figma: FigmaOutput = {
-      collections: [
-        collection('Color', ['Mode 1'], [
-          { name: 'base', type: 'COLOR', values: { 'Mode 1': '#3b82f6' } }
-        ]),
-        collection('Mode', ['Light', 'Dark'], [
-          { name: 'equal', type: 'COLOR', values: { Light: '#111111', Dark: '#111111' } }
-        ])
-      ]
-    }
-    const { tree } = exportTokenTree(figma)
-    expect((tree.Color as Record<string, unknown>).modes).toEqual(['Mode 1'])
-    expect((tree.Mode as Record<string, unknown>).modes).toEqual(['Light', 'Dark'])
-  })
-
-  it('reports an empty file explicitly', () => {
-    const { tree, warnings, stats } = exportTokenTree({ collections: [] })
-    expect(tree).toEqual({})
-    expect(stats).toEqual({ aliases: 0, composed: 0, literals: 0 })
-    expect(warnings).toEqual([])
+  it('serializes provenance with and without human text', () => {
+    expect(serializeDescription({ formula: 'a' }, 'note')).toBe('token-schema: {"formula":"a"}\nnote')
+    expect(serializeDescription({ formula: 'a' })).toBe('token-schema: {"formula":"a"}')
   })
 })

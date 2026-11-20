@@ -1,23 +1,24 @@
-import type { TokenTree, TokenValue } from '@token-schema/core'
-import { schemaTargets, type ConstructData } from '@token-schema/core'
-import { isAliasValue, isComposedValue, isPathValue, type FigmaAliasValue, type FigmaCollection, type FigmaOutput, type FigmaValue, type FigmaVariable, type FigmaVarType } from './figma-types'
-import { exportTokenTree, type ExportStats } from './export'
-import { planImport } from './import'
+import type { Color, Tree } from '@token-schema/core'
+import { outputTargets, schemaTargets, type ConstructData } from '@token-schema/core'
+import { isAliasValue, isComposedValue, type FigmaAliasValue, type FigmaCollection, type FigmaOutput, type FigmaValue, type FigmaVariable, type FigmaVarType } from './figma-types'
+import { exportTokenTree, serializeDescription, type ExportStats } from './export'
+import { planImport, type ImportValue } from './import'
 
 /** bumps with every change — shows up in every figma notification so a stale
  * plugin session is immediately obvious */
-const BUILD = 'build-4'
+const BUILD = 'build-6'
 
 console.log('[token-schema]', BUILD, 'plugin code loaded')
 figma.showUI(__html__, { width: 420, height: 800 })
 
 interface ExportMessage {
   type: 'export'
+  target: string
 }
 
 interface ImportMessage {
   type: 'import'
-  tree: TokenTree
+  tree: Tree
 }
 
 interface GenerateMessage {
@@ -37,7 +38,8 @@ figma.ui.postMessage({
     required: t.required,
     optional: t.optional,
     schemesVariants: t.schemesVariants
-  }))
+  })),
+  outputs: outputTargets.map(t => ({ name: t.name, filename: t.filename }))
 })
 
 interface NotifyMessage {
@@ -52,8 +54,20 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
       return
     }
     if (msg?.type === 'export') {
-      const result = await exportSchema()
-      figma.ui.postMessage({ type: 'export-result', ...result })
+      const output = outputTargets.find(t => t.name === msg.target)
+      if (!output) {
+        figma.ui.postMessage({ type: 'error', message: `unknown export target "${msg.target}"` })
+        return
+      }
+      const { tree, warnings, stats } = await exportSchema()
+      const rendered = output.render(tree)
+      figma.ui.postMessage({
+        type: 'export-result',
+        target: output.name,
+        files: rendered.files,
+        warnings: [...warnings, ...rendered.warnings],
+        stats
+      })
     } else if (msg?.type === 'import') {
       const { count, failures } = await importTree(msg.tree)
       figma.notify(`token-schema ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
@@ -99,7 +113,7 @@ function rgbToHex(rgb: RGB | RGBA): string {
 }
 
 
-async function exportSchema(): Promise<{ tree: TokenTree; warnings: string[]; stats: ExportStats }> {
+async function exportSchema(): Promise<{ tree: Tree; warnings: string[]; stats: ExportStats }> {
   const extractionWarnings: string[] = []
   const collections = await figma.variables.getLocalVariableCollectionsAsync()
   const output: FigmaOutput = { collections: [] }
@@ -168,24 +182,7 @@ async function toValue(raw: unknown): Promise<FigmaValue> {
   throw new Error(`unsupported value type: ${JSON.stringify(raw)}`)
 }
 
-function hexToRgb(hex: string): RGB | RGBA {
-  let h = hex.replace('#', '').toLowerCase()
-  if (h.length === 3) h = h.split('').map(c => c + c).join('')
-  let a: number | undefined
-  if (h.length === 8) {
-    a = parseInt(h.slice(6, 8), 16) / 255
-    h = h.slice(0, 6)
-  }
-  const n = parseInt(h, 16)
-  const rgb: RGB = {
-    r: ((n >> 16) & 255) / 255,
-    g: ((n >> 8) & 255) / 255,
-    b: (n & 255) / 255
-  }
-  return a !== undefined && a < 1 ? { ...rgb, a } : rgb
-}
-
-async function importTree(tree: TokenTree): Promise<{ count: number; failures: string[] }> {
+async function importTree(tree: Tree): Promise<{ count: number; failures: string[] }> {
   const plan = planImport(tree)
   // the import plan's diagnostics (cyclic refs, dropped alpha refs, mode
   // type mismatches, …) must not be silently discarded
@@ -197,12 +194,15 @@ async function importTree(tree: TokenTree): Promise<{ count: number; failures: s
   for (const c of local) c.remove()
 
   const varMap = new Map<string, Variable>()
-  const pending: { variable: Variable; values: Record<string, TokenValue>; modeIds: Map<string, string> }[] = []
+  const pending: { variable: Variable; values: Record<string, ImportValue>; modeIds: Map<string, string> }[] = []
 
   for (const c of plan.collections) {
     const collection = figma.variables.createVariableCollection(c.name)
     collection.renameMode(collection.modes[0].modeId, c.modes[0])
     for (let i = 1; i < c.modes.length; i++) collection.addMode(c.modes[i])
+    if (c.metadata !== undefined || c.description !== undefined) {
+      ;(collection as unknown as { description?: string }).description = serializeDescription(c.metadata ?? {}, c.description)
+    }
 
     const modeIds: Map<string, string> = new Map(
       collection.modes.map((m): [string, string] => [m.name, m.modeId])
@@ -211,6 +211,13 @@ async function importTree(tree: TokenTree): Promise<{ count: number; failures: s
     for (const planned of c.variables) {
       const variable = figma.variables.createVariable(planned.name, collection, planned.type)
       varMap.set(`${c.name}/${planned.name}`, variable)
+      if (planned.provenance !== undefined || planned.description !== undefined) {
+        try {
+          variable.description = serializeDescription(planned.provenance ?? {}, planned.description)
+        } catch (e) {
+          failures.push(`${variable.name}: description — ${e instanceof Error ? e.message : String(e)}`)
+        }
+      }
       pending.push({ variable, values: planned.values, modeIds })
     }
   }
@@ -222,10 +229,10 @@ async function importTree(tree: TokenTree): Promise<{ count: number; failures: s
       const modeId = modeIds.get(modeName)
       if (!modeId) continue
       try {
-        if (isPathValue(value)) {
-          const target = varMap.get(value.$path)
+        if (value.kind === 'alias') {
+          const target = varMap.get(value.path)
           if (!target) {
-            failures.push(`${variable.name} (${modeName}): reference "${value.$path}" does not exist`)
+            failures.push(`${variable.name} (${modeName}): reference "${value.path}" does not exist`)
             continue
           }
           if (variable.resolvedType === 'COLOR' && value.alpha !== undefined) {
@@ -242,7 +249,7 @@ async function importTree(tree: TokenTree): Promise<{ count: number; failures: s
                   continue
                 }
               } else {
-                const numeric = varMap.get(value.alpha.$path)
+                const numeric = varMap.get(value.alpha.slice(1, -1).split('.').join('/'))
                 if (numeric) {
                   variable.setValueForMode(modeId, {
                     color: { type: 'VARIABLE_ALIAS', id: target.id },
@@ -257,12 +264,22 @@ async function importTree(tree: TokenTree): Promise<{ count: number; failures: s
             }
           }
           variable.setValueForMode(modeId, { type: 'VARIABLE_ALIAS', id: target.id })
-        } else if (variable.resolvedType === 'COLOR' && typeof value === 'string' && value.startsWith('#')) {
-          variable.setValueForMode(modeId, hexToRgb(value))
-        } else if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-          variable.setValueForMode(modeId, value)
-        } else {
-          failures.push(`${variable.name} (${modeName}): unsupported value ${JSON.stringify(value)}`)
+        } else if (value.kind === 'literal') {
+          const v = value.value
+          if (variable.resolvedType === 'COLOR' && typeof v === 'object' && v !== null && 'colorSpace' in v) {
+            const color = v as Color
+            const rgba: RGBA = {
+              r: color.components[0],
+              g: color.components[1],
+              b: color.components[2],
+              a: color.alpha ?? 1
+            }
+            variable.setValueForMode(modeId, rgba)
+          } else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
+            variable.setValueForMode(modeId, v)
+          } else {
+            failures.push(`${variable.name} (${modeName}): unsupported value ${JSON.stringify(v)}`)
+          }
         }
       } catch (e) {
         failures.push(`${variable.name} (${modeName}): ${e instanceof Error ? e.message : String(e)}`)
