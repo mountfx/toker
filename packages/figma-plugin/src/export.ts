@@ -56,8 +56,10 @@ function alphaByte(color: Color): number {
   return Math.round((color.alpha ?? 1) * 255)
 }
 
-function withAlphaByte(color: Color, alphaFraction: number): Color {
-  return { ...color, alpha: Math.min(1, Math.max(0, alphaFraction)) }
+/** bakes a 0–1 fraction into the color; opaque colors carry no alpha key */
+function bakeAlpha(color: Color, alphaFraction: number): Color {
+  const alpha = Math.min(1, Math.max(0, alphaFraction))
+  return alpha < 1 ? { ...color, alpha } : { ...color, alpha: undefined }
 }
 
 interface Ctx {
@@ -91,7 +93,7 @@ function valueToToken(value: FigmaValue, ctx: Ctx): TreeToken['$value'] | { ref:
       ctx.warnings.push(`${ctx.label}: unsupported composed opacity — exported without alpha`)
       return { ref }
     }
-    if (typeof colorPart === 'string' && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(colorPart)) {
+    if (isColorLiteral(colorPart) || (typeof colorPart === 'string' && HEX_RE.test(colorPart))) {
       // figma's own constraint: a literal color can only pair with an aliased
       // opacity — the reference is resolved and baked into the alpha
       let resolved: number | null = null
@@ -103,10 +105,10 @@ function valueToToken(value: FigmaValue, ctx: Ctx): TreeToken['$value'] | { ref:
           ctx.warnings.push(`${ctx.label}: composed opacity references an unresolvable or non-numeric variable — exported without alpha`)
         }
       }
-      const base = hexToColor(colorPart)
+      const base = isColorLiteral(colorPart) ? colorPart : hexToColor(colorPart as string)
       const baseAlpha = base.alpha ?? 1
       const finalAlpha = resolved === null ? baseAlpha : resolved * baseAlpha
-      return withAlphaByte(base, finalAlpha)
+      return bakeAlpha(base, finalAlpha)
     }
     ctx.warnings.push(`${ctx.label}: unsupported composed color — exported as-is`)
     return value as unknown as TreeToken['$value']
@@ -141,7 +143,12 @@ function hexToColor(hex: string): Color {
   return color
 }
 
+function isColorLiteral(v: unknown): v is Color {
+  return typeof v === 'object' && v !== null && 'colorSpace' in v
+}
+
 function valueToLiteral(value: FigmaValue, ctx: Ctx): TreeToken['$value'] {
+  if (isColorLiteral(value)) return value
   if (typeof value === 'string' && HEX_RE.test(value)) return hexToColor(value)
   return value as TreeToken['$value']
 }

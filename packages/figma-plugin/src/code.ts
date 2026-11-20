@@ -101,17 +101,6 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
   }
 }
 
-function capitalize(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
-
-function rgbToHex(rgb: RGB | RGBA): string {
-  const channel = (n: number) => Math.round(n * 255).toString(16).padStart(2, '0')
-  const hex = `#${channel(rgb.r)}${channel(rgb.g)}${channel(rgb.b)}`
-  const alpha = (rgb as RGBA).a
-  return alpha !== undefined && alpha < 1 ? `${hex}${channel(alpha)}` : hex
-}
-
 
 async function exportSchema(): Promise<{ tree: Tree; warnings: string[]; stats: ExportStats }> {
   const extractionWarnings: string[] = []
@@ -135,7 +124,7 @@ async function exportSchema(): Promise<{ tree: Tree; warnings: string[]; stats: 
         }
         for (const mode of collection.modes) {
           const raw = v.valuesByMode[mode.modeId] ?? fallback
-          values[capitalize(mode.name)] = await toValue(raw)
+          values[mode.name] = await toValue(raw)
         }
         variables.push({ name: v.name, type: v.resolvedType as FigmaVarType, values })
       } catch (e) {
@@ -144,7 +133,7 @@ async function exportSchema(): Promise<{ tree: Tree; warnings: string[]; stats: 
     }
     const jsonCollection: FigmaCollection = {
       name: collection.name,
-      modes: collection.modes.map(m => capitalize(m.name)),
+      modes: collection.modes.map(m => m.name),
       hiddenFromPublishing: collection.hiddenFromPublishing,
       variables
     }
@@ -167,7 +156,7 @@ async function toValue(raw: unknown): Promise<FigmaValue> {
     if (!target) throw new Error('alias target not found')
     const collection = await figma.variables.getVariableCollectionByIdAsync(target.variableCollectionId)
     if (!collection) throw new Error('alias collection not found')
-    return { $alias: `${capitalize(collection.name)}/${target.name}` }
+    return { $alias: `${collection.name}/${target.name}` }
   }
   if (isComposedValue(raw)) {
     return {
@@ -176,7 +165,12 @@ async function toValue(raw: unknown): Promise<FigmaValue> {
     }
   }
   if (typeof raw === 'object' && raw !== null && 'r' in raw) {
-    return rgbToHex(raw as RGB | RGBA)
+    // figma hands us 0–1 floats — no hex round-trip, no precision loss
+    const rgba = raw as RGB | RGBA
+    const color: Color = { colorSpace: 'srgb', components: [rgba.r, rgba.g, rgba.b] }
+    const a = (rgba as RGBA).a
+    if (a !== undefined && a < 1) color.alpha = a
+    return color
   }
   if (typeof raw === 'number' || typeof raw === 'string' || typeof raw === 'boolean') return raw
   throw new Error(`unsupported value type: ${JSON.stringify(raw)}`)

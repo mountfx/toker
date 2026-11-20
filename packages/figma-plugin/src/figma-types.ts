@@ -15,11 +15,16 @@ export interface FigmaAliasValue {
  * At least one of the two must be an alias.
  */
 export interface FigmaComposedColor {
-  color: string | FigmaAliasValue
+  color: string | FigmaColorLiteral | FigmaAliasValue
   opacity: number | FigmaAliasValue
 }
 
-export type FigmaValue = string | number | boolean | FigmaAliasValue | FigmaComposedColor
+import type { Color } from '@token-schema/core'
+
+/** a literal color, extracted natively as 0–1 components (no hex round-trip) */
+export type FigmaColorLiteral = Color
+
+export type FigmaValue = string | number | boolean | FigmaAliasValue | FigmaColorLiteral | FigmaComposedColor
 
 export type FigmaVarType = 'COLOR' | 'FLOAT' | 'STRING' | 'BOOLEAN'
 

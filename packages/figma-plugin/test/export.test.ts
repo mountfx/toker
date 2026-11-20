@@ -78,6 +78,26 @@ describe('exportTokenTree', () => {
     })
   })
 
+  it('accepts component-native literal colors (no hex round-trip)', () => {
+    const output: FigmaOutput = {
+      collections: [{
+        name: 'Color',
+        modes: ['Default'],
+        hiddenFromPublishing: false,
+        variables: [
+          colorVar('native', { Default: { colorSpace: 'srgb', components: [0.2, 0.4, 0.6] } }),
+          colorVar('washed', { Default: { color: { colorSpace: 'srgb', components: [1, 0, 0] }, opacity: { $alias: 'Color/half' } } }),
+          { name: 'half', type: 'FLOAT', values: { Default: 50 } } as FigmaVariable
+        ]
+      }]
+    }
+    const { tree, warnings } = exportTokenTree(output)
+    expect(warnings).toEqual([])
+    const color = tree.Color as any
+    expect(color.native.$value).toEqual({ colorSpace: 'srgb', components: [0.2, 0.4, 0.6] })
+    expect(color.washed.$value).toMatchObject({ components: [1, 0, 0], alpha: 0.5 })
+  })
+
   it('collapses identical per-mode values; differing values become mode maps', () => {
     const output: FigmaOutput = {
       collections: [{

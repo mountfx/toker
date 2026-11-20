@@ -113,12 +113,12 @@ scope** of the group's subtree — the ordered axes everything inside lives in:
 - Scope groups MUST NOT nest inside scope groups. Scope axes must not be re-declared by nested
   groups; token-local axes must not collide with scope axes of the same name with different values
   (an axis name appearing with different value sets anywhere in a definition is an error).
-- A token inside a scope MUST provide a `$variants` entry for each of the scope's closed axes.
-  A scope axis **without** a `$variants` entry on a token is a *parameterized axis*: the token's
+- A scope axis **without** a `$variants` entry on a token is a *parameterized axis*: the token's
   value expression is instantiated once per axis value, with `{<axis>}` placeholders in references
-  substituted per value (see 1.5). This is how scheme-switching tokens are expressed. If a closed
-  axis is parameterized and the value contains no `{<axis>}` placeholder, the instantiations are
-  identical and collapse to a single value.
+  substituted per value (see 1.5). This is how scheme-switching tokens are expressed. If the value
+  contains no `{<axis>}` placeholder, the instantiations are identical and collapse to a single
+  value — so mode-invariant tokens inside a scoped collection are legal. When a token *does*
+  declare `$variants` for a scope axis, its keys must cover the axis's values exactly.
 
 ### 1.5 References
 
