@@ -32,6 +32,11 @@ export function planImport(doc: ResolverDocument): ImportPlan {
   const collections: ImportPlan['collections'] = []
 
   for (const [setName, set] of Object.entries(doc.sets ?? {})) {
+    // collections cannot carry descriptions (no VariableCollection.description
+    // in the plugin API) — the set's own description is dropped with a warning
+    if (typeof set.description === 'string') {
+      warnings.push(`${setName}: collection descriptions are not supported by figma variables — dropped`)
+    }
     const variables: ImportedVariable[] = []
     for (const source of set.sources) {
       walkSource(source, [], setName, 'Default', variables, warnings)
@@ -40,6 +45,9 @@ export function planImport(doc: ResolverDocument): ImportPlan {
   }
 
   for (const [modName, modifier] of Object.entries(doc.modifiers ?? {})) {
+    if (typeof modifier.description === 'string') {
+      warnings.push(`${modName}: collection descriptions are not supported by figma variables — dropped`)
+    }
     const modeNames = Object.keys(modifier.contexts)
     if (modeNames.length === 0) {
       warnings.push(`${modName}: modifier has no contexts — skipped`)
@@ -65,6 +73,41 @@ export function planImport(doc: ResolverDocument): ImportPlan {
     collections.push({ name: modName, modes: modeNames, variables })
   }
 
+  // figma aliases bind by (collection, variable) names, but document aliases
+  // reference flat semantic paths — resolve each alias through the flat index
+  const flatIndex = new Map<string, { collection: string; name: string }>()
+  for (const collection of collections) {
+    for (const variable of collection.variables) {
+      const key = variable.name
+      const existing = flatIndex.get(key)
+      if (existing !== undefined && existing.collection !== collection.name) {
+        warnings.push(`${key}: flat path exists in both "${existing.collection}" and "${collection.name}" — aliases resolve to "${existing.collection}"`)
+        continue
+      }
+      flatIndex.set(key, { collection: collection.name, name: variable.name })
+    }
+  }
+  for (const collection of collections) {
+    for (const variable of collection.variables) {
+      for (const value of Object.values(variable.values)) {
+        if (value.kind !== 'alias') continue
+        const target = flatIndex.get(value.path)
+        if (target === undefined) {
+          warnings.push(`${collection.name}/${variable.name}: alias "${value.path}" does not resolve to a planned variable — left as a path`)
+          continue
+        }
+        value.path = `${target.collection}/${target.name}`
+        // composed alpha references resolve through the same index
+        if (typeof value.alpha === 'string') {
+          const alphaTarget = flatIndex.get(value.alpha)
+          if (alphaTarget !== undefined) value.alpha = `${alphaTarget.collection}/${alphaTarget.name}`
+        }
+      }
+    }
+  }
+
+  // figma lists collections alphabetically — natural sort keeps A2 < A10
+  collections.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
   return { collections, warnings }
 }
 
@@ -119,8 +162,27 @@ function tokenToVariable(
   return { name, type, values: { [modeName]: value }, ...(description !== undefined ? { description } : {}) }
 }
 
+/** a literal color whose components are a pointer, not an array */
+function isComposedRef(v: unknown): boolean {
+  if (typeof v !== 'object' || v === null || !('colorSpace' in v)) return false
+  const components = (v as unknown as { components?: unknown }).components
+  return typeof components === 'object' && components !== null && !Array.isArray(components)
+}
+
+/** '#/Color/bg/$value/components' → 'Color/bg' (the token the pointer references) */
+function pointerToAliasPath(ref: string): string | undefined {
+  const m = /^#\/(.+)\/(?:\$value)(?:\/components)?$/.exec(ref)
+  if (m === null) return undefined
+  return m[1]
+}
+
 interface ImportAlias { kind: 'alias'; path: string; alpha?: number | string }
 interface ImportLiteral { kind: 'literal'; value: number | string | boolean | Color }
+
+/** a composed DTCG color: colorSpace + components (pointer or array) + alpha */
+function isComposedColor(v: unknown): v is { colorSpace: string; components: unknown; alpha?: unknown } {
+  return typeof v === 'object' && v !== null && 'colorSpace' in v && 'components' in v
+}
 
 function toImportValue(value: unknown, ext: ReturnType<typeof extOf>, warnings: string[], label: string): ImportValue {
   if (typeof value === 'string' && value.startsWith('{') && value.endsWith('}')) {
@@ -128,7 +190,24 @@ function toImportValue(value: unknown, ext: ReturnType<typeof extOf>, warnings: 
     if (ext?.alpha !== undefined) alias.alpha = ext.alpha
     return alias
   }
-  if (isColorValue(value)) return { kind: 'literal', value }
+  if (isColorValue(value) && !isComposedRef(value)) return { kind: 'literal', value }
+  if (isComposedColor(value) && isComposedRef(value)) {
+    // components reference another token — figma binds the alias, alpha rides along
+    const ref = (value.components as { $ref: string }).$ref
+    const path = pointerToAliasPath(ref)
+    if (path === undefined) {
+      warnings.push(`${label}: composed components pointer "${ref}" is not a token reference — exported as-is`)
+      return { kind: 'literal', value: value as unknown as Color }
+    }
+    const alias: ImportAlias = { kind: 'alias', path }
+    if (typeof value.alpha === 'number') alias.alpha = value.alpha
+    else if (typeof value.alpha === 'object' && value.alpha !== null && '$ref' in (value.alpha as object)) {
+      const alphaPath = pointerToAliasPath((value.alpha as { $ref: string }).$ref)
+      if (alphaPath !== undefined) alias.alpha = alphaPath
+      else warnings.push(`${label}: composed alpha pointer is not a token reference — dropped`)
+    }
+    return alias
+  }
   if (typeof value === 'object' && value !== null && 'unit' in value) {
     return { kind: 'literal', value: (value as unknown as { value: number }).value }
   }

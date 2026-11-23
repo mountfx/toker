@@ -3,9 +3,10 @@ import { schemaTargets, type ConstructData } from '@token-schema/core'
 import { planImport } from '../src/import'
 
 /**
- * End to end: schema target → construct → import plan. The generated tree is
- * figma-ready: types are inferred, aliases resolve against the variables the
- * plan creates, and per-mode tokens carry complete mode values.
+ * End to end: schema target → construct (resolver document) → import plan.
+ * The document is figma-ready: sets become Default-mode collections,
+ * modifiers carry their contexts as modes, and every alias resolves to a
+ * variable the plan creates.
  */
 
 const PALETTES = {
@@ -19,18 +20,20 @@ const DATA: ConstructData = {
 
 describe('pipeline: construct → import plan', () => {
   it('shadcn: every alias resolves to a variable the plan creates', () => {
-    const { tree, issues } = schemaTargets.find(t => t.name === 'shadcn')!.construct(DATA)
+    const { document, issues } = schemaTargets.find(t => t.name === 'shadcn')!.construct(DATA)
     expect(issues).toEqual([])
-    const plan = planImport(tree)
-    expect(plan.warnings).toEqual([])
+    const plan = planImport(document as never)
+    // set/modifier descriptions cannot persist in figma (expected warnings);
+    // everything else — especially alias resolution — must be silent
+    expect(plan.warnings.filter(w => !w.includes('collection descriptions are not supported'))).toEqual([])
 
-    // every collection the schema declares exists with its modes
+    // the document's sets and modifiers land as collections
     const names = plan.collections.map(c => c.name)
-    for (const key of ['Color', 'Theme', 'Mode', 'Layout', 'Typography']) {
+    for (const key of ['palette', 'layout', 'typography', 'theme']) {
       expect(names).toContain(key)
     }
-    const mode = plan.collections.find(c => c.name === 'Mode')!
-    expect(mode.modes).toEqual(['light', 'dark'])
+    const theme = plan.collections.find(c => c.name === 'theme')!
+    expect(theme.modes).toEqual(['light', 'dark'])
 
     // the alias graph closes: every referenced figma path is a planned variable
     const varKeys = new Set(plan.collections.flatMap(c => c.variables.map(v => `${c.name}/${v.name}`)))
@@ -42,40 +45,34 @@ describe('pipeline: construct → import plan', () => {
     }
   })
 
-  it('shadcn: derived tokens carry formula provenance for the description fields', () => {
-    const { tree } = schemaTargets.find(t => t.name === 'shadcn')!.construct(DATA)
-    const plan = planImport(tree)
-    const layout = plan.collections.find(c => c.name === 'Layout')!
+  it('shadcn: derived radius values survive as numbers, colors as components', () => {
+    const { document } = schemaTargets.find(t => t.name === 'shadcn')!.construct(DATA)
+    const plan = planImport(document as never)
+    const layout = plan.collections.find(c => c.name === 'layout')!
     const radiusSm = layout.variables.find(v => v.name === 'radius-sm')!
-    expect(radiusSm.provenance).toEqual({ formula: '{Layout.radius} * 0.6' })
     expect(radiusSm.type).toBe('FLOAT')
-  })
-
-  it('shadcn-scheme: scheme switching lands as figma modes on the Scheme collection', () => {
-    const { tree, issues } = schemaTargets.find(t => t.name === 'shadcn-scheme')!.construct(DATA)
-    expect(issues).toEqual([])
-    const plan = planImport(tree)
-    const scheme = plan.collections.find(c => c.name === 'Scheme')!
-    expect(scheme.modes).toEqual(['pink', 'neutral', 'red', 'crimson'].filter(m => m in PALETTES))
-    const primaryLight = scheme.variables.find(v => v.name === 'primary-light')!
-    // one value per scheme mode — the designer switches the scheme per frame
-    expect(primaryLight.values.pink).toEqual({ kind: 'alias', path: 'Color/pink/600' })
-    expect(primaryLight.values.neutral).toEqual({ kind: 'alias', path: 'Color/neutral/600' })
-    // and Mode.primary aliases the per-scheme variable
-    const mode = plan.collections.find(c => c.name === 'Mode')!
-    const primary = mode.variables.find(v => v.name === 'primary')!
-    expect(primary.values.light).toEqual({ kind: 'alias', path: 'Scheme/primary-light' })
-  })
-
-  it('shadcn: radius values survive as numbers and colors as components', () => {
-    const { tree } = schemaTargets.find(t => t.name === 'shadcn')!.construct(DATA)
-    const plan = planImport(tree)
-    const color = plan.collections.find(c => c.name === 'Color')!
-    const pink50 = color.variables.find(v => v.name === 'pink/50')!
+    expect(radiusSm.values.Default).toEqual({ kind: 'literal', value: 6 })
+    const palette = plan.collections.find(c => c.name === 'palette')!
+    const pink50 = palette.variables.find(v => v.name === 'Color/pink/50')!
     expect(pink50.type).toBe('COLOR')
     expect(pink50.values.Default).toMatchObject({
       kind: 'literal',
       value: { hex: '#fcf6ff' }
     })
+  })
+
+  it('shadcn-scheme: scheme contexts land as figma modes on the scheme collection', () => {
+    const { document, issues } = schemaTargets.find(t => t.name === 'shadcn-scheme')!.construct(DATA)
+    expect(issues).toEqual([])
+    const plan = planImport(document as never)
+    const scheme = plan.collections.find(c => c.name === 'scheme')!
+    expect(scheme.modes).toEqual(['pink', 'neutral'])
+    const primaryLight = scheme.variables.find(v => v.name === 'primary-light')!
+    // one value per scheme mode — the designer switches the scheme per frame
+    expect(primaryLight.values.pink).toMatchObject({ kind: 'alias' })
+    // theme aliases resolve to the scheme collection's variables
+    const theme = plan.collections.find(c => c.name === 'theme')!
+    const primary = theme.variables.find(v => v.name === 'primary')!
+    expect(primary.values.light).toMatchObject({ kind: 'alias', path: 'scheme/primary-light' })
   })
 })

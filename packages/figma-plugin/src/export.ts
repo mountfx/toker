@@ -44,6 +44,7 @@ export function exportResolverDoc(figma: FigmaOutput): ExportResult {
         const segments = variable.name.split('/')
         const raw = variable.values[collection.modes[0]]
         if (raw === undefined) continue
+        checkRoundTrip(variable.name, `${collection.name}/${variable.name}`, warnings)
         insertToken(tokens, segments, tokenValue(raw, { collections: figma.collections, warnings, stats }, `${collection.name}/${variable.name}`), variable)
       }
       doc.sets![collection.name] = { sources: [tokens] }
@@ -56,15 +57,17 @@ export function exportResolverDoc(figma: FigmaOutput): ExportResult {
           const segments = variable.name.split('/')
           const raw = variable.values[mode] ?? variable.values[collection.modes[0]]
           if (raw === undefined) continue
+          checkRoundTrip(variable.name, `${collection.name}/${variable.name} (${mode})`, warnings)
           insertToken(tokens, segments, tokenValue(raw, { collections: figma.collections, warnings, stats }, `${collection.name}/${variable.name} (${mode})`), variable)
         }
         contexts[mode] = [tokens]
       }
       doc.modifiers![collection.name] = { contexts }
     }
-    doc.resolutionOrder.push({ $ref: `#/sets/${collection.name}` })
     if (modeNames.length > 1) {
       doc.resolutionOrder.push({ $ref: `#/modifiers/${collection.name}` })
+    } else {
+      doc.resolutionOrder.push({ $ref: `#/sets/${collection.name}` })
     }
   }
 
@@ -74,6 +77,13 @@ export function exportResolverDoc(figma: FigmaOutput): ExportResult {
   doc.resolutionOrder = [...sets, ...mods]
 
   return { document: doc, warnings, stats }
+}
+
+/** dots are the alias path separator — a name containing one cannot round-trip */
+function checkRoundTrip(name: string, label: string, warnings: string[]): void {
+  if (name.includes('.')) {
+    warnings.push(`${label}: figma name "${name}" cannot round-trip through DTCG alias paths (dots are separators) — exported as-is`)
+  }
 }
 
 function insertToken(tokens: Record<string, unknown>, segments: string[], value: unknown, variable?: FigmaVariable): void {
@@ -108,15 +118,15 @@ function tokenValue(raw: unknown, ctx: ExtractCtx, label: string): unknown {
     if (isAliasValue(colorPart)) {
       const dotPath = colorPart.$alias.split('/').join('.')
       if (typeof opacityPart === 'number') {
-        return { colorSpace: 'srgb', components: { $ref: `#/${dotPath}/$value/components` }, alpha: opacityPart / 100 }
+        return { colorSpace: 'srgb', components: { $ref: `#/${colorPart.$alias}/$value/components` }, alpha: opacityPart / 100 }
       }
       if (isAliasValue(opacityPart)) {
-        const alphaPath = opacityPart.$alias.split('/').join('.')
-        return { colorSpace: 'srgb', components: { $ref: `#/${dotPath}/$value/components` }, alpha: { $ref: `#/${alphaPath}/$value` } }
+        return { colorSpace: 'srgb', components: { $ref: `#/${colorPart.$alias}/$value/components` }, alpha: { $ref: `#/${opacityPart.$alias}/$value` } }
       }
       ctx.warnings.push(`${label}: unsupported composed opacity`)
       return `{${dotPath}}`
     }
+    const native = isColorValue(colorPart) ? (colorPart as Color) : undefined
     if (typeof colorPart === 'string' && HEX_RE.test(colorPart)) {
       const base = hexToColor(colorPart)
       let resolved: number | null = null
@@ -131,6 +141,17 @@ function tokenValue(raw: unknown, ctx: ExtractCtx, label: string): unknown {
       }
       const finalAlpha = resolved === null ? (base.alpha ?? 1) : resolved * (base.alpha ?? 1)
       return finalAlpha < 1 ? { ...base, alpha: finalAlpha } : { ...base, alpha: undefined }
+    }
+    if (native !== undefined) {
+      // component-native composed color — apply the opacity directly
+      let resolved: number | null = null
+      if (typeof opacityPart === 'number') resolved = opacityPart / 100
+      else if (isAliasValue(opacityPart)) {
+        resolved = resolveOpacityAlias(opacityPart.$alias, ctx)
+        if (resolved === null) ctx.warnings.push(`${label}: composed opacity unresolvable`)
+      }
+      const finalAlpha = resolved === null ? (native.alpha ?? 1) : resolved * (native.alpha ?? 1)
+      return finalAlpha < 1 ? { ...native, alpha: finalAlpha } : { ...native, alpha: undefined }
     }
     ctx.warnings.push(`${label}: unsupported composed color — exported as-is`)
     return colorPart
