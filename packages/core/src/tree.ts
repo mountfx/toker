@@ -10,7 +10,61 @@ export const EXT_KEY = 'dev.token-schema'
 /** DTCG literals plus the profile's string/boolean types (Figma requires them) */
 export type TreeLiteral = Color | DimensionValue | number | boolean | string | string[]
 
-export type TreeValue = TreeLiteral | string /* `{dot.path}` alias or math expression */
+/** a color aliased by JSON Pointer (DTCG §7.3 property-level reference) with an alpha override */
+export interface ColorAliasValue {
+  colorSpace: 'srgb'
+  components: { $ref: string }
+  alpha?: number | { $ref: string }
+}
+
+/** a token-level JSON Pointer reference (DTCG §7.1.2 — read-side; we write curly-form aliases) */
+export interface PointerRefValue {
+  $ref: string
+}
+
+export type TreeValue = TreeLiteral | ColorAliasValue | PointerRefValue | string /* `{dot.path}` alias or math expression */
+
+/** RFC 6901 pointer → document segments: '#/a/b' → ['a', 'b'], with ~0/~1 unescaped */
+export function pointerToSegments(pointer: string): string[] | undefined {
+  if (!pointer.startsWith('#/')) return undefined
+  return pointer
+    .slice(2)
+    .split('/')
+    .map(segment => segment.replace(/~1/g, '/').replace(/~0/g, '~'))
+}
+
+/** document segments → RFC 6901 pointer, with ~ and / escaped */
+export function segmentsToPointer(segments: string[]): string {
+  return '#' + segments.map(segment => '/' + segment.replace(/~/g, '~0').replace(/\//g, '~1')).join('')
+}
+
+/** '#/a/b/$value/components' → ['a', 'b'] — the color a composed value aliases */
+export function colorRefSegments(pointer: string): string[] | undefined {
+  const segments = pointerToSegments(pointer)
+  if (segments === undefined || segments.length < 3) return undefined
+  if (segments[segments.length - 1] !== 'components' || segments[segments.length - 2] !== '$value') return undefined
+  return segments.slice(0, -2)
+}
+
+/** '#/a/b' or '#/a/b/$value' → ['a', 'b'] — the token a reference addresses */
+export function tokenRefSegments(pointer: string): string[] | undefined {
+  const segments = pointerToSegments(pointer)
+  if (segments === undefined || segments.length < 1) return undefined
+  if (segments[segments.length - 1] === '$value') return segments.slice(0, -1)
+  return segments
+}
+
+export function isColorAliasValue(v: unknown): v is ColorAliasValue {
+  return (
+    typeof v === 'object' && v !== null && 'colorSpace' in v &&
+    typeof (v as ColorAliasValue).components === 'object' && (v as ColorAliasValue).components !== null &&
+    '$ref' in ((v as ColorAliasValue).components as object)
+  )
+}
+
+export function isPointerRefValue(v: unknown): v is PointerRefValue {
+  return typeof v === 'object' && v !== null && '$ref' in v
+}
 
 /** a `{dot.path}` alias string — tree-value syntax, one home */
 export function isAliasString(v: unknown): boolean {

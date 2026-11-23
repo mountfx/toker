@@ -21,7 +21,10 @@ const TREE: Tree = {
       light: { $type: 'color', $value: { colorSpace: 'srgb', components: [0.0431, 0.3412, 0.8157], hex: '#0b57d0' } },
       dark: { $type: 'color', $value: { colorSpace: 'srgb', components: [0.5412, 0.7059, 0.9725], hex: '#8ab4f8' } }
     },
-    Muted: { $type: 'color', $value: '{Color.Primary}', $extensions: { 'dev.token-schema': { alpha: 0.5 } } }
+    Muted: {
+      $type: 'color',
+      $value: { colorSpace: 'srgb', components: { $ref: '#/Color/Primary/$value/components' }, alpha: 0.5 }
+    }
   },
   Layout: {
     $extensions: { 'dev.token-schema': { modes: ['Default'] } },
@@ -143,6 +146,81 @@ describe('kotlin target', () => {
   it('renders color ops through lerp-style helpers', () => {
     expect(kt).toContain('val accent: androidx.compose.ui.graphics.Color get() = androidx.compose.ui.graphics.Color.oklabMix(androidx.compose.ui.graphics.Color(0xFF0B57D0), androidx.compose.ui.graphics.Color(0xFFFFFFFF), 0.5f)')
     expect(kt).toContain('private fun androidx.compose.ui.graphics.Color.oklabMix(')
+  })
+})
+
+describe('composed colors and pointer refs (walker normalization)', () => {
+  it('normalizes composed colors to alias + provenance.alpha', () => {
+    const tree: Tree = {
+      Color: {
+        $extensions: { 'dev.token-schema': { modes: ['Default'] } },
+        base: { $type: 'color', $value: { colorSpace: 'srgb', components: [1, 0, 0], hex: '#ff0000' } },
+        faded: {
+          $type: 'color',
+          $value: { colorSpace: 'srgb', components: { $ref: '#/Color/base/$value/components' }, alpha: 0.5 }
+        },
+        wash: {
+          $type: 'color',
+          $value: {
+            colorSpace: 'srgb',
+            components: { $ref: '#/Color/base/$value/components' },
+            alpha: { $ref: '#/Opacity/half/$value' }
+          }
+        }
+      },
+      Opacity: { $extensions: { 'dev.token-schema': { modes: ['Default'] } }, half: { $type: 'number', $value: 50 } }
+    }
+    const css = find('tailwind').render(tree)
+    expect(css.files[0]?.content).toContain('  --faded: color-mix(in oklab, var(--base) 50%, transparent);')
+    // the referenced alpha token holds figma's percentage (50 = 50%) → ×1%
+    expect(css.files[0]?.content).toContain('  --wash: color-mix(in oklab, var(--base) calc(var(--half) * 1%), transparent);')
+    expect(css.warnings).toEqual([])
+  })
+
+  it('resolves pointers through alias chains', () => {
+    const tree: Tree = {
+      A: {
+        $extensions: { 'dev.token-schema': { modes: ['Default'] } },
+        base: { $type: 'color', $value: { colorSpace: 'srgb', components: [0, 0, 1], hex: '#0000ff' } },
+        alias: { $type: 'color', $value: '{A.base}' },
+        ref: {
+          $type: 'color',
+          $value: { colorSpace: 'srgb', components: { $ref: '#/A/alias/$value/components' }, alpha: 0.25 }
+        }
+      }
+    }
+    const css = find('tailwind').render(tree)
+    // the pointer resolves one hop — the alias chain resolves in the target (css cascade, swift refs)
+    expect(css.files[0]?.content).toContain('  --ref: color-mix(in oklab, var(--alias) 25%, transparent);')
+  })
+
+  it('reads token-level $ref values (DTCG §7.1.2 read-side)', () => {
+    const tree: Tree = {
+      A: {
+        $extensions: { 'dev.token-schema': { modes: ['Default'] } },
+        base: { $type: 'color', $value: { colorSpace: 'srgb', components: [0, 1, 0], hex: '#00ff00' } },
+        pointer: { $type: 'color', $value: { $ref: '#/A/base' } },
+        anchored: { $type: 'color', $value: { $ref: '#/A/base/$value' } }
+      }
+    }
+    const css = find('tailwind').render(tree)
+    expect(css.files[0]?.content).toContain('  --pointer: var(--base);')
+    expect(css.files[0]?.content).toContain('  --anchored: var(--base);')
+    expect(css.warnings).toEqual([])
+  })
+
+  it('warns on invalid pointers and skips the token', () => {
+    const tree: Tree = {
+      X: {
+        $extensions: { 'dev.token-schema': { modes: ['Default'] } },
+        bad: { $type: 'color', $value: { $ref: 'not-a-pointer' } },
+        ok: { $type: 'number', $value: 1 }
+      }
+    }
+    const css = find('tailwind').render(tree)
+    expect(css.warnings.some(w => w.includes('invalid pointer'))).toBe(true)
+    expect(css.files[0]?.content).not.toContain('--bad:')
+    expect(css.files[0]?.content).toContain('--ok: 1;')
   })
 })
 

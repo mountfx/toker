@@ -1,4 +1,7 @@
-import { EXT_KEY, isTreeToken, extOf, type Tree, type TreeAxis, type TreeToken, type TreeValue } from '../tree'
+import {
+  EXT_KEY, isColorAliasValue, isPointerRefValue, isTreeToken, colorRefSegments, tokenRefSegments,
+  extOf, type Tree, type TreeAxis, type TreeToken, type TreeValue
+} from '../tree'
 
 /**
  * Flattens a DTCG tree into renderable entries. The tree's own metadata
@@ -10,6 +13,7 @@ import { EXT_KEY, isTreeToken, extOf, type Tree, type TreeAxis, type TreeToken, 
 export interface Provenance {
   formula?: string
   colorOp?: Record<string, unknown>
+  /** alpha override on an alias — normalized from the composed value shape */
   alpha?: number | string
   offset?: string | number
 }
@@ -51,17 +55,58 @@ export function walkTree(tree: Tree): WalkResult {
   return { entries, warnings }
 }
 
-type ProvenanceCarrier = TreeToken & { $extensions?: { [EXT_KEY]?: Record<string, unknown> } }
-
 function provenanceOf(token: TreeToken): Provenance | undefined {
   const ext = extOf(token)
   if (ext === undefined) return undefined
   const prov: Provenance = {}
   if (ext.formula !== undefined) prov.formula = ext.formula
   if (ext.colorOp !== undefined) prov.colorOp = ext.colorOp
-  if (ext.alpha !== undefined) prov.alpha = ext.alpha
   if (ext.offset !== undefined) prov.offset = ext.offset
   return Object.keys(prov).length > 0 ? prov : undefined
+}
+
+/**
+ * Normalizes a token's value into the internal entry representation:
+ * composed colors (colorSpace + components pointer + alpha) become an alias
+ * string plus provenance.alpha, and token-level JSON Pointer references
+ * (read-side, DTCG §7.1.2) become `{dot.path}` alias strings. Resolution and
+ * warnings stay downstream — this is pure shape conversion.
+ */
+function normalizeValue(
+  token: TreeToken,
+  warnings: string[],
+  label: string
+): { value: TreeValue; alpha?: number | string } | undefined {
+  const value = token.$value
+  if (isColorAliasValue(value)) {
+    const segments = colorRefSegments(value.components.$ref)
+    if (segments === undefined) {
+      warnings.push(`${label}: invalid components pointer "${value.components.$ref}" — skipped`)
+      return undefined
+    }
+    const alias = `{${segments.join('.')}}`
+    let alpha: number | string | undefined
+    if (typeof value.alpha === 'number') {
+      alpha = value.alpha
+    } else if (value.alpha !== undefined) {
+      const alphaSegments = tokenRefSegments(value.alpha.$ref)
+      if (alphaSegments === undefined) {
+        warnings.push(`${label}: invalid alpha pointer "${value.alpha.$ref}" — emitted without alpha`)
+      } else {
+        alpha = `{${alphaSegments.join('.')}}`
+      }
+    }
+    return { value: alias, alpha }
+  }
+  if (isPointerRefValue(value)) {
+    const segments = tokenRefSegments(value.$ref)
+    if (segments === undefined) {
+      warnings.push(`${label}: invalid pointer "${value.$ref}" — skipped`)
+      return undefined
+    }
+    return { value: `{${segments.join('.')}}` }
+  }
+  return { value }
 }
 
 function walkGroup(
@@ -77,15 +122,20 @@ function walkGroup(
     const path = [...prefix, key]
     const label = path.join('.')
     if (isTreeToken(child)) {
-      entries.push({
+      const normalized = normalizeValue(child, warnings, label)
+      if (normalized === undefined) continue
+      const provenance = provenanceOf(child)
+      const entry: WalkEntry = {
         path,
         modes,
         axes,
         type: child.$type,
-        value: child.$value,
-        modeMap: false,
-        provenance: provenanceOf(child as ProvenanceCarrier)
-      })
+        value: normalized.value,
+        modeMap: false
+      }
+      const merged: Provenance = { ...provenance, ...(normalized.alpha !== undefined ? { alpha: normalized.alpha } : {}) }
+      if (Object.keys(merged).length > 0) entry.provenance = merged
+      entries.push(entry)
       continue
     }
     const ext = extOf(child)
@@ -99,9 +149,12 @@ function walkGroup(
           warnings.push(`${label}: mode-map child "${mode}" is not a token — skipped`)
           continue
         }
-        value[mode] = modeChild.$value
-        const prov = provenanceOf(modeChild as ProvenanceCarrier)
-        if (prov !== undefined) modeProvenance[mode] = prov
+        const normalized = normalizeValue(modeChild, warnings, `${label} (${mode})`)
+        if (normalized === undefined) continue
+        value[mode] = normalized.value
+        const prov = provenanceOf(modeChild)
+        const merged: Provenance = { ...prov, ...(normalized.alpha !== undefined ? { alpha: normalized.alpha } : {}) }
+        if (Object.keys(merged).length > 0) modeProvenance[mode] = merged
       }
       if (Object.keys(value).length === 0) {
         warnings.push(`${label}: empty mode map — skipped`)
