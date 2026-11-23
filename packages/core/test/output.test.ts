@@ -52,7 +52,8 @@ describe('registry', () => {
 describe('json target', () => {
   it('passes the DTCG tree through verbatim', () => {
     const result = find('json').render(TREE)
-    expect(result.files[0]?.content).toBe(JSON.stringify(TREE, null, 2) + '\n')
+    const stamped = { $schema: 'https://unpkg.com/@token-schema/core@0.4.0/schemas/tree.schema.json', ...TREE }
+    expect(result.files[0]?.content).toBe(JSON.stringify(stamped, null, 2) + '\n')
   })
 })
 

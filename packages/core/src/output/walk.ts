@@ -46,6 +46,7 @@ export function walkTree(tree: Tree): WalkResult {
   const warnings: string[] = []
 
   for (const [collectionKey, collection] of Object.entries(tree)) {
+    if (collectionKey.startsWith('$')) continue
     const ext = extOf(collection)
     const modes = ext?.modes !== undefined && Array.isArray(ext.modes) && ext.modes.length > 0 ? ext.modes : ['Default']
     const axes = ext?.axes

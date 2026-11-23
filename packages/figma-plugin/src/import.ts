@@ -147,6 +147,7 @@ export function planImport(tree: Tree): ImportPlan {
   const collections: ImportCollection[] = []
 
   for (const [collectionKey, collection] of Object.entries(tree)) {
+    if (collectionKey.startsWith('$')) continue
     const ext = extOf(collection)
     const rawModes = ext?.modes
     const modes =
