@@ -52,9 +52,19 @@ describe('exportTokenTree', () => {
     expect(warnings).toEqual([])
     expect(stats.composed).toBe(2)
     const color = tree.Color as any
-    expect(color.faded.$value).toBe('{Color.base}')
-    expect(color.faded.$extensions[EXT_KEY].alpha).toBe(0.5)
-    expect(color.wash.$extensions[EXT_KEY].alpha).toBe('{Opacity.half}')
+    // composed colors are DTCG property-level references (§7.3): the alias
+    // points into the target's components, alpha rides on the value
+    expect(color.faded.$value).toEqual({
+      colorSpace: 'srgb',
+      components: { $ref: '#/Color/base/$value/components' },
+      alpha: 0.5
+    })
+    expect(color.wash.$value).toEqual({
+      colorSpace: 'srgb',
+      components: { $ref: '#/Color/base/$value/components' },
+      alpha: { $ref: '#/Opacity/half/$value' }
+    })
+    expect(color.faded.$extensions).toBeUndefined()
   })
 
   it('bakes literal colors with aliased opacity into the alpha field', () => {

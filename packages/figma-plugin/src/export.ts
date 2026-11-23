@@ -1,4 +1,4 @@
-import { EXT_KEY, hexToColor, isColorValue, isHex, type Color, type Tree, type TreeExtensions, type TreeGroup, type TreeToken } from '@token-schema/core'
+import { EXT_KEY, hexToColor, isColorValue, isHex, segmentsToPointer, type Color, type Tree, type TreeExtensions, type TreeGroup, type TreeToken } from '@token-schema/core'
 
 /** palette-shaped hex: figma colors are 6/8-digit (core's isHex also allows 3-digit) */
 const HEX_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
@@ -47,15 +47,12 @@ export function serializeDescription(provenance: Record<string, unknown>, descri
   return description !== undefined && description.length > 0 ? `${PROVENANCE_PREFIX}${json}\n${description}` : `${PROVENANCE_PREFIX}${json}`
 }
 
-function figmaPathToDot(figmaPath: string, warnings: string[], label: string): string {
-  if (figmaPath.includes('.')) {
+function figmaPathToSegments(figmaPath: string, warnings: string[], label: string): string[] {
+  const segments = figmaPath.split('/')
+  if (segments.some(s => s.includes('.'))) {
     warnings.push(`${label}: alias "${figmaPath}" contains "." — dot-paths cannot round-trip names with dots`)
   }
-  return figmaPath.split('/').join('.')
-}
-
-function alphaByte(color: Color): number {
-  return Math.round((color.alpha ?? 1) * 255)
+  return segments
 }
 
 /** bakes a 0–1 fraction into the color; opaque colors carry no alpha key */
@@ -71,29 +68,39 @@ interface Ctx {
   stats: ExportStats
 }
 
-function valueToToken(value: FigmaValue, ctx: Ctx): TreeToken['$value'] | { ref: string; alpha?: number | string } {
+function valueToToken(value: FigmaValue, ctx: Ctx): TreeToken['$value'] {
   if (isAliasValue(value)) {
     ctx.stats.aliases++
-    return { ref: figmaPathToDot(value.$alias, ctx.warnings, ctx.label) }
+    return `{${figmaPathToSegments(value.$alias, ctx.warnings, ctx.label).join('.')}}`
   }
   if (isComposedValue(value)) {
     ctx.stats.composed++
     // composed: an aliased (or literal) color with an opacity override —
-    // figma's opacity is a percentage (0–100); the tree's alpha is a 0–1 fraction
+    // figma's opacity is a percentage (0–100); the tree's alpha is a 0–1
+    // fraction. the alias is a DTCG property-level reference into the
+    // aliased color's components
     const colorPart = value.color
     const opacityPart = value.opacity
     if (isAliasValue(colorPart)) {
-      const ref = figmaPathToDot(colorPart.$alias, ctx.warnings, ctx.label)
+      const componentsPointer = segmentsToPointer([
+        ...figmaPathToSegments(colorPart.$alias, ctx.warnings, ctx.label),
+        '$value',
+        'components'
+      ])
       if (typeof opacityPart === 'number') {
-        return { ref, alpha: opacityPart / 100 }
+        return { colorSpace: 'srgb', components: { $ref: componentsPointer }, alpha: opacityPart / 100 }
       }
       if (isAliasValue(opacityPart)) {
         // preserve the reference — figma resolves the aliased numeric variable
-        // per mode; the tree's alpha reference is a braced {alias} string
-        return { ref, alpha: `{${figmaPathToDot(opacityPart.$alias, ctx.warnings, ctx.label)}}` }
+        // per mode; the alpha reference points at the token's value
+        return {
+          colorSpace: 'srgb',
+          components: { $ref: componentsPointer },
+          alpha: { $ref: segmentsToPointer([...figmaPathToSegments(opacityPart.$alias, ctx.warnings, ctx.label), '$value']) }
+        }
       }
       ctx.warnings.push(`${ctx.label}: unsupported composed opacity — exported without alpha`)
-      return { ref }
+      return { colorSpace: 'srgb', components: { $ref: componentsPointer } }
     }
     if (isColorValue(colorPart) || (typeof colorPart === 'string' && HEX_RE.test(colorPart))) {
       // figma's own constraint: a literal color can only pair with an aliased
@@ -176,7 +183,7 @@ export function exportTokenTree(figma: FigmaOutput): ExportResult {
       const provenance = parsedVariable.provenance
 
       // per-mode values; identical values collapse to a plain token
-      const perMode: Record<string, TreeToken['$value'] | { ref: string; alpha?: number | string }> = {}
+      const perMode: Record<string, TreeToken['$value']> = {}
       for (const mode of collection.modes) {
         const raw = variable.values[mode]
         if (raw === undefined) continue
@@ -207,34 +214,22 @@ export function exportTokenTree(figma: FigmaOutput): ExportResult {
         current[last] = token
       }
 
-      const buildToken = (value: TreeToken['$value'], alpha?: number | string): TreeToken => {
+      // alpha lives in the value shape now (composed colors) — provenance
+      // extensions carry only formula/colorOp
+      const buildToken = (value: TreeToken['$value']): TreeToken => {
         const token: TreeToken = { $type: variable.type === 'COLOR' ? 'color' : figmaTypeToTree(variable.type), $value: value }
         if (parsedVariable.description !== undefined) token.$description = parsedVariable.description
-        const merged: Record<string, unknown> = { ...provenance }
-        if (alpha !== undefined) merged.alpha = alpha
-        if (Object.keys(merged).length > 0) token.$extensions = { [EXT_KEY]: merged }
+        if (Object.keys(provenance).length > 0) token.$extensions = { [EXT_KEY]: { ...provenance } }
         return token
       }
 
-      const isRefShape = (v: unknown): v is { ref: string; alpha?: number | string } =>
-        typeof v === 'object' && v !== null && 'ref' in v
-
       const collapsed = modeEntries.length === 1 || modeEntries.every(([, v]) => deepEqual(v, modeEntries[0][1]))
       if (collapsed) {
-        const first = modeEntries[0][1]
-        if (isRefShape(first)) {
-          insert([...variable.name.split('/')], buildToken(`{${first.ref}}`, first.alpha))
-        } else {
-          insert([...variable.name.split('/')], buildToken(first))
-        }
+        insert([...variable.name.split('/')], buildToken(modeEntries[0][1]))
       } else {
         const group: Record<string, unknown> = { $extensions: { [EXT_KEY]: { modeMap: true } } }
         for (const [mode, value] of modeEntries) {
-          if (isRefShape(value)) {
-            group[mode] = buildToken(`{${value.ref}}`, value.alpha)
-          } else {
-            group[mode] = buildToken(value)
-          }
+          group[mode] = buildToken(value)
         }
         insert([...variable.name.split('/')], group as unknown as TreeToken)
       }

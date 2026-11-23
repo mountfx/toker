@@ -1,10 +1,11 @@
-import { extOf, isAliasString, isTreeToken, type Tree, type TreeToken, type Color } from '@token-schema/core'
+import { colorRefSegments, extOf, isAliasString, isColorAliasValue, isPointerRefValue, isTreeToken, tokenRefSegments, type Color, type Tree, type TreeToken } from '@token-schema/core'
 import type { FigmaVarType } from './figma-types'
 
 /**
  * DTCG tree → import plan. Collections come from the top-level groups, modes
  * from the tree metadata, per-mode values from mode-map groups, aliases from
- * `{dot.path}` strings and composed colors from alpha overrides. Provenance
+ * `{dot.path}` strings and composed colors from property-level component
+ * references. Provenance
  * and descriptions ride back into Figma's description fields.
  */
 
@@ -12,7 +13,7 @@ export interface ImportAlias {
   kind: 'alias'
   /** figma alias path, segments joined with '/' */
   path: string
-  /** composed-color alpha override: 0–1 fraction, or `{dot.path}` to a numeric token */
+  /** composed-color alpha override: 0–1 fraction, or the figma path of a numeric token */
   alpha?: number | string
 }
 
@@ -87,9 +88,39 @@ function dotToFigmaPath(dotPath: string): string {
 function toImportValue(token: TreeToken, warnings: string[], label: string): ImportValue {
   const ext = extOf(token)
   const value = token.$value
+  if (isColorAliasValue(value)) {
+    // composed color: the components pointer addresses the aliased token
+    const segments = colorRefSegments(value.components.$ref)
+    if (segments === undefined) {
+      warnings.push(`${label}: invalid components pointer "${value.components.$ref}" — variable stays unset`)
+      return { kind: 'literal', value: '' }
+    }
+    const alias: ImportAlias = { kind: 'alias', path: segments.join('/') }
+    if (value.alpha !== undefined) {
+      if (typeof value.alpha === 'number') {
+        alias.alpha = value.alpha
+      } else {
+        const alphaSegments = tokenRefSegments(value.alpha.$ref)
+        if (alphaSegments === undefined) {
+          warnings.push(`${label}: invalid alpha pointer "${value.alpha.$ref}" — emitted without alpha`)
+        } else {
+          alias.alpha = alphaSegments.join('/')
+        }
+      }
+    }
+    return alias
+  }
+  if (isPointerRefValue(value)) {
+    // token-level JSON Pointer reference (DTCG §7.1.2) — read-side support
+    const segments = tokenRefSegments(value.$ref)
+    if (segments === undefined) {
+      warnings.push(`${label}: invalid pointer "${value.$ref}" — variable stays unset`)
+      return { kind: 'literal', value: '' }
+    }
+    return { kind: 'alias', path: segments.join('/') }
+  }
   if (isAliasString(value)) {
     const alias: ImportAlias = { kind: 'alias', path: dotToFigmaPath((value as string).trim().slice(1, -1)) }
-    if (ext?.alpha !== undefined) alias.alpha = ext.alpha
     if (ext?.offset !== undefined) {
       warnings.push(`${label}: offsets are not representable in figma variables — dropped`)
     }
@@ -164,7 +195,7 @@ function walk(
       const tokenExt = extOf(token)
       const provenance = tokenExt === undefined
         ? undefined
-        : Object.fromEntries(Object.entries(tokenExt).filter(([k]) => k !== 'alpha' && k !== 'offset'))
+        : Object.fromEntries(Object.entries(tokenExt).filter(([k]) => k !== 'offset'))
       out.push({
         name,
         type: treeTypeToFigma(token.$type),

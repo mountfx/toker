@@ -242,7 +242,7 @@ async function importTree(tree: Tree): Promise<{ count: number; failures: string
                   continue
                 }
               } else {
-                const numeric = varMap.get(value.alpha.slice(1, -1).split('.').join('/'))
+                const numeric = varMap.get(value.alpha)
                 if (numeric) {
                   variable.setValueForMode(modeId, {
                     color: { type: 'VARIABLE_ALIAS', id: target.id },

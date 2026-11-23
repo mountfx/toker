@@ -11,8 +11,18 @@ const TREE: Tree = {
       dark: { $type: 'color', $value: { colorSpace: 'srgb', components: [0.0431, 0.0431, 0.0431], hex: '#0b0b0b' } }
     },
     fg: { $type: 'color', $value: '{Color.bg}' },
-    faded: { $type: 'color', $value: '{Color.fg}', $extensions: { [EXT_KEY]: { alpha: 0.5 } } },
-    wash: { $type: 'color', $value: '{Color.fg}', $extensions: { [EXT_KEY]: { alpha: '{Opacity.half}' } } }
+    faded: {
+      $type: 'color',
+      $value: { colorSpace: 'srgb', components: { $ref: '#/Color/fg/$value/components' }, alpha: 0.5 }
+    },
+    wash: {
+      $type: 'color',
+      $value: {
+        colorSpace: 'srgb',
+        components: { $ref: '#/Color/fg/$value/components' },
+        alpha: { $ref: '#/Opacity/half/$value' }
+      }
+    }
   },
   Opacity: {
     $extensions: { [EXT_KEY]: { modes: ['Default'] } },
@@ -51,7 +61,7 @@ describe('planImport', () => {
     const faded = color.variables.find(v => v.name === 'faded')!
     expect(faded.values.dark).toEqual({ kind: 'alias', path: 'Color/fg', alpha: 0.5 })
     const wash = color.variables.find(v => v.name === 'wash')!
-    expect(wash.values.light).toEqual({ kind: 'alias', path: 'Color/fg', alpha: '{Opacity.half}' })
+    expect(wash.values.light).toEqual({ kind: 'alias', path: 'Color/fg', alpha: 'Opacity/half' })
     const half = plan.collections.find(c => c.name === 'Opacity')!.variables.find(v => v.name === 'half')!
     expect(half.type).toBe('FLOAT')
     expect(half.values.Default).toEqual({ kind: 'literal', value: 50 })
