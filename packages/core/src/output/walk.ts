@@ -20,7 +20,7 @@ export interface WalkEntry {
   /** the collection's figma mode names, verbatim */
   modes: string[]
   /** the collection's axis contexts, when declared */
-  dimensions?: Record<string, TreeAxis>
+  axes?: Record<string, TreeAxis>
   type: string
   /** a single collapsed value, or a per-mode map keyed by figma mode names */
   value: TreeValue | Record<string, TreeValue>
@@ -44,8 +44,8 @@ export function walkTree(tree: Tree): WalkResult {
   for (const [collectionKey, collection] of Object.entries(tree)) {
     const ext = extOf(collection)
     const modes = ext?.modes !== undefined && Array.isArray(ext.modes) && ext.modes.length > 0 ? ext.modes : ['Default']
-    const dimensions = ext?.dimensions
-    walkGroup(collection, [collectionKey], modes, dimensions, entries, warnings)
+    const axes = ext?.axes
+    walkGroup(collection, [collectionKey], modes, axes, entries, warnings)
   }
 
   return { entries, warnings }
@@ -68,7 +68,7 @@ function walkGroup(
   group: Record<string, unknown>,
   prefix: string[],
   modes: string[],
-  dimensions: Record<string, TreeAxis> | undefined,
+  axes: Record<string, TreeAxis> | undefined,
   entries: WalkEntry[],
   warnings: string[]
 ): void {
@@ -80,7 +80,7 @@ function walkGroup(
       entries.push({
         path,
         modes,
-        dimensions,
+        axes,
         type: child.$type,
         value: child.$value,
         modeMap: false,
@@ -107,7 +107,7 @@ function walkGroup(
         warnings.push(`${label}: empty mode map — skipped`)
         continue
       }
-      entries.push({ path, modes, dimensions, type: modeType(child as Record<string, unknown>, warnings, label), value, modeMap: true, modeProvenance: Object.keys(modeProvenance).length > 0 ? modeProvenance : undefined })
+      entries.push({ path, modes, axes, type: modeType(child as Record<string, unknown>, warnings, label), value, modeMap: true, modeProvenance: Object.keys(modeProvenance).length > 0 ? modeProvenance : undefined })
       continue
     }
     if (typeof child === 'object' && child !== null) {
@@ -115,7 +115,7 @@ function walkGroup(
         warnings.push(`${label}: empty group — skipped`)
         continue
       }
-      walkGroup(child as Record<string, unknown>, path, modes, dimensions, entries, warnings)
+      walkGroup(child as Record<string, unknown>, path, modes, axes, entries, warnings)
     } else {
       warnings.push(`${label}: unsupported value — skipped`)
     }

@@ -4,7 +4,7 @@ import { EXT_KEY, type Tree } from '@token-schema/core'
 
 const TREE: Tree = {
   Color: {
-    $extensions: { [EXT_KEY]: { modes: ['light', 'dark'], dimensions: { theme: { resolve: 'mode', values: ['light', 'dark'] } } } },
+    $extensions: { [EXT_KEY]: { modes: ['light', 'dark'], axes: { theme: { encoding: 'mode', values: ['light', 'dark'] } } } },
     bg: {
       $extensions: { [EXT_KEY]: { modeMap: true } },
       light: { $type: 'color', $value: { colorSpace: 'srgb', components: [1, 1, 1], hex: '#ffffff' } },

@@ -127,7 +127,7 @@ describe('exportTokenTree', () => {
         name: 'Layout',
         modes: ['Default'],
         hiddenFromPublishing: false,
-        description: serializeDescription({ dimensions: { theme: { resolve: 'mode', values: ['light', 'dark'] } } }),
+        description: serializeDescription({ axes: { theme: { encoding: 'mode', values: ['light', 'dark'] } } }),
         variables: [
           colorVar('radius', { Default: 10 }, undefined),
           { name: 'radius-sm', type: 'FLOAT', values: { Default: 6 }, description: serializeDescription({ formula: '{Layout.radius} * 0.6' }, 'small radius') } as FigmaVariable
@@ -138,7 +138,7 @@ describe('exportTokenTree', () => {
     expect(warnings).toEqual([])
     const layout = tree.Layout as any
     // collection metadata merges into the extensions
-    expect(layout.$extensions[EXT_KEY].dimensions).toEqual({ theme: { resolve: 'mode', values: ['light', 'dark'] } })
+    expect(layout.$extensions[EXT_KEY].axes).toEqual({ theme: { encoding: 'mode', values: ['light', 'dark'] } })
     expect(layout.$extensions[EXT_KEY].modes).toEqual(['Default'])
     expect(layout.$description).toBeUndefined()
     const radiusSm = layout['radius-sm']

@@ -54,9 +54,9 @@ describe('schema targets', () => {
     const { tree } = schemaTargets.find(t => t.name === 'shadcn-scheme')!.construct(DATA['shadcn-scheme'])
     const scheme = tree.Scheme as any
     expect(scheme.$extensions[EXT_KEY].modes).toEqual(['pink', 'neutral', 'red', 'crimson'])
-    expect(scheme.$extensions[EXT_KEY].dimensions).toMatchObject({
-      scheme: { resolve: 'mode' },
-      theme: { resolve: 'name' }
+    expect(scheme.$extensions[EXT_KEY].axes).toMatchObject({
+      scheme: { encoding: 'mode' },
+      theme: { encoding: 'name' }
     })
     // primary-light holds one value per scheme — the designer switches per frame
     expect(scheme['primary-light'].$extensions[EXT_KEY].modeMap).toBe(true)
@@ -97,7 +97,7 @@ describe('schema targets', () => {
 
   it('radix: alpha steps and light/dark palettes per scheme', () => {
     const target = schemaTargets.find(t => t.name === 'radix')!
-    expect(target.schemesVariants).toEqual(['light', 'dark'])
+    expect(target.paletteVariants).toEqual(['light', 'dark'])
     const { tree } = target.construct(DATA.radix)
     const color = tree.Color as any
     // variants produce {scheme}-{variant} groups with solid + alpha steps

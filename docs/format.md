@@ -6,7 +6,7 @@ v2 has two artifacts and a set of targets:
 
 - the **schema** — the authoring artifact. A target-agnostic program describing tokens, variant
   dimensions, references, derivations and data-driven families. It follows the W3C DTCG
-  conventions and extends them with a documented profile (`$variants`, `$dimensions`, `$family`,
+  conventions and extends them with a documented profile (`$variants`, `$axes`, `$family`,
   root `version`/`name`/`roles`).
 - the **tree** (`tokens.json`) — the interchange artifact. **DTCG-exact**: tokens, groups, typed
   values, `{dot.path}` aliases and sanctioned `$extensions` metadata. Produced by materializing a
@@ -41,7 +41,7 @@ resolve against; project data binds each role to a scheme. Everything else at th
 
 Token and group names MUST NOT begin with `$` and MUST NOT contain `{`, `}`, `.` or `/`
 (DTCG restrictions plus `/`, which is the Figma name-separator). Reserved `$`-properties:
-`$value`, `$type`, `$description`, `$variants`, `$dimensions`, `$family`, `$extensions`.
+`$value`, `$type`, `$description`, `$variants`, `$axes`, `$family`, `$extensions`.
 An object with a `$value` property is a **token**; an object without one is a **group**.
 
 ### 1.3 Tokens and values
@@ -91,16 +91,16 @@ everywhere).
 
 ### 1.4 Groups and scopes
 
-A group MAY carry `$description`, `$dimensions` and `$family`. `$dimensions` declares the **variant
+A group MAY carry `$description`, `$axes` and `$family`. `$axes` declares the **variant
 scope** of the group's subtree — the ordered axes everything inside lives in:
 
 ```jsonc
 "Mode": {
-  "$dimensions": { "theme": ["light", "dark"] },         // closed axis: values authored here
+  "$axes": { "theme": ["light", "dark"] },         // closed axis: values authored here
   "background": { … }
 },
 "Scheme": {
-  "$dimensions": { "scheme": "data", "theme": ["light", "dark"] },
+  "$axes": { "scheme": "data", "theme": ["light", "dark"] },
   "primary": { … }
 }
 ```
@@ -179,7 +179,7 @@ replaced, per value of its data axis, by one group named after the value. Two fo
 
 ```jsonc
 "scheme": {
-  "$family": { "dimension": "scheme", "steps": [50, 100, …, 950],
+  "$family": { "axis": "scheme", "steps": [50, 100, …, 950],
                "alphaSteps"?: ["a1", …], "variants"?: ["light", "dark"] }
 },
 "role": {
@@ -256,7 +256,7 @@ Materialization is a pure function of schema + data, deterministic in declaratio
     }
   },
   "Mode": {
-    "$extensions": { "dev.token-schema": { "modes": ["light", "dark"], "dimensions": {
+    "$extensions": { "dev.token-schema": { "modes": ["light", "dark"], "axes": {
       "theme": { "resolve": "mode", "values": ["light", "dark"] } } } },
     "background": {
       "$extensions": { "dev.token-schema": { "modeMap": true } },
@@ -287,7 +287,7 @@ Materialization is a pure function of schema + data, deterministic in declaratio
 | Field | On | Meaning |
 | --- | --- | --- |
 | `modes: string[]` | collection | the Figma mode names, verbatim; absent → single mode `Default` |
-| `dimensions: Record<axis, { resolve: "mode" \| "name", values: string[] }>` | collection | the axis contexts: which axes the collection's tokens vary on and how they are encoded |
+| `axes: Record<axis, { encoding: "mode" \| "name", values: string[] }>` | collection | the axis contexts: which axes the collection's tokens vary on and how they are encoded |
 | `modeMap: true` | group | the group's children are per-Figma-mode values (keys = mode names) |
 | `formula: string` | token | the math expression the value was evaluated from |
 | `colorOp: object` | token | the color op the value was evaluated from |
@@ -323,7 +323,7 @@ edit the base token, not the derived one.
 Uniform dimension policy, derived from the tree's `dimensions` metadata (a scope-less tree has
 none — everything is name-suffix encoded or plain):
 
-| Target | `resolve: "mode"` axis | `resolve: "name"` axes |
+| Target | `encoding: "mode"` axis | `encoding: "name"` axes |
 | --- | --- | --- |
 | tailwind (`globals.css`) | `:root` for the first mode value, `.<kebab value>` classes for the rest | folded into the flat custom-property name |
 | swiftui / kotlin | nested namespace (`enum Light` / `object Light`) per value | folded into identifiers |
@@ -345,7 +345,7 @@ Tokens without provenance render as literals — arbitrary Figma files degrade g
 
 - **DTCG-exact**: the tree — tokens, groups, typed values (`color` object form, `dimension`,
   `number`, `fontFamily`, `fontWeight`), `{dot.path}` aliases, `$extensions` payload.
-- **Profile extensions** (schema only, documented here): `$variants`, `$dimensions`, `$family`,
+- **Profile extensions** (schema only, documented here): `$variants`, `$axes`, `$family`,
   root `version`/`name`/`roles`, `string`/`boolean` value types (also used in the tree — Figma
   requires them; DTCG has no such types yet).
 - **Documented non-conformances**: the `tokens.json` filename (spec recommends `.tokens.json`);

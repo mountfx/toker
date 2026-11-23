@@ -20,7 +20,7 @@ const SHADCN = {
   roles: ['primary', 'neutral'],
   Color: {
     base: { white: { $type: 'color', $value: '#ffffff' } },
-    scheme: { $family: { dimension: 'scheme', steps: [50, 600, 950] } }
+    scheme: { $family: { axis: 'scheme', steps: [50, 600, 950] } }
   },
   Theme: {
     background: { $type: 'color', $variants: { theme: {
@@ -28,7 +28,7 @@ const SHADCN = {
       dark: { $value: '{Color.{neutral}.950}' } } } }
   },
   Mode: {
-    $dimensions: { theme: ['light', 'dark'] },
+    $axes: { theme: ['light', 'dark'] },
     background: { $type: 'color', $value: '{Theme.background-{theme}}' }
   },
   Layout: {
@@ -61,8 +61,8 @@ describe('construct', () => {
     const { tree } = construct(SHADCN, DATA)
     const mode = tree.Mode as Record<string, any>
     expect(mode.$extensions['dev.token-schema'].modes).toEqual(['light', 'dark'])
-    expect(mode.$extensions['dev.token-schema'].dimensions).toEqual({
-      theme: { resolve: 'mode', values: ['light', 'dark'] }
+    expect(mode.$extensions['dev.token-schema'].axes).toEqual({
+      theme: { encoding: 'mode', values: ['light', 'dark'] }
     })
     expect(mode.background.$extensions['dev.token-schema'].modeMap).toBe(true)
     expect(mode.background.light).toMatchObject({ $type: 'color', $value: '{Theme.background-light}' })
@@ -107,13 +107,13 @@ describe('construct', () => {
   it('rejects nested scopes, nested families, top-level families and bad names', () => {
     const nestedScope = construct({
       version: 2, name: 'x',
-      A: { $dimensions: { theme: ['light'] }, B: { $dimensions: { other: ['x'] }, c: { $value: 1 } } }
+      A: { $axes: { theme: ['light'] }, B: { $axes: { other: ['x'] }, c: { $value: 1 } } }
     }, DATA)
     expect(nestedScope.issues.some(i => i.includes('scopes cannot nest'))).toBe(true)
 
     const topLevelFamily = construct({
       version: 2, name: 'x',
-      scheme: { $family: { dimension: 'scheme', steps: [50] } }
+      scheme: { $family: { axis: 'scheme', steps: [50] } }
     }, DATA)
     expect(topLevelFamily.issues.some(i => i.includes('cannot be a top-level collection'))).toBe(true)
 
@@ -125,8 +125,8 @@ describe('construct', () => {
 
     const inconsistent = construct({
       version: 2, name: 'x',
-      A: { $dimensions: { theme: ['light', 'dark'] }, a: { $value: 1 } },
-      B: { $dimensions: { theme: ['light'] }, b: { $value: 1 } }
+      A: { $axes: { theme: ['light', 'dark'] }, a: { $value: 1 } },
+      B: { $axes: { theme: ['light'] }, b: { $value: 1 } }
     }, DATA)
     expect(inconsistent.issues.some(i => i.includes('different values elsewhere'))).toBe(true)
   })
@@ -135,7 +135,7 @@ describe('construct', () => {
     const { tree } = construct({
       version: 2, name: 'x',
       Mode: {
-        $dimensions: { theme: ['light', 'dark'] },
+        $axes: { theme: ['light', 'dark'] },
         same: { $type: 'number', $value: 8 }
       }
     }, DATA)
@@ -166,7 +166,7 @@ describe('construct', () => {
     const { issues } = construct({
       version: 2, name: 'x',
       Mode: {
-        $dimensions: { theme: ['light', 'dark'] },
+        $axes: { theme: ['light', 'dark'] },
         a: { $type: 'number', $value: 1 }
       },
       B: { ref: { $value: '{Mode.a}' } }
@@ -189,8 +189,8 @@ describe('roleSplit', () => {
       version: 2, name: 'x',
       roles: ['gray', 'red'],
       Color: {
-        scheme: { $family: { dimension: 'scheme', steps: [50, 600] } },
-        role: { $family: { dimension: 'role', tokens: {
+        scheme: { $family: { axis: 'scheme', steps: [50, 600] } },
+        role: { $family: { axis: 'role', tokens: {
           solid: { $type: 'color', $value: '{Color.{scheme}.600}' }
         } } }
       },

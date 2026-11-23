@@ -8,7 +8,7 @@ Kotlin, and exchanged as a W3C DTCG-compatible JSON tree.
 
 | Artifact | Role |
 | --- | --- |
-| **schema** (`packages/core/schema/*.schema.json`) | the authoring artifact — a "token-schema profile" of the W3C DTCG format: DTCG tokens/groups/values plus `$variants`, `$dimensions`, `$family` and root `version`/`name`/`roles` |
+| **schema** (`packages/core/schema/*.schema.json`) | the authoring artifact — a "token-schema profile" of the W3C DTCG format: DTCG tokens/groups/values plus `$variants`, `$axes`, `$family` and root `version`/`name`/`roles` |
 | **tree** (`tokens.json`) | the interchange artifact — **DTCG-exact**: tokens, groups, typed values, `{dot.path}` aliases, and provenance in the sanctioned `$extensions` payload |
 
 The full normative specification lives in [`docs/format.md`](docs/format.md).
@@ -54,7 +54,7 @@ The full normative specification lives in [`docs/format.md`](docs/format.md).
   `fontFamily`, `fontWeight`) plus the profile's `string`/`boolean` (Figma requires them).
 - **References**: `{dot.path}` aliases; placeholders resolve `{role}` through project data, and
   `{scheme}`/`{role}` inside data contexts.
-- **Dimensions**: scopes declare ordered axes (`$dimensions`); the first axis becomes Figma's mode
+- **Dimensions**: scopes declare ordered axes (`$axes`); the first axis becomes Figma's mode
   axis and CSS's cascade (`:root` / `.dark`), the rest become name suffixes; Swift/Kotlin nest all
   axes as namespaces. Tokens vary via `$variants` (per-value maps) or stay **parameterized** —
   instantiated once per axis value with `{axis}` placeholders.

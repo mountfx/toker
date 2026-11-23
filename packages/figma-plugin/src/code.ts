@@ -37,7 +37,7 @@ figma.ui.postMessage({
     name: t.name,
     required: t.required,
     optional: t.optional,
-    schemesVariants: t.schemesVariants
+    paletteVariants: t.paletteVariants
   })),
   outputs: outputTargets.map(t => ({ name: t.name, filename: t.filename }))
 })

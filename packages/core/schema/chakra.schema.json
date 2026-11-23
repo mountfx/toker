@@ -31,7 +31,7 @@
     },
     "scheme": {
       "$family": {
-        "dimension": "scheme",
+        "axis": "scheme",
         "steps": [
           50,
           100,
@@ -402,7 +402,7 @@
     },
     "role": {
       "$family": {
-        "dimension": "role",
+        "axis": "role",
         "tokens": {
           "subtle": {
             "$type": "color",
@@ -513,7 +513,7 @@
     }
   },
   "Mode": {
-    "$dimensions": {
+    "$axes": {
       "theme": [
         "light",
         "dark"
@@ -629,7 +629,7 @@
     },
     "role": {
       "$family": {
-        "dimension": "role",
+        "axis": "role",
         "tokens": {
           "subtle": {
             "$type": "color",

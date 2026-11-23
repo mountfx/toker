@@ -7,7 +7,7 @@
  */
 import { evaluateMath } from './expression'
 import { hexToColor, isHex, mixOklab, adjustLightness, withAlpha, isColorValue, type Color } from './color'
-import { isSchemaToken, parseDefinition, type SchemaDefinition, type SchemaFamily, type SchemaGroupNode, type SchemaOp, type SchemaValueNode } from './schema'
+import { isSchemaToken, parseDefinition, type SchemaDefinition, type SchemaFamily, type SchemaGroup, type SchemaOp, type SchemaToken } from './schema'
 import { EXT_KEY, isAliasString, isModeMap, resolveNode, type Tree, type TreeAxis, type TreeGroup, type TreeToken } from './tree'
 
 export interface ConstructData {
@@ -94,14 +94,14 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
     }
   }
 
-  function buildCollection(name: string, group: SchemaGroupNode): void {
+  function buildCollection(name: string, group: SchemaGroup): void {
     const label = name
     if (group.$family) {
       issues.push(`${label}: a family cannot be a top-level collection — nest it inside a group`)
       return
     }
     const scopeAxes: Axis[] = []
-    for (const [axisName, spec] of Object.entries(group.$dimensions ?? {})) {
+    for (const [axisName, spec] of Object.entries(group.$axes ?? {})) {
       let values: string[]
       if (spec === 'data') {
         if (axisName !== 'scheme' && axisName !== 'role') {
@@ -120,26 +120,26 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
     if (modes.length === 0) {
       issues.push(`${label}: the scope axis has no values — ${scopeAxes[0].kind === 'data' ? 'no data supplied' : 'no values declared'}`)
     }
-    const dimensions: Record<string, TreeAxis> = {}
+    const axes: Record<string, TreeAxis> = {}
     scopeAxes.forEach((axis, i) => {
-      dimensions[axis.name] = { resolve: i === 0 ? 'mode' : 'name', values: axis.values }
+      axes[axis.name] = { encoding: i === 0 ? 'mode' : 'name', values: axis.values }
     })
     const ext: Record<string, unknown> = { modes }
     const node: TreeGroup = { $extensions: { [EXT_KEY]: ext } }
     if (group.$description) node.$description = group.$description
-    const meta = { dimensions, hasDimensions: () => Object.keys(dimensions).length > 0 }
+    const meta = { axes, hasAxes: () => Object.keys(axes).length > 0 }
     walkChildren(group, [name], node, scopeAxes, {}, meta)
-    if (meta.hasDimensions()) ext.dimensions = dimensions
+    if (meta.hasAxes()) ext.axes = axes
     tree[name] = node
   }
 
   interface Meta {
-    dimensions: Record<string, TreeAxis>
-    hasDimensions(): boolean
+    axes: Record<string, TreeAxis>
+    hasAxes(): boolean
   }
 
   function walkChildren(
-    group: SchemaGroupNode,
+    group: SchemaGroup,
     path: string[],
     into: TreeGroup,
     scopeAxes: Axis[],
@@ -153,9 +153,9 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
       if (isSchemaToken(child)) {
         instantiateToken(key, child, path, into, scopeAxes, fixedBindings, meta)
       } else if (typeof child === 'object' && child !== null) {
-        const childGroup = child as SchemaGroupNode
-        if (childGroup.$dimensions) {
-          issues.push(`${label}: scopes cannot nest — $dimensions belongs on a top-level collection`)
+        const childGroup = child as SchemaGroup
+        if (childGroup.$axes) {
+          issues.push(`${label}: scopes cannot nest — $axes belongs on a top-level collection`)
         }
         if (childGroup.$family) {
           expandFamily(key, childGroup.$family, path, into, scopeAxes, fixedBindings, meta)
@@ -177,7 +177,7 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
 
   function instantiateToken(
     key: string,
-    node: SchemaValueNode,
+    node: SchemaToken,
     path: string[],
     into: TreeGroup,
     scopeAxes: Axis[],
@@ -204,11 +204,11 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
         : undefined
     if (localAxis) {
       declareAxis(localAxis.name, localAxis.values, label)
-      const known = meta.dimensions[localAxis.name]
+      const known = meta.axes[localAxis.name]
       if (known && JSON.stringify(known.values) !== JSON.stringify(localAxis.values)) {
         issues.push(`${label}: axis "${localAxis.name}" is declared with different values elsewhere`)
       }
-      meta.dimensions[localAxis.name] = { resolve: 'name', values: localAxis.values }
+      meta.axes[localAxis.name] = { encoding: 'name', values: localAxis.values }
     }
 
     const allAxes = [...scopeAxes, ...(localAxis !== undefined ? [localAxis] : [])]
@@ -240,7 +240,7 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
         combo.forEach((value, i) => {
           current[suffixAxes[i].name] = value
         })
-        let picked: SchemaValueNode = node
+        let picked: SchemaToken = node
         if (variantAxisName !== undefined) {
           picked = variants![variantAxisName][current[variantAxisName]]
           if (picked === undefined) continue // coverage issues already reported
@@ -274,7 +274,7 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
   }
 
   /** deep-clones a value node with `{placeholder}` substitution in strings and op args */
-  function instantiateNode(node: SchemaValueNode, current: Record<string, string>, label: string): Draft {
+  function instantiateNode(node: SchemaToken, current: Record<string, string>, label: string): Draft {
     const draft: Draft = { $value: substituteValue(node.$value, current, label) }
     if (node.$type !== undefined) draft.$type = node.$type
     if (node.$description !== undefined) draft.$description = node.$description
@@ -323,7 +323,7 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
     meta: Meta
   ): void {
     const label = [...path, key].join('/')
-    const dimension = family.dimension
+    const dimension = family.axis
     if (dimension !== 'scheme' && dimension !== 'role') {
       issues.push(`${label}: unknown data axis "${dimension}" — "scheme" and "role" are the data axes`)
       return
@@ -393,7 +393,7 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
   for (const [name, child] of Object.entries(def)) {
     if (META_KEYS.has(name)) continue
     if (typeof child === 'object' && child !== null) {
-      buildCollection(name, child as SchemaGroupNode)
+      buildCollection(name, child as SchemaGroup)
     }
   }
 
@@ -637,7 +637,7 @@ export function roleSplit(
   const required = new Set<string>()
   const declared = definition.roles ?? []
 
-  function visitNode(node: SchemaValueNode, ctx: RoleCtx): void {
+  function visitNode(node: SchemaToken, ctx: RoleCtx): void {
     if (typeof node.$value === 'string') {
       for (const match of node.$value.matchAll(/\{([^{}.]+)\}/g)) {
         const name = match[1]
@@ -665,25 +665,25 @@ export function roleSplit(
     }
   }
 
-  function visitGroup(group: SchemaGroupNode, ctx: RoleCtx): void {
+  function visitGroup(group: SchemaGroup, ctx: RoleCtx): void {
     const axes = new Set(ctx.axes)
-    for (const axisName of Object.keys(group.$dimensions ?? {})) axes.add(axisName)
+    for (const axisName of Object.keys(group.$axes ?? {})) axes.add(axisName)
     if (group.$family !== undefined && 'tokens' in group.$family) {
       // the family's own data axis drives {role}/{scheme} — never a required role
-      const familyCtx: RoleCtx = { axes: new Set([...axes, group.$family.dimension]), roleFamily: group.$family.dimension === 'role' }
+      const familyCtx: RoleCtx = { axes: new Set([...axes, group.$family.axis]), roleFamily: group.$family.axis === 'role' }
       for (const token of Object.values(group.$family.tokens)) visitNode(token, familyCtx)
     }
     for (const [key, child] of Object.entries(group)) {
       if (key.startsWith('$')) continue
       if (isSchemaToken(child)) visitNode(child, { axes, roleFamily: false })
-      else if (typeof child === 'object' && child !== null) visitGroup(child as SchemaGroupNode, { axes, roleFamily: false })
+      else if (typeof child === 'object' && child !== null) visitGroup(child as SchemaGroup, { axes, roleFamily: false })
     }
   }
 
   for (const [name, child] of Object.entries(definition)) {
     if (META_KEYS.has(name)) continue
     if (typeof child === 'object' && child !== null) {
-      visitGroup(child as SchemaGroupNode, { axes: new Set(), roleFamily: false })
+      visitGroup(child as SchemaGroup, { axes: new Set(), roleFamily: false })
     }
   }
 

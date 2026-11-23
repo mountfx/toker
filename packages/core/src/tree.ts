@@ -19,7 +19,7 @@ export function isAliasString(v: unknown): boolean {
 
 /** axis context of a collection: how the axis is encoded and its values */
 export interface TreeAxis {
-  resolve: 'mode' | 'name'
+  encoding: 'mode' | 'name'
   values: string[]
 }
 
@@ -27,7 +27,7 @@ export interface TreeExtensions {
   /** the collection's figma mode names, verbatim; absent → single mode "Default" */
   modes?: string[]
   /** axis contexts of the collection's tokens */
-  dimensions?: Record<string, TreeAxis>
+  axes?: Record<string, TreeAxis>
   /** the group's children are per-figma-mode values (keys = mode names) */
   modeMap?: true
   /** the math expression the value was evaluated from */
@@ -40,17 +40,17 @@ export interface TreeExtensions {
   offset?: string | number
 }
 
-export interface TreeExtensionsBox {
+export interface WithExtensions {
   $extensions?: { [EXT_KEY]?: TreeExtensions }
 }
 
-export interface TreeToken extends TreeExtensionsBox {
+export interface TreeToken extends WithExtensions {
   $type: string
   $value: TreeValue
   $description?: string
 }
 
-export interface TreeGroup extends TreeExtensionsBox {
+export interface TreeGroup extends WithExtensions {
   $description?: string
   [name: string]: unknown
 }
@@ -58,7 +58,7 @@ export interface TreeGroup extends TreeExtensionsBox {
 export type Tree = Record<string, TreeGroup>
 
 export function extOf(node: unknown): TreeExtensions | undefined {
-  const box = (node as TreeExtensionsBox).$extensions
+  const box = (node as WithExtensions).$extensions
   return box?.[EXT_KEY]
 }
 

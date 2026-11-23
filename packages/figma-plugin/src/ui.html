@@ -253,7 +253,7 @@
           selectedTarget = msg.targets.length > 0 ? msg.targets[0].name : null
           if (selectedTarget) {
             var first = msg.targets[0]
-            selectedVariants = first.schemesVariants
+            selectedVariants = first.paletteVariants
             renderRoleFields(first.required, first.optional)
           }
           if (!targetsListenerAttached) {
@@ -262,7 +262,7 @@
               selectedTarget = genTarget.value
               var chosen = msg.targets.find(function (t) { return t.name === selectedTarget })
               if (chosen) {
-                selectedVariants = chosen.schemesVariants
+                selectedVariants = chosen.paletteVariants
                 renderRoleFields(chosen.required, chosen.optional)
               }
             })

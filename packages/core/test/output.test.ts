@@ -10,7 +10,7 @@ function find(name: string) {
 
 const TREE: Tree = {
   Color: {
-    $extensions: { 'dev.token-schema': { modes: ['light', 'dark'], dimensions: { theme: { resolve: 'mode', values: ['light', 'dark'] } } } },
+    $extensions: { 'dev.token-schema': { modes: ['light', 'dark'], axes: { theme: { encoding: 'mode', values: ['light', 'dark'] } } } },
     Background: {
       $extensions: { 'dev.token-schema': { modeMap: true } },
       light: { $type: 'color', $value: { colorSpace: 'srgb', components: [1, 1, 1], hex: '#ffffff' } },

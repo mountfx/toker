@@ -1,7 +1,7 @@
 /**
  * The schema — the authoring artifact. A "token-schema profile" of the W3C
  * DTCG format: static parts follow DTCG exactly; the profile's extension keys
- * (`$variants`, `$dimensions`, `$family`, root `version`/`name`/`roles`) and
+ * (`$variants`, `$axes`, `$family`, root `version`/`name`/`roles`) and
  * the `string`/`boolean` value types are documented in docs/format.md.
  * Zod validates definitions at construct time.
  */
@@ -18,37 +18,37 @@ export interface SchemaOp {
 }
 
 /** a token: `$value` is a literal, an alias/expression string, or a color op; tokens varying per axis carry `$variants` instead of a static `$value` */
-export interface SchemaValueNode {
+export interface SchemaToken {
   $type?: string
   $description?: string
   $value?: SchemaLiteral | string | SchemaOp
   /** per-value values for exactly one axis, keyed by axis name */
-  $variants?: Record<string, Record<string, SchemaValueNode>>
+  $variants?: Record<string, Record<string, SchemaToken>>
 }
 
 export interface SchemaFamilyPalette {
-  dimension: string
+  axis: string
   steps: Array<string | number>
   alphaSteps?: Array<string | number>
   variants?: string[]
 }
 
 export interface SchemaFamilyTokens {
-  dimension: string
-  tokens: Record<string, SchemaValueNode>
+  axis: string
+  tokens: Record<string, SchemaToken>
 }
 
 export type SchemaFamily = SchemaFamilyPalette | SchemaFamilyTokens
 
-export interface SchemaGroupNode {
+export interface SchemaGroup {
   $description?: string
   /** default value type for children (DTCG group type inheritance) */
   $type?: string
   /** the group's variant scope: ordered axes; "data" takes values from project data */
-  $dimensions?: Record<string, string[] | 'data'>
+  $axes?: Record<string, string[] | 'data'>
   /** data-driven placeholder: the group is replaced per axis value */
   $family?: SchemaFamily
-  [child: string]: SchemaValueNode | SchemaGroupNode | unknown
+  [child: string]: SchemaToken | SchemaGroup | unknown
 }
 
 export interface SchemaDefinition {
@@ -57,7 +57,7 @@ export interface SchemaDefinition {
   description?: string
   /** the global `{role}` vocabulary — project data binds each role to a scheme */
   roles?: string[]
-  [collection: string]: SchemaGroupNode | string | number | string[] | undefined
+  [collection: string]: SchemaGroup | string | number | string[] | undefined
 }
 
 // ---------------------------------------------------------------- zod schemas
@@ -87,7 +87,7 @@ const opValue = z
   .object({ $op: z.enum(['mix', 'darken', 'lighten', 'alpha']) })
   .passthrough()
 
-export const valueNodeSchema: z.ZodType<SchemaValueNode> = z.lazy(() =>
+export const valueNodeSchema: z.ZodType<SchemaToken> = z.lazy(() =>
   z
     .object({
       $type: z.string().optional(),
@@ -104,7 +104,7 @@ export const valueNodeSchema: z.ZodType<SchemaValueNode> = z.lazy(() =>
 const familySchema: z.ZodType<SchemaFamily> = z.union([
   z
     .object({
-      dimension: z.string(),
+      axis: z.string(),
       steps: z.array(z.union([z.string(), z.number()])),
       alphaSteps: z.array(z.union([z.string(), z.number()])).optional(),
       variants: z.array(z.string()).optional()
@@ -112,22 +112,22 @@ const familySchema: z.ZodType<SchemaFamily> = z.union([
     .strict(),
   z
     .object({
-      dimension: z.string(),
+      axis: z.string(),
       tokens: z.record(z.string(), valueNodeSchema)
     })
     .strict()
 ])
 
-const childSchema: z.ZodType<SchemaValueNode | SchemaGroupNode> = z.lazy(() =>
+const childSchema: z.ZodType<SchemaToken | SchemaGroup> = z.lazy(() =>
   z.union([valueNodeSchema, groupSchema])
 )
 
-export const groupSchema: z.ZodType<SchemaGroupNode> = z.lazy(() =>
+export const groupSchema: z.ZodType<SchemaGroup> = z.lazy(() =>
   z
     .object({
       $description: z.string().optional(),
       $type: z.string().optional(),
-      $dimensions: z.record(z.string(), z.union([z.array(z.string()), z.literal('data')])).optional(),
+      $axes: z.record(z.string(), z.union([z.array(z.string()), z.literal('data')])).optional(),
       $family: familySchema.optional()
     })
     .catchall(childSchema)
@@ -159,22 +159,22 @@ export function parseDefinition(input: unknown): { ok: true; definition: SchemaD
 /** hex-string color values on statically color-typed tokens become objects */
 function normalize(definition: SchemaDefinition): SchemaDefinition {
   const out = JSON.parse(JSON.stringify(definition)) as SchemaDefinition
-  walkGroup(out as unknown as SchemaGroupNode, undefined)
+  walkGroup(out as unknown as SchemaGroup, undefined)
   return out
 
-  function walkGroup(group: SchemaGroupNode, inheritedType: string | undefined): void {
+  function walkGroup(group: SchemaGroup, inheritedType: string | undefined): void {
     const groupType = (group.$type as string | undefined) ?? inheritedType
     for (const [key, child] of Object.entries(group)) {
       if (key.startsWith('$')) continue
       if (isSchemaToken(child)) {
         walkValue(child, (child.$type as string | undefined) ?? groupType)
       } else if (typeof child === 'object' && child !== null) {
-        walkGroup(child as SchemaGroupNode, groupType)
+        walkGroup(child as SchemaGroup, groupType)
       }
     }
   }
 
-  function walkValue(node: SchemaValueNode, inheritedType: string | undefined): void {
+  function walkValue(node: SchemaToken, inheritedType: string | undefined): void {
     const type = (node.$type as string | undefined) ?? inheritedType
     if (type === 'color' && typeof node.$value === 'string') {
       // a hex literal — alias strings never normalize (they start with "{")
@@ -205,6 +205,6 @@ function normalize(definition: SchemaDefinition): SchemaDefinition {
   }
 }
 
-export function isSchemaToken(node: unknown): node is SchemaValueNode {
+export function isSchemaToken(node: unknown): node is SchemaToken {
   return typeof node === 'object' && node !== null && ('$value' in node || '$variants' in node)
 }

@@ -5,7 +5,7 @@
  * variants, their names (the plugin's scheme input shape).
  */
 import { construct, roleSplit, type ConstructData, type ConstructResult } from './construct'
-import type { SchemaDefinition, SchemaGroupNode } from './schema'
+import type { SchemaDefinition, SchemaGroup } from './schema'
 import shadcnDefinition from '../schema/shadcn.schema.json'
 import shadcnSchemeDefinition from '../schema/shadcn-scheme.schema.json'
 import nuxtUiDefinition from '../schema/nuxt-ui.schema.json'
@@ -17,18 +17,18 @@ export interface SchemaTarget {
   required: string[]
   optional: string[]
   /** when the target's family supplies per-variant palettes ({light, dark}), their names */
-  schemesVariants: string[] | null
+  paletteVariants: string[] | null
   construct(data: ConstructData): ConstructResult
 }
 
-function familyVariants(group: SchemaGroupNode): string[] | null {
+function familyVariants(group: SchemaGroup): string[] | null {
   for (const child of Object.values(group)) {
     if (typeof child !== 'object' || child === null) continue
-    const family = (child as SchemaGroupNode).$family
+    const family = (child as SchemaGroup).$family
     if (family !== undefined && 'variants' in family && family.variants !== undefined) {
       return [...family.variants]
     }
-    const nested = familyVariants(child as SchemaGroupNode)
+    const nested = familyVariants(child as SchemaGroup)
     if (nested !== null) return nested
   }
   return null
@@ -37,12 +37,12 @@ function familyVariants(group: SchemaGroupNode): string[] | null {
 function target(name: string, definition: unknown): SchemaTarget {
   const def = definition as SchemaDefinition
   const split = roleSplit(def)
-  let schemesVariants: string[] | null = null
+  let paletteVariants: string[] | null = null
   for (const collection of Object.values(def)) {
     if (typeof collection !== 'object' || collection === null) continue
-    const variants = familyVariants(collection as SchemaGroupNode)
+    const variants = familyVariants(collection as SchemaGroup)
     if (variants !== null) {
-      schemesVariants = variants
+      paletteVariants = variants
       break
     }
   }
@@ -50,7 +50,7 @@ function target(name: string, definition: unknown): SchemaTarget {
     name,
     required: split.required,
     optional: split.optional,
-    schemesVariants,
+    paletteVariants,
     construct(data: ConstructData): ConstructResult {
       return construct(def, data)
     }

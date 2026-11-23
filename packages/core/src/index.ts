@@ -10,4 +10,4 @@ export type {
 export { isAliasString } from './tree'
 export type { Color, DimensionValue } from './color'
 export { isColorValue, hexToColor, isHex } from './color'
-export type { SchemaDefinition, SchemaValueNode } from './schema'
+export type { SchemaDefinition, SchemaToken } from './schema'
