@@ -6,7 +6,7 @@ import { planImport, type ImportValue } from './import'
 
 /** bumps with every change — shows up in every figma notification so a stale
  * plugin session is immediately obvious */
-const BUILD = 'build-7'
+const BUILD = 'build-8'
 
 console.log('[token-schema]', BUILD, 'plugin code loaded')
 figma.showUI(__html__, { width: 420, height: 800 })
