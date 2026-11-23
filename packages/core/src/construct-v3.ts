@@ -56,7 +56,36 @@ export function construct(schema: Record<string, unknown>, data: ConstructData):
     sets.palette.sources = [{ Color: paletteTokens }]
   }
 
-  // ---- 2. resolve {role} placeholders → concrete scheme names ----
+  // ---- 2. expand context-key placeholders ({scheme} → one context per scheme) ----
+  const modifiers = (doc.modifiers ?? {}) as Record<string, {
+    description?: string
+    contexts: Record<string, Record<string, unknown>[]>
+    default?: string
+  }>
+  for (const [modName, modifier] of Object.entries(modifiers)) {
+    for (const [contextKey, sources] of Object.entries(modifier.contexts)) {
+      const placeholderMatch = contextKey.match(/^\{([^{}.]+)\}$/)
+      if (placeholderMatch === null) continue
+      const axisName = placeholderMatch[1]
+      // expand: one context per data value of this axis
+      const axisValues = axisName === 'scheme'
+        ? Object.keys(data.schemes)
+        : axisName === 'role'
+          ? Object.keys(data.roles)
+          : undefined
+      if (axisValues === undefined) {
+        issues.push(`${modName}: unknown context placeholder axis "{${axisName}}"`)
+        continue
+      }
+      delete modifier.contexts[contextKey]
+      for (const value of axisValues) {
+        const resolved = resolvePlaceholdersInSources(sources, { [axisName]: value }, `${modName}/${value}`, issues)
+        modifier.contexts[value] = resolved
+      }
+    }
+  }
+
+  // ---- 3. resolve {role} placeholders → concrete scheme names ----
   resolveRoles(doc, data.roles, issues)
 
   // ---- 3. evaluate derivations (math + color ops) across the whole document ----
@@ -99,10 +128,69 @@ function readProfile(doc: Record<string, unknown>): Record<string, unknown> {
 
 // ---- role placeholder resolution ----
 
+/** resolves {axis} placeholders in source objects against a single binding */
+function resolvePlaceholdersInSources(
+  sources: Record<string, unknown>[],
+  bindings: Record<string, string>,
+  label: string,
+  issues: string[]
+): Record<string, unknown>[] {
+  return sources.map(source => resolvePlaceholdersDeep(source, bindings, label, issues))
+}
+
+function resolvePlaceholdersDeep(
+  node: Record<string, unknown>,
+  bindings: Record<string, string>,
+  label: string,
+  issues: string[]
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(node)) {
+    // resolve placeholders in $value strings (where token values live)
+    if (key === '$value' && typeof value === 'string') {
+      out[key] = value.replace(PLACEHOLDER_RE, (_, name: string) => {
+        const scheme = bindings[name]
+        if (scheme === undefined) {
+          issues.push(`${label}: placeholder {${name}} has no binding`)
+          return `{${name}}`
+        }
+        return scheme
+      })
+      continue
+    }
+    if (key.startsWith('$')) {
+      out[key] = value
+      continue
+    }
+    const resolvedKey = key.replace(PLACEHOLDER_RE, (_, name: string) => bindings[name] ?? `{${name}}`)
+    if (typeof value === 'string') {
+      out[resolvedKey] = value.replace(PLACEHOLDER_RE, (_, name: string) => {
+        const scheme = bindings[name]
+        if (scheme === undefined) {
+          issues.push(`${label}: placeholder {${name}} has no binding`)
+          return `{${name}}`
+        }
+        return scheme
+      })
+    } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      out[resolvedKey] = resolvePlaceholdersDeep(value as Record<string, unknown>, bindings, label, issues)
+    } else {
+      out[resolvedKey] = value
+    }
+  }
+  return out
+}
+
 function resolveRoles(node: Record<string, unknown>, bindings: Record<string, string>, issues: string[]): void {
-  // resolve $value strings on token objects — this is where placeholders live
+  const declaredRoles = new Set(Object.keys(bindings))
+  resolveRolesInner(node, bindings, declaredRoles, issues)
+}
+
+function resolveRolesInner(node: Record<string, unknown>, bindings: Record<string, string>, declaredRoles: Set<string>, issues: string[]): void {
+  // resolve $value strings on token objects — only {role} placeholders matching declared roles
   if (typeof node.$value === 'string') {
     node.$value = node.$value.replace(PLACEHOLDER_RE, (_, name: string) => {
+      if (!declaredRoles.has(name)) return `{${name}}` // not a role placeholder — leave as-is (alias, etc.)
       const scheme = bindings[name]
       if (scheme === undefined) {
         issues.push(`placeholder {${name}} has no role binding`)
@@ -116,11 +204,11 @@ function resolveRoles(node: Record<string, unknown>, bindings: Record<string, st
     if (Array.isArray(value)) {
       for (const item of value) {
         if (typeof item === 'object' && item !== null) {
-          resolveRoles(item as unknown as Record<string, unknown>, bindings, issues)
+          resolveRolesInner(item as unknown as Record<string, unknown>, bindings, declaredRoles, issues)
         }
       }
     } else if (typeof value === 'object' && value !== null) {
-      resolveRoles(value as Record<string, unknown>, bindings, issues)
+      resolveRolesInner(value as Record<string, unknown>, bindings, declaredRoles, issues)
     }
   }
 }
