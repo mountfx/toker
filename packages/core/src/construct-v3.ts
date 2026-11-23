@@ -1,0 +1,275 @@
+/**
+ * The v3 construct: takes a schema (a DTCG resolver document with data
+ * placeholders) plus project data and produces a fully resolved resolver
+ * document. This IS the interchange — no figma-shaped tree, no invented
+ * structure. The figma plugin derives figma collections/modes from the
+ * resolver's sets/modifiers.
+ *
+ * The construct's jobs:
+ * 1. Fill set placeholders (palette generation from project data)
+ * 2. Resolve {role} placeholders in modifier contexts and set sources
+ * 3. Evaluate math expressions and color ops → concrete values
+ * 4. The output is a resolver document with concrete values everywhere
+ */
+import { hexToColor, mixOklab, adjustLightness, withAlpha, type Color, isColorValue } from './color'
+import { Parser } from 'expr-eval'
+
+export interface ConstructData {
+  schemes: Record<string, string[]>
+  roles: Record<string, string>
+}
+
+export interface ConstructResult {
+  document: Record<string, unknown>
+  issues: string[]
+}
+
+const HEX_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
+const PLACEHOLDER_RE = /\{([^{}.]+)\}/g
+const ALIAS_RE = /^\{[^{}]+\}$/
+
+export function construct(schema: Record<string, unknown>, data: ConstructData): ConstructResult {
+  const issues: string[] = []
+  const doc = structuredClone(schema)
+
+  const profile = readProfile(doc)
+  const steps = (profile.palette as { steps?: Array<string | number> } | undefined)?.steps ?? []
+  const stepKeys = steps.map(String)
+
+  // ---- 1. fill the palette set from project data ----
+  const sets = (doc.sets ?? {}) as Record<string, { sources?: unknown[] }>
+  if (sets.palette !== undefined) {
+    const paletteTokens: Record<string, unknown> = {}
+    for (const [schemeName, palette] of Object.entries(data.schemes)) {
+      const group: Record<string, unknown> = {}
+      stepKeys.forEach((step, i) => {
+        const hex = palette[i]
+        if (hex === undefined) return
+        if (!HEX_RE.test(hex)) {
+          issues.push(`scheme "${schemeName}" step "${step}": not a 6/8-digit hex — ${JSON.stringify(hex)}`)
+          return
+        }
+        group[step] = { $type: 'color', $value: hexToColor(hex) }
+      })
+      paletteTokens[schemeName] = group
+    }
+    sets.palette.sources = [{ Color: paletteTokens }]
+  }
+
+  // ---- 2. resolve {role} placeholders → concrete scheme names ----
+  resolveRoles(doc, data.roles, issues)
+
+  // ---- 3. evaluate derivations (math + color ops) across the whole document ----
+  // build a semantic-path index for reference resolution: set name → tokens
+  const refIndex = new Map<string, unknown>()
+  for (const [setName, set] of Object.entries(sets)) {
+    if (!set.sources) continue
+    for (const source of set.sources) {
+      indexTokens(source as Record<string, unknown>, [setName], refIndex)
+    }
+  }
+  const ctx = { doc, issues, refIndex }
+  walkAndEvaluate(doc, ctx, '')
+
+  return { document: doc, issues }
+}
+
+// ---- internal types ----
+
+interface Ctx { doc: Record<string, unknown>; issues: string[]; refIndex: Map<string, unknown> }
+
+/** indexes tokens by their semantic path (set name → groups → token name) */
+function indexTokens(node: Record<string, unknown>, path: string[], index: Map<string, unknown>): void {
+  if ('$value' in node) {
+    index.set(path.join('.'), node.$value)
+    return
+  }
+  for (const [key, value] of Object.entries(node)) {
+    if (key.startsWith('$')) continue
+    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      indexTokens(value as Record<string, unknown>, [...path, key], index)
+    }
+  }
+}
+
+function readProfile(doc: Record<string, unknown>): Record<string, unknown> {
+  const ext = doc.$extensions as Record<string, Record<string, unknown>> | undefined
+  return ext?.['dev.token-schema'] ?? {}
+}
+
+// ---- role placeholder resolution ----
+
+function resolveRoles(node: Record<string, unknown>, bindings: Record<string, string>, issues: string[]): void {
+  // resolve $value strings on token objects — this is where placeholders live
+  if (typeof node.$value === 'string') {
+    node.$value = node.$value.replace(PLACEHOLDER_RE, (_, name: string) => {
+      const scheme = bindings[name]
+      if (scheme === undefined) {
+        issues.push(`placeholder {${name}} has no role binding`)
+        return `{${name}}`
+      }
+      return scheme
+    })
+  }
+  for (const [key, value] of Object.entries(node)) {
+    if (key.startsWith('$') || key === 'description') continue
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (typeof item === 'object' && item !== null) {
+          resolveRoles(item as unknown as Record<string, unknown>, bindings, issues)
+        }
+      }
+    } else if (typeof value === 'object' && value !== null) {
+      resolveRoles(value as Record<string, unknown>, bindings, issues)
+    }
+  }
+}
+
+// ---- derivation evaluation (math expressions + color ops) ----
+
+function walkAndEvaluate(node: Record<string, unknown>, ctx: Ctx, path: string): void {
+  // evaluate $value derivations on token objects (math and color ops)
+  if (typeof node.$value === 'string' && !ALIAS_RE.test(node.$value) && node.$value.includes('{')) {
+    const result = evalMath(node.$value, ctx, path)
+    if (result !== undefined) node.$value = result
+  } else if (typeof node.$value === 'object' && node.$value !== null && '$op' in (node.$value as Record<string, unknown>)) {
+    const op = node.$value as unknown as Record<string, unknown>
+    const result = evalColorOpValue(op, ctx, path)
+    if (result !== undefined) node.$value = result
+  }
+  for (const [key, value] of Object.entries(node)) {
+    if (key.startsWith('$') || key === 'description') continue
+    const childPath = path ? `${path}.${key}` : key
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i++) {
+        if (typeof value[i] === 'object' && value[i] !== null) {
+          walkAndEvaluate(value[i] as Record<string, unknown>, ctx, `${childPath}[${i}]`)
+        }
+      }
+    } else if (typeof value === 'object' && value !== null) {
+      walkAndEvaluate(value as Record<string, unknown>, ctx, childPath)
+    }
+  }
+}
+
+function isTokenWithPrimitiveValue(obj: Record<string, unknown>): boolean {
+  return '$value' in obj && (typeof obj.$value === 'string' || typeof obj.$value === 'number' || typeof obj.$value === 'boolean')
+}
+
+function evalMath(expr: string, ctx: Ctx, label: string): unknown {
+  const resolved = expr.replace(/\{([^{}]+)\}/g, (_, ref: string) => {
+    const value = ctx.refIndex.get(ref)
+    if (value === undefined) {
+      ctx.issues.push(`${label}: reference "{${ref}}" does not resolve`)
+      return 'NaN'
+    }
+    if (typeof value === 'number') return String(value)
+    if (typeof value === 'object' && value !== null && 'value' in value) return String((value as { value: number }).value)
+    ctx.issues.push(`${label}: reference "{${ref}}" does not resolve to a number`)
+    return 'NaN'
+  })
+  if (resolved.includes('NaN')) return undefined
+
+  try {
+    const result = new Parser().evaluate(resolved)
+    if (typeof result !== 'number' || !Number.isFinite(result)) {
+      ctx.issues.push(`${label}: expression does not evaluate to a finite number`)
+      return undefined
+    }
+    const unit = inferUnit(expr, ctx.refIndex)
+    return unit !== undefined ? { value: result, unit } : result
+  } catch (e) {
+    ctx.issues.push(`${label}: expression error — ${e instanceof Error ? e.message : String(e)}`)
+    return undefined
+  }
+}
+
+let _parser: { new (): { evaluate(expr: string): number } } | undefined
+function requireExprEval(): { new (): { evaluate(expr: string): number } } {
+  if (_parser === undefined) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('expr-eval') as { Parser: { new (): { evaluate(expr: string): number } } }
+    _parser = mod.Parser
+  }
+  return _parser
+}
+
+function inferUnit(expr: string, refIndex: Map<string, unknown>): string | undefined {
+  for (const match of expr.matchAll(/\{([^{}]+)\}/g)) {
+    const value = refIndex.get(match[1])
+    if (typeof value === 'object' && value !== null && 'unit' in value) {
+      return (value as { unit: string }).unit
+    }
+  }
+  return undefined
+}
+
+function resolveRef(doc: Record<string, unknown>, path: string): unknown {
+  let current: unknown = doc
+  for (const segment of path.split('.')) {
+    if (typeof current !== 'object' || current === null) return undefined
+    current = (current as Record<string, unknown>)[segment]
+    if (current === undefined) return undefined
+  }
+  if (typeof current === 'object' && current !== null && '$value' in current) {
+    return (current as { $value: unknown }).$value
+  }
+  return current
+}
+
+// ---- color op evaluation ----
+
+function evalColorOpValue(
+  op: Record<string, unknown>,
+  ctx: Ctx,
+  label: string
+): Color | undefined {
+  const colorOf = (v: unknown): Color | undefined => {
+    if (isColorValue(v)) return v as Color
+    if (typeof v === 'string' && v.startsWith('{')) {
+      const resolved = ctx.refIndex.get(v.slice(1, -1))
+      if (isColorValue(resolved)) return resolved as Color
+    }
+    return undefined
+  }
+  const num = (v: unknown): number | undefined => {
+    if (typeof v === 'number') return v
+    if (typeof v === 'string' && v.startsWith('{')) {
+      const resolved = ctx.refIndex.get(v.slice(1, -1))
+      if (typeof resolved === 'number') return resolved
+      if (typeof resolved === 'object' && resolved !== null && 'value' in resolved) {
+        return (resolved as { value: number }).value
+      }
+    }
+    return undefined
+  }
+
+  let result: Color | undefined
+  switch (op.$op) {
+    case 'mix': {
+      const a = colorOf(op.a)
+      const b = colorOf(op.b)
+      const t = num(op.t)
+      if (a !== undefined && b !== undefined && t !== undefined) result = mixOklab(a, b, t)
+      break
+    }
+    case 'darken': case 'lighten': {
+      const c = colorOf(op.color)
+      const amount = num(op.amount)
+      if (c !== undefined && amount !== undefined) {
+        result = adjustLightness(c, op.$op === 'darken' ? -amount : amount)
+      }
+      break
+    }
+    case 'alpha': {
+      const c = colorOf(op.color)
+      const amount = num(op.amount)
+      if (c !== undefined && amount !== undefined) result = withAlpha(c, amount)
+      break
+    }
+  }
+  if (result === undefined) {
+    ctx.issues.push(`${label}: color op "${op.$op}" could not be evaluated`)
+  }
+  return result
+}
