@@ -29,6 +29,11 @@ const META_KEYS = new Set(['version', 'name', 'description', 'roles'])
 const HEX_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
 const PLACEHOLDER_RE = /\{([^{}.]+)\}/g
 
+/** iterates the `{placeholder}` names in an alias/expression string */
+function placeholdersIn(s: string): string[] {
+  return [...s.matchAll(PLACEHOLDER_RE)].map(m => m[1])
+}
+
 interface Axis {
   name: string
   kind: 'closed' | 'data'
@@ -128,7 +133,7 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
     const node: TreeGroup = { $extensions: { [EXT_KEY]: ext } }
     if (group.$description) node.$description = group.$description
     const meta = { axes, hasAxes: () => Object.keys(axes).length > 0 }
-    walkChildren(group, [name], node, scopeAxes, {}, meta)
+    walkChildren(group, [name], node, { scopeAxes, fixedBindings: {}, meta })
     if (meta.hasAxes()) ext.axes = axes
     tree[name] = node
   }
@@ -138,32 +143,37 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
     hasAxes(): boolean
   }
 
+  /** everything a token instantiation inherits from its position in the tree */
+  interface Instantiation {
+    scopeAxes: Axis[]
+    fixedBindings: Record<string, string>
+    meta: Meta
+  }
+
   function walkChildren(
     group: SchemaGroup,
     path: string[],
     into: TreeGroup,
-    scopeAxes: Axis[],
-    fixedBindings: Record<string, string>,
-    meta: Meta
+    inst: Instantiation
   ): void {
     for (const [key, child] of Object.entries(group)) {
       if (key.startsWith('$')) continue
       const label = [...path, key].join('/')
       validateName(key, label)
       if (isSchemaToken(child)) {
-        instantiateToken(key, child, path, into, scopeAxes, fixedBindings, meta)
+        instantiateToken(key, child, path, into, inst)
       } else if (typeof child === 'object' && child !== null) {
         const childGroup = child as SchemaGroup
         if (childGroup.$axes) {
           issues.push(`${label}: scopes cannot nest — $axes belongs on a top-level collection`)
         }
         if (childGroup.$family) {
-          expandFamily(key, childGroup.$family, path, into, scopeAxes, fixedBindings, meta)
+          expandFamily(key, childGroup.$family, path, into, inst)
           continue
         }
         const sub: TreeGroup = {}
         if (childGroup.$description) sub.$description = childGroup.$description
-        walkChildren(childGroup, [...path, key], sub, scopeAxes, fixedBindings, meta)
+        walkChildren(childGroup, [...path, key], sub, inst)
         into[key] = sub
       }
     }
@@ -180,10 +190,9 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
     node: SchemaToken,
     path: string[],
     into: TreeGroup,
-    scopeAxes: Axis[],
-    fixedBindings: Record<string, string>,
-    meta: Meta
+    inst: Instantiation
   ): void {
+    const { scopeAxes, fixedBindings, meta } = inst
     const label = [...path, key].join('/')
     const variants = node.$variants
     const variantAxisName = variants !== undefined ? Object.keys(variants)[0] : undefined
@@ -318,10 +327,9 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
     family: SchemaFamily,
     path: string[],
     into: TreeGroup,
-    scopeAxes: Axis[],
-    fixedBindings: Record<string, string>,
-    meta: Meta
+    inst: Instantiation
   ): void {
+    const { scopeAxes, fixedBindings, meta } = inst
     const label = [...path, key].join('/')
     const dimension = family.axis
     if (dimension !== 'scheme' && dimension !== 'role') {
@@ -374,7 +382,10 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
     for (const value of values) {
       const group: TreeGroup = {}
       for (const [name, tokenNode] of Object.entries(family.tokens)) {
-        instantiateToken(name, tokenNode, [...path, value], group, scopeAxes, { ...fixedBindings, [dimension]: value }, meta)
+        instantiateToken(name, tokenNode, [...path, value], group, {
+          ...inst,
+          fixedBindings: { ...fixedBindings, [dimension]: value }
+        })
       }
       into[value] = group
     }
@@ -639,8 +650,7 @@ export function roleSplit(
 
   function visitNode(node: SchemaToken, ctx: RoleCtx): void {
     if (typeof node.$value === 'string') {
-      for (const match of node.$value.matchAll(/\{([^{}.]+)\}/g)) {
-        const name = match[1]
+      for (const name of placeholdersIn(node.$value)) {
         if (ctx.axes.has(name)) continue
         if (ctx.roleFamily && (name === 'role' || name === 'scheme')) continue
         required.add(name)
@@ -657,8 +667,7 @@ export function roleSplit(
   }
 
   function visitString(s: string, ctx: RoleCtx): void {
-    for (const match of s.matchAll(/\{([^{}.]+)\}/g)) {
-      const name = match[1]
+    for (const name of placeholdersIn(s)) {
       if (ctx.axes.has(name)) continue
       if (ctx.roleFamily && (name === 'role' || name === 'scheme')) continue
       required.add(name)
