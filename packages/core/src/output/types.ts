@@ -1,4 +1,4 @@
-import type { Tree } from '../tree'
+import type { ResolverDocument } from '../resolver-doc'
 
 /** one generated artifact: a filename and its full text content */
 export interface RenderedFile {
@@ -6,16 +6,16 @@ export interface RenderedFile {
   content: string
 }
 
-/** the outcome of translating a token tree into a target's code */
+/** the outcome of translating a resolver document into a target's code */
 export interface RenderResult {
   files: RenderedFile[]
   warnings: string[]
 }
 
 /**
- * An output target translates a token tree into platform code. The registry
- * lives in core so every consumer (the figma plugin today, CLIs later) shares
- * one translation per language.
+ * An output target translates a resolver document into platform code. The
+ * registry lives in core so every consumer (the figma plugin today, CLIs
+ * later) shares one translation per language.
  */
 export interface OutputTarget {
   /** registry key, e.g. 'tailwind' — what consumers select by */
@@ -24,5 +24,5 @@ export interface OutputTarget {
   label: string
   /** the conventional filename for this target's output */
   filename: string
-  render(tree: Tree): RenderResult
+  render(doc: ResolverDocument): RenderResult
 }

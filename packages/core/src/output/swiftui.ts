@@ -1,7 +1,7 @@
 import { SWIFT_KEYWORDS } from './naming'
 import { renderCode, type CodeLanguage } from './emitter'
 import type { OutputTarget, RenderResult } from './types'
-import type { Tree } from '../tree'
+import type { ResolverDocument } from '../resolver-doc'
 import type { Color } from '../color'
 
 /**
@@ -93,9 +93,6 @@ const swift: CodeLanguage = {
   computedDecl(name: string, type: string, expr: string): string {
     return `static var ${name}: ${type} { ${expr} }`
   },
-  formulaRef(id: string | undefined): string {
-    return id ?? 'nil'
-  },
   mixCall(a: string, b: string, t: string): string {
     return `SwiftUI.Color.oklabMix(${a}, ${b}, ${t})`
   },
@@ -113,7 +110,7 @@ export const swiftuiTarget: OutputTarget = {
   name: swift.name,
   label: 'SwiftUI',
   filename: swift.filename,
-  render(tree: Tree): RenderResult {
-    return renderCode(tree, swift)
+  render(doc: ResolverDocument): RenderResult {
+    return renderCode(doc, swift)
   }
 }

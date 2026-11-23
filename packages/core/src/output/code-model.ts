@@ -1,44 +1,26 @@
-
 import { camelName, createNameScope, escapeKeyword, pascalName, type NameScope } from './naming'
-import { isAliasString, isTreeToken, resolveNode, type Tree, type TreeToken } from '../tree'
+import { isAliasString } from '../tree'
+import type { WalkEntry } from './walk'
 
 /**
  * The code model the language emitters (SwiftUI, Kotlin) render from, built
- * from a walked DTCG tree: groups become namespaces, tokens become leaf
- * properties, and mode-map tokens become mode namespaces inside their
- * collection. Identifiers are claimed once, upfront, so references resolve
- * to the exact names that get emitted. Derived tokens (formula/colorOp)
- * become computed properties; references to per-mode tokens resolve within
- * the current mode namespace.
+ * from walked resolver entries: base entries nest into namespaces, and the
+ * primary modifier's contexts become one namespace per context. Values are
+ * baked (the construct resolved derivations; contexts resolved per input),
+ * so there are no per-mode references to promote — identifiers are claimed
+ * once, upfront, and references resolve through the flat semantic path.
  */
 
 export interface CodeLeaf {
   kind: 'leaf'
   path: string[]
-  /** single value, or per-mode values keyed by figma mode names */
   value: string | number | boolean | object
-  modeValues?: Record<string, string | number | boolean | object>
-  /** promoted per-mode reference: the leaf references a per-mode token */
-  promoted?: boolean
   provenance?: {
-    formula?: string
-    colorOp?: Record<string, unknown>
     alpha?: number | string
     offset?: string | number
   }
-  modeProvenance?: Record<string, {
-    formula?: string
-    colorOp?: Record<string, unknown>
-    alpha?: number | string
-    offset?: string | number
-  }>
   type: string
-  id: LeafId
-}
-
-export interface LeafId {
-  single?: string
-  modes?: Map<string, string>
+  id: { single: string }
 }
 
 export interface CodeNamespace {
@@ -46,228 +28,134 @@ export interface CodeNamespace {
   path: string[]
   declared: string
   identifier: string
-  /** the collection's mode names (verbatim), inherited by the whole subtree */
-  modes: string[]
   children: CodeNode[]
-  modeLeaves: CodeLeaf[]
-  modeDeclarations: { mode: string; declared: string }[]
 }
 
 export type CodeNode = CodeNamespace | CodeLeaf
 
 export interface CodeModel {
-  collections: CodeNamespace[]
-  lookup(path: string[]): LeafId | undefined
+  root: CodeNamespace
+  lookup(flat: string[]): CodeLeaf | undefined
 }
 
-const ROOT = 'Tokens'
-
 export function buildCodeModel(
-  tree: Tree,
-  entries: import('./walk').WalkEntry[],
+  base: WalkEntry[],
+  primary: { name: string; contexts: { name: string; entries: WalkEntry[] }[] },
   warnings: string[],
   keywords: Set<string>
 ): CodeModel {
-  const collectionMap = new Map<string, CodeNamespace>()
-  const lookupExact = new Map<string, LeafId>()
-  const lookupLower = new Map<string, LeafId>()
-  const register = (path: string[], id: LeafId): void => {
-    const key = path.join('.')
-    lookupExact.set(key, id)
-    lookupLower.set(key.toLowerCase(), id)
-  }
+  const root: CodeNamespace = { kind: 'namespace', path: [], declared: 'Tokens', identifier: 'Tokens', children: [] }
+  const lookupByFlat = new Map<string, CodeLeaf>()
 
-  function ensureNamespace(
-    parent: CodeNamespace | null,
-    segment: string,
-    modes: string[],
-    path: string[]
-  ): CodeNamespace {
-    if (parent === null) {
-      const existing = collectionMap.get(segment)
-      if (existing) return existing
-    } else {
-      const existing = parent.children.find(
-        (c): c is CodeNamespace => c.kind === 'namespace' && c.path[c.path.length - 1] === segment
-      )
-      if (existing) return existing
-    }
-    const ns: CodeNamespace = {
-      kind: 'namespace',
-      path,
-      declared: '',
-      identifier: '',
-      modes,
-      children: [],
-      modeLeaves: [],
-      modeDeclarations: []
-    }
-    if (parent === null) collectionMap.set(segment, ns)
-    else parent.children.push(ns)
+  function ensureNamespace(parent: CodeNamespace, segment: string, path: string[]): CodeNamespace {
+    const existing = parent.children.find(
+      (c): c is CodeNamespace => c.kind === 'namespace' && c.path[c.path.length - 1] === segment
+    )
+    if (existing) return existing
+    const ns: CodeNamespace = { kind: 'namespace', path, declared: '', identifier: '', children: [] }
+    parent.children.push(ns)
     return ns
   }
 
-  for (const entry of entries) {
-    const [collectionKey, ...rest] = entry.path
-    const modes = entry.modes
-    const ns = ensureNamespace(null, collectionKey, modes, [collectionKey])
-    let current = ns
-    for (let i = 0; i < rest.length - 1; i++) {
-      current = ensureNamespace(current, rest[i], modes, [...current.path, rest[i]])
-    }
+  function addLeaf(ns: CodeNamespace, entry: WalkEntry, register: boolean): void {
     const leaf: CodeLeaf = {
       kind: 'leaf',
       path: entry.path,
       value: entry.value as string | number | boolean | object,
-      modeValues: entry.modeMap === true ? (entry.value as Record<string, string | number | boolean | object>) : undefined,
-      provenance: entry.modeMap === true ? undefined : entry.provenance,
-      modeProvenance: entry.modeProvenance,
+      provenance: entry.provenance,
       type: entry.type,
-      id: {}
+      id: { single: '' }
     }
-    if (entry.modeMap === true) {
-      current.modeLeaves.push(leaf)
-    } else {
-      current.children.push(leaf)
+    ns.children.push(leaf)
+    if (!register) return
+    const key = entry.flat.join('.')
+    const existing = lookupByFlat.get(key)
+    if (existing !== undefined && existing !== leaf) {
+      warnings.push(`${key}: duplicate flat path — the earlier token wins for alias resolution`)
+      return
     }
+    lookupByFlat.set(key, leaf)
   }
 
-  // references to per-mode tokens promote single-value leaves: inside figma
-  // such an alias resolves per mode, so the generated code must too
-  const modeMapPaths = new Set<string>()
-  for (const entry of entries) {
-    if (entry.modeMap === true) modeMapPaths.add(entry.path.join('.'))
-  }
-  function refReachesModeMap(value: unknown, seen: Set<string>): boolean {
-    if (typeof value !== 'string' || !isAliasString(value)) return false
-    const dotPath = value.slice(1, -1)
-    if (seen.has(dotPath)) return false
-    if (modeMapPaths.has(dotPath)) return true
-    const node = resolveNode(tree, dotPath.split('.'))
-    if (!isTreeToken(node)) return false
-    return refReachesModeMap((node as TreeToken).$value, new Set([...seen, dotPath]))
-  }
-  for (const collection of [...collectionMap.values()]) {
-    promoteRefs(collection, tree)
+  // base entries nest by their presentation path; only base leaves
+  // participate in alias resolution — context values are baked
+  for (const entry of base) {
+    let ns = root
+    for (let i = 0; i < entry.path.length - 1; i++) {
+      ns = ensureNamespace(ns, entry.path[i], entry.path.slice(0, i + 1))
+    }
+    addLeaf(ns, entry, true)
   }
 
-  function promoteRefs(ns: CodeNamespace, _tree: Tree): void {
-    for (const leaf of [...ns.children]) {
-      if (leaf.kind === 'namespace') {
-        promoteRefs(leaf, _tree)
-      } else if (leaf.modeValues === undefined && refReachesModeMap(leaf.value, new Set())) {
-        // promote: same alias per mode — refs resolve within the mode namespace
-        const map: Record<string, string | number | boolean | object> = {}
-        const prov: Record<string, NonNullable<CodeLeaf['provenance']>> = {}
-        for (const mode of ns.modes) {
-          map[mode] = leaf.value
-          if (leaf.provenance !== undefined) prov[mode] = leaf.provenance
-        }
-        leaf.modeValues = map
-        if (Object.keys(prov).length > 0) leaf.modeProvenance = prov
-        ns.modeLeaves.push(leaf)
-        ns.children.splice(ns.children.indexOf(leaf), 1)
+  // the primary modifier nests modifier → context → tokens
+  const modifierNs = ensureNamespace(root, pascal(primary.name), [primary.name])
+  for (const context of primary.contexts) {
+    const contextNs = ensureNamespace(modifierNs, pascal(context.name), [primary.name, context.name])
+    for (const entry of context.entries) {
+      let ns = contextNs
+      // the first path segment repeats the modifier name — skip it
+      for (let i = 1; i < entry.path.length - 1; i++) {
+        ns = ensureNamespace(ns, entry.path[i], [...contextNs.path, entry.path[i]])
       }
+      addLeaf(ns, entry, false)
     }
   }
 
-  // claim identifiers depth-first, in tree order
-  const rootScope = createNameScope(warnings, ROOT)
-
-  function claimName(scope: NameScope, raw: string, label: string): string {
-    if (raw === '') {
-      warnings.push(`${label}: name has no alphanumeric characters — emitted as "token"`)
-      return scope.claim('token', label)
-    }
-    return scope.claim(raw, label)
-  }
-
-  function process(ns: CodeNamespace, scope: NameScope, ownName: string, parentIdentifier: string | null): void {
-    ns.declared = claimName(scope, escapeKeyword(pascalName(ownName), keywords), ns.path.join('.'))
-    ns.identifier = (parentIdentifier ?? ROOT) + '.' + ns.declared
-
-    const childScope = createNameScope(warnings, ns.path.join('.'))
-    for (const child of ns.children) {
-      if (child.kind === 'namespace') {
-        process(child, childScope, child.path[child.path.length - 1], ns.identifier)
-      } else {
-        const name = claimName(childScope, escapeKeyword(camelName(child.path[child.path.length - 1]), keywords), child.path.join('.'))
-        child.id.single = `${ns.identifier}.${name}`
-        register(child.path, child.id)
-      }
-    }
-
-    const modesWithLeaves = ns.modes.filter(m => ns.modeLeaves.some(l => l.modeValues !== undefined && m in l.modeValues))
-    for (const mode of modesWithLeaves) {
-      const declared = claimName(childScope, escapeKeyword(pascalName(mode), keywords), `${ns.path.join('.')} (${mode})`)
-      ns.modeDeclarations.push({ mode, declared })
-      const modeScope = createNameScope(warnings, `${ns.path.join('.')} (${mode})`)
-      const identifier = `${ns.identifier}.${declared}`
-      for (const leaf of ns.modeLeaves) {
-        const value = leaf.modeValues?.[mode]
-        if (value === undefined) continue
-        const name = claimName(modeScope, escapeKeyword(camelName(leaf.path[leaf.path.length - 1]), keywords), leaf.path.join('.'))
-        ;(leaf.id.modes ??= new Map()).set(mode, `${identifier}.${name}`)
-      }
-    }
-    for (const leaf of ns.modeLeaves) {
-      if (leaf.id.modes !== undefined) register(leaf.path, leaf.id)
-    }
-  }
-
-  for (const ns of collectionMap.values()) {
-    process(ns, rootScope, ns.path[0], null)
-  }
-
+  // claim identifiers depth-first, in insertion order
+  const rootScope = createNameScope(warnings, 'Tokens')
+  claim(root, rootScope, null, keywords, warnings)
   return {
-    collections: [...collectionMap.values()],
-    lookup(path: string[]): LeafId | undefined {
-      const key = path.join('.')
-      return lookupExact.get(key) ?? lookupLower.get(key.toLowerCase())
+    root,
+    lookup(flat: string[]): CodeLeaf | undefined {
+      return lookupByFlat.get(flat.join('.'))
+    }
+  }
+}
+
+function pascal(name: string): string {
+  return name.split(/[-_.]/).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join('')
+}
+
+function claim(ns: CodeNamespace, scope: NameScope, parentIdentifier: string | null, keywords: Set<string>, warnings: string[]): void {
+  if (ns !== null && ns.path.length > 0) {
+    const ownName = ns.path[ns.path.length - 1]
+    ns.declared = scope.claim(escapeKeyword(pascalName(ownName), keywords), ns.path.join('.'))
+    ns.identifier = (parentIdentifier ?? 'Tokens') + '.' + ns.declared
+  }
+  const childScope = createNameScope(warnings, ns.path.join('.') || 'Tokens')
+  for (const child of ns.children) {
+    if (child.kind === 'namespace') {
+      claim(child, childScope, ns.identifier || null, keywords, warnings)
+    } else {
+      const name = childScope.claim(
+        escapeKeyword(camelName(child.path[child.path.length - 1]), keywords),
+        child.path.join('.')
+      )
+      child.id.single = (ns.identifier || 'Tokens') + '.' + name
     }
   }
 }
 
 /**
  * Resolves a `{dot.path}` reference to the identifier of the token it points
- * at. References to per-mode tokens resolve within the current mode; without
- * mode context, or when that mode has no value, the target's first rendered
- * mode is used with a warning.
+ * at. Only base tokens carry references — context values are baked.
  */
 export function resolveRefId(
   structure: CodeModel,
   refPath: string,
-  currentMode: string | null,
   warnings: string[],
   label: string
 ): string | undefined {
   const segments = refPath.split('.').filter(s => s.length > 0)
-  const id = structure.lookup(segments)
-  if (id === undefined) {
+  const leaf = structure.lookup(segments)
+  if (leaf === undefined) {
     warnings.push(`${label}: reference "{${refPath}}" does not resolve to a token — skipped`)
     return undefined
   }
-  if (id.single !== undefined) return id.single
-  const modes = id.modes ?? new Map<string, string>()
-  if (currentMode !== null) {
-    for (const [mode, identifier] of modes) {
-      if (mode.toLowerCase() === currentMode.toLowerCase()) return identifier
-    }
-  }
-  const fallback = modes.keys().next().value as string | undefined
-  if (fallback === undefined) {
-    warnings.push(`${label}: reference "{${refPath}}" has no rendered values — skipped`)
-    return undefined
-  }
-  warnings.push(
-    `${label}: reference "{${refPath}}" targets a per-mode token` +
-    (currentMode !== null ? ` — no "${currentMode}" value` : '') +
-    ` — using the "${fallback}" mode`
-  )
-  return modes.get(fallback)
+  return leaf.id.single
 }
 
-/** whether a leaf renders as a computed property (formula or color op) */
-export function isComputed(leaf: CodeLeaf): boolean {
-  return leaf.provenance?.formula !== undefined || leaf.provenance?.colorOp !== undefined
+/** whether a leaf renders as a computed property — reserved for future provenance */
+export function isComputed(_leaf: CodeLeaf): boolean {
+  return false
 }

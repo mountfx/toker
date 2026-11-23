@@ -1,7 +1,7 @@
 import { KOTLIN_KEYWORDS } from './naming'
 import { renderCode, type CodeLanguage } from './emitter'
 import type { OutputTarget, RenderResult } from './types'
-import type { Tree } from '../tree'
+import type { ResolverDocument } from '../resolver-doc'
 import type { Color } from '../color'
 
 /**
@@ -98,9 +98,6 @@ const kotlin: CodeLanguage = {
   computedDecl(name: string, type: string, expr: string): string {
     return `val ${name}: ${type} get() = ${expr}`
   },
-  formulaRef(id: string | undefined): string {
-    return id === undefined ? 'Double.NaN' : `${id}.toDouble()`
-  },
   mixCall(a: string, b: string, t: string): string {
     return `${COLOR}.oklabMix(${a}, ${b}, ${t})`
   },
@@ -113,7 +110,7 @@ export const kotlinTarget: OutputTarget = {
   name: kotlin.name,
   label: 'Kotlin',
   filename: kotlin.filename,
-  render(tree: Tree): RenderResult {
-    return renderCode(tree, kotlin)
+  render(doc: ResolverDocument): RenderResult {
+    return renderCode(doc, kotlin)
   }
 }

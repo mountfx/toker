@@ -36,9 +36,12 @@ export function construct(schema: Record<string, unknown>, data: ConstructData):
   const steps = (profile.palette as { steps?: Array<string | number> } | undefined)?.steps ?? []
   const stepKeys = steps.map(String)
 
-  // ---- 1. fill the palette set from project data ----
-  const sets = (doc.sets ?? {}) as Record<string, { sources?: unknown[] }>
-  if (sets.palette !== undefined) {
+    // ---- 1. fill the palette set from project data ----
+    const sets = (doc.sets ?? {}) as Record<string, { sources?: unknown[] }>
+    if (sets.palette !== undefined) {
+      // the schema's declared sources (static tokens like Color.base) survive —
+      // generated scheme groups append as later sources (later wins in deepMerge)
+      const staticSources = ((sets.palette.sources as Record<string, unknown>[] | undefined) ?? []).map(s => structuredClone(s))
     const alphaSteps = (profile.palette as { alphaSteps?: Array<string | number> } | undefined)?.alphaSteps ?? []
     const variants = (profile.palette as { variants?: string[] } | undefined)?.variants
     const allSteps = [...stepKeys, ...alphaSteps.map(String)]
@@ -56,6 +59,9 @@ export function construct(schema: Record<string, unknown>, data: ConstructData):
             issues.push(`scheme "${schemeName}" is missing the "${variant}" palette`)
             continue
           }
+          if (values.length < allSteps.length) {
+            issues.push(`scheme "${schemeName}" (${variant}) has ${values.length} colors but the schema declares ${allSteps.length} steps`)
+          }
           const group: Record<string, unknown> = {}
           allSteps.forEach((step, i) => {
             const hex = values[i]
@@ -68,6 +74,9 @@ export function construct(schema: Record<string, unknown>, data: ConstructData):
         if (!Array.isArray(palette)) {
           issues.push(`scheme "${schemeName}" must be an array of colors`)
           continue
+        }
+        if (palette.length < allSteps.length) {
+          issues.push(`scheme "${schemeName}" has ${palette.length} colors but the schema declares ${allSteps.length} steps`)
         }
         const group: Record<string, unknown> = {}
         allSteps.forEach((step, i) => {
@@ -82,7 +91,7 @@ export function construct(schema: Record<string, unknown>, data: ConstructData):
         paletteTokens[schemeName] = group
       }
     }
-    sets.palette.sources = [{ Color: paletteTokens }]
+    sets.palette.sources = [...staticSources, { Color: paletteTokens }]
   }
 
   // ---- 1b. generate role families into the theme modifier's contexts ----
@@ -152,12 +161,13 @@ export function construct(schema: Record<string, unknown>, data: ConstructData):
   resolveRoles(doc, data.roles, issues)
 
   // ---- 3. evaluate derivations (math + color ops) across the whole document ----
-  // build a semantic-path index for reference resolution: set name → tokens
+  // build a semantic-path index for reference resolution — aliases reference
+  // the RESOLVED flat structure, so tokens index by their bare source path
   const refIndex = new Map<string, unknown>()
-  for (const [setName, set] of Object.entries(sets)) {
+  for (const set of Object.values(sets)) {
     if (!set.sources) continue
     for (const source of set.sources) {
-      indexTokens(source as Record<string, unknown>, [setName], refIndex)
+      indexTokens(source as Record<string, unknown>, [], refIndex)
     }
   }
   const ctx = { doc, issues, refIndex }
@@ -279,10 +289,15 @@ function resolveRolesInner(node: Record<string, unknown>, bindings: Record<strin
 // ---- derivation evaluation (math expressions + color ops) ----
 
 function walkAndEvaluate(node: Record<string, unknown>, ctx: Ctx, path: string): void {
-  // evaluate $value derivations on token objects (math and color ops)
-  if (typeof node.$value === 'string' && !ALIAS_RE.test(node.$value) && node.$value.includes('{')) {
-    const result = evalMath(node.$value, ctx, path)
-    if (result !== undefined) node.$value = result
+  // evaluate $value derivations on token objects (math and color ops);
+  // plain hex strings normalize to DTCG color objects
+  if (typeof node.$value === 'string') {
+    if (!ALIAS_RE.test(node.$value) && node.$value.includes('{')) {
+      const result = evalMath(node.$value, ctx, path)
+      if (result !== undefined) node.$value = result
+    } else if (HEX_RE.test(node.$value)) {
+      node.$value = hexToColor(node.$value)
+    }
   } else if (typeof node.$value === 'object' && node.$value !== null && '$op' in (node.$value as Record<string, unknown>)) {
     const op = node.$value as unknown as Record<string, unknown>
     const result = evalColorOpValue(op, ctx, path)

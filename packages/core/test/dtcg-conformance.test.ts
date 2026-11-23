@@ -5,17 +5,21 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { schemaTargets, type ConstructData } from '../src/index'
 import { planImport } from '../../figma-plugin/src/import'
+import type { ResolverDocument } from '../src/resolver-doc'
 
 /**
  * Conformance gate against the official DTCG artifacts, vendored under
  * vendor/dtcg/ (source commit noted in vendor/dtcg/README.md):
  *
- * 1. the official bundled JSON Schema validates every tree we generate —
- *    the only permissible failures are the documented profile deviations;
+ * 1. the official bundled JSON Schema validates every token tree we
+ *    generate — in v3 that means every set source and every modifier
+ *    context source of the constructed resolver documents;
  * 2. the vendored schema itself behaves correctly on the DTCG test-suite
  *    fixtures (positive fixtures validate, negative fixtures fail);
  * 3. our import pipeline classifies every format fixture without crashing,
  *    accepting all supported-feature positives and flagging all negatives.
+ *    Fixtures are token trees, so each is wrapped as a one-set resolver
+ *    document — the shape the plugin's import consumes.
  */
 
 const VENDOR = join(dirname(dirname(fileURLToPath(import.meta.url))), 'vendor/dtcg')
@@ -51,6 +55,15 @@ const walkedFiles = (dir: string): string[] =>
     return statSync(full).isDirectory() ? walkedFiles(full) : name.endsWith('.json') ? [full] : []
   })
 
+/** wraps a bare token tree as a one-set resolver document — the import input shape */
+function wrapAsDocument(tree: Record<string, unknown>): ResolverDocument {
+  return {
+    version: '2025.10',
+    sets: { fixture: { sources: [tree] } },
+    resolutionOrder: [{ $ref: '#/sets/fixture' }]
+  }
+}
+
 describe('DTCG schema conformance (official format.json)', () => {
   const ajv = new Ajv({ strict: false, validateFormats: false })
   const validate = ajv.compile(SCHEMA)
@@ -59,14 +72,23 @@ describe('DTCG schema conformance (official format.json)', () => {
     expect(ajv.validateSchema(SCHEMA)).toBe(true)
   })
 
-  it('every schema target generates a fully DTCG-conform tree', () => {
+  it('every token tree in every constructed document is fully DTCG-conform', () => {
     for (const target of schemaTargets) {
-      const { tree, issues } = target.construct(SPEC[target.name])
+      const { document, issues } = target.construct(SPEC[target.name])
       expect(issues, target.name).toEqual([])
-      const valid = validate(tree)
-      const realFailures = documentedDeviations(validate.errors)
-      expect(realFailures, `${target.name}: ${JSON.stringify(realFailures.slice(0, 3))}`).toEqual([])
-      expect(valid, target.name).toBe(true)
+      const doc = document as unknown as ResolverDocument
+      const trees: Record<string, unknown>[] = []
+      for (const set of Object.values(doc.sets ?? {})) trees.push(...set.sources)
+      for (const modifier of Object.values(doc.modifiers ?? {})) {
+        for (const sources of Object.values(modifier.contexts)) trees.push(...sources)
+      }
+      expect(trees.length, target.name).toBeGreaterThan(0)
+      for (const [i, tree] of trees.entries()) {
+        const valid = validate(tree)
+        const realFailures = documentedDeviations(validate.errors)
+        expect(realFailures, `${target.name} tree[${i}]: ${JSON.stringify(realFailures.slice(0, 2))}`).toEqual([])
+        expect(valid, `${target.name} tree[${i}]`).toBe(true)
+      }
     }
   })
 })
@@ -135,7 +157,7 @@ describe('our import pipeline over the DTCG test-suite', () => {
   function classify(fixture: Record<string, unknown>): Classification {
     const id = String(fixture.$description ?? '').replace(/^POSITIVE:\s*/, '').replace(/^NEGATIVE:\s*/, '')
     try {
-      const plan = planImport(fixture as never)
+      const plan = planImport(wrapAsDocument(fixture))
       const structural = plan.warnings.filter(
         w => w.includes('unsupported value') || w.includes('unsupported value type')
       )

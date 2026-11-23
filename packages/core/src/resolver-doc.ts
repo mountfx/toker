@@ -133,7 +133,9 @@ function deepMerge(into: Record<string, unknown>, from: Record<string, unknown>)
         !('$value' in (into[key] as object)) && !('$ref' in (into[key] as object))) {
       deepMerge(into[key] as Record<string, unknown>, value as Record<string, unknown>)
     } else {
-      into[key] = value
+      // clone — the flat structure must never share references with the
+      // document, or later merges would mutate the document's own sources
+      into[key] = typeof value === 'object' && value !== null ? structuredClone(value) : value
     }
   }
 }
@@ -141,23 +143,29 @@ function deepMerge(into: Record<string, unknown>, from: Record<string, unknown>)
 const ALIAS_RE = /^\{([^{}]+)\}$/
 
 /** resolves {dot.path} aliases through the flat structure (deep, cycle-safe) */
-function resolveAliases(node: Record<string, unknown>, warnings: string[], seen: Set<string> = new Set()): void {
+function resolveAliases(
+  node: Record<string, unknown>,
+  warnings: string[],
+  root: Record<string, unknown> = node,
+  seen: Set<string> = new Set()
+): void {
   for (const [key, value] of Object.entries(node)) {
-    if (key.startsWith('$')) continue
+    // $value is where aliases live — never skip it; other $-keys are metadata
+    if (key.startsWith('$') && key !== '$value') continue
     if (typeof value === 'string' && ALIAS_RE.test(value)) {
       const path = value.slice(1, -1)
       if (seen.has(path)) {
         warnings.push(`circular alias at "${key}" → "${path}"`)
         continue
       }
-      const resolved = resolveAliasPath(node, path, new Set([...seen, path]))
+      const resolved = resolveAliasPath(root, path, new Set([...seen, path]))
       if (resolved !== undefined) {
         node[key] = resolved
       } else {
         warnings.push(`alias "${value}" at "${key}" does not resolve`)
       }
     } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-      resolveAliases(value as Record<string, unknown>, warnings, seen)
+      resolveAliases(value as Record<string, unknown>, warnings, root, seen)
     }
   }
 }
@@ -172,6 +180,10 @@ function resolveAliasPath(
     if (typeof current !== 'object' || current === null) return undefined
     current = (current as Record<string, unknown>)[segment]
     if (current === undefined) return undefined
+  }
+  // a token object resolves to its $value (DTCG §6.3 — aliases reference values)
+  if (typeof current === 'object' && current !== null && !Array.isArray(current) && '$value' in (current as object)) {
+    current = (current as Record<string, unknown>).$value
   }
   if (typeof current === 'string' && ALIAS_RE.test(current)) {
     const target = current.slice(1, -1)

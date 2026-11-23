@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { schemaTargets } from '../src/targets'
 import type { ConstructData } from '../src/construct'
-import { EXT_KEY } from '../src/tree'
+import { resolve, type ResolverDocument } from '../src/resolver-doc'
 
 /**
  * All five schema targets materialize issue-free from consistent project
- * data, and the generated trees carry the expected DTCG shapes.
+ * data, and the generated resolver documents carry the expected DTCG
+ * resolver structure: sets hold context-independent tokens, modifiers hold
+ * contextual tokens, resolutionOrder composes them.
  */
 
 const steps11 = (name: string) => Array.from({ length: 11 }, (_, i) => `#${(i + 1).toString(16).padStart(2, '0')}4400`)
@@ -34,79 +36,100 @@ describe('schema targets', () => {
     }
   })
 
-  it('shadcn: derived radius scale, theme pairs, mode maps', () => {
-    const { tree } = schemaTargets.find(t => t.name === 'shadcn')!.construct(DATA.shadcn)
-    const layout = tree.Layout as Record<string, any>
-    // shadcn's radius scale derives from one base radius: sm = radius * 0.6
-    expect(layout.radius.$value).toEqual({ value: 10, unit: 'px' })
-    expect(layout['radius-sm'].$value).toEqual({ value: 6, unit: 'px' })
-    expect(layout['radius-sm'].$extensions[EXT_KEY].formula).toBe('{Layout.radius} * 0.6')
-    expect(layout['radius-lg'].$value).toBe('{Layout.radius}')
-    // theme pairs are suffix-materialized, mode tokens are per-mode maps
-    expect((tree.Theme as any)['background-light'].$value).toBe('{Color.base.white}')
-    expect((tree.Mode as any).background.$extensions[EXT_KEY].modeMap).toBe(true)
-    expect((tree.Mode as any).background.dark.$value).toBe('{Theme.background-dark}')
-    // mode names are the axis values verbatim
-    expect((tree.Mode as any).$extensions[EXT_KEY].modes).toEqual(['light', 'dark'])
+  it('every target resolves for every context combination without warnings', () => {
+    for (const target of schemaTargets) {
+      const { document } = target.construct(DATA[target.name])
+      const doc = document as unknown as ResolverDocument
+      const axes = Object.entries(doc.modifiers ?? {})
+      const first = axes.map(([name, mod]) => [name, mod.default ?? Object.keys(mod.contexts)[0]] as const)
+      const { warnings } = resolve(doc, Object.fromEntries(first))
+      expect(warnings, target.name).toEqual([])
+    }
   })
 
-  it('shadcn-scheme: the Scheme scope switches schemes via figma modes', () => {
-    const { tree } = schemaTargets.find(t => t.name === 'shadcn-scheme')!.construct(DATA['shadcn-scheme'])
-    const scheme = tree.Scheme as any
-    expect(scheme.$extensions[EXT_KEY].modes).toEqual(['pink', 'neutral', 'red', 'crimson'])
-    expect(scheme.$extensions[EXT_KEY].axes).toMatchObject({
-      scheme: { encoding: 'mode' },
-      theme: { encoding: 'name' }
-    })
-    // primary-light holds one value per scheme — the designer switches per frame
-    expect(scheme['primary-light'].$extensions[EXT_KEY].modeMap).toBe(true)
-    expect(scheme['primary-light'].pink.$value).toBe('{Color.pink.600}')
-    // Mode switches light/dark across both layers
-    expect((tree.Mode as any).primary.light.$value).toBe('{Scheme.primary-light}')
-    expect((tree.Mode as any).background.light.$value).toBe('{Theme.background-light}')
+  it('shadcn: layout derivations bake, theme contexts reference the palette', () => {
+    const { document } = schemaTargets.find(t => t.name === 'shadcn')!.construct(DATA.shadcn)
+    const doc = document as unknown as ResolverDocument
+    // sets: palette (static base + generated schemes), layout, typography
+    expect(Object.keys(doc.sets ?? {})).toEqual(['palette', 'layout', 'typography'])
+    expect(Object.keys(doc.modifiers ?? {})).toEqual(['theme'])
+    expect(doc.modifiers!.theme.contexts.light).toHaveLength(1)
+    // the layout scale derives from one base radius: sm = radius * 0.6, baked
+    const layout = (doc.sets!.layout.sources[0] as Record<string, any>)
+    expect(layout.radius.$value).toEqual({ value: 10, unit: 'px' })
+    expect(layout['radius-sm'].$value).toEqual({ value: 6, unit: 'px' })
+    expect(layout['radius-lg'].$value).toBe('{radius}')
+    // theme tokens reference the palette by semantic path
+    const light = doc.modifiers!.theme.contexts.light[0] as Record<string, any>
+    expect(light.background.$value).toBe('{Color.base.white}')
+    expect(light.foreground.$value).toBe('{Color.neutral.950}')
+    // resolution bakes aliases per input
+    const { tokens } = resolve(doc, { theme: 'light' })
+    expect((tokens as any).foreground.$value).toEqual({ colorSpace: 'srgb', components: expect.any(Array), hex: expect.any(String) })
+    expect((tokens as any)['radius-lg'].$value).toEqual({ value: 10, unit: 'px' })
+  })
+
+  it('shadcn-scheme: the scheme modifier carries per-scheme semantic pairs', () => {
+    const { document } = schemaTargets.find(t => t.name === 'shadcn-scheme')!.construct(DATA['shadcn-scheme'])
+    const doc = document as unknown as ResolverDocument
+    expect(Object.keys(doc.modifiers ?? {})).toEqual(['scheme', 'theme'])
+    // one context per data scheme, {scheme} placeholders bound
+    expect(Object.keys(doc.modifiers!.scheme.contexts)).toEqual(['pink', 'neutral', 'red', 'crimson'])
+    const pink = doc.modifiers!.scheme.contexts.pink[0] as Record<string, any>
+    expect(pink['primary-light'].$value).toBe('{Color.pink.600}')
+    expect(pink['primary-dark'].$value).toBe('{Color.pink.400}')
+    // theme contexts alias the scheme tokens by flat path
+    const light = doc.modifiers!.theme.contexts.light[0] as Record<string, any>
+    expect(light.primary.$value).toBe('{primary-light}')
+    expect(light.background.$value).toBe('{Color.base.white}')
+    // resolving with a different scheme swaps the palette
+    const { tokens: pinkTokens } = resolve(doc, { scheme: 'pink', theme: 'light' })
+    expect((pinkTokens as any).primary.$value).toEqual({ colorSpace: 'srgb', components: expect.any(Array), hex: expect.any(String) })
   })
 
   it('nuxt-ui: semantic roles bound by data, layout dimensions carry units', () => {
-    const { tree } = schemaTargets.find(t => t.name === 'nuxt-ui')!.construct(DATA['nuxt-ui'])
-    expect((tree.Theme as any)['primary-light'].$value).toBe('{Color.pink.500}')
-    expect(tree.Layout?.radius.$value).toEqual({ value: 4, unit: 'px' })
-    expect(tree.Typography?.['font-sans'].$type).toBe('fontFamily')
+    const { document } = schemaTargets.find(t => t.name === 'nuxt-ui')!.construct(DATA['nuxt-ui'])
+    const doc = document as unknown as ResolverDocument
+    const light = doc.modifiers!.theme.contexts.light[0] as Record<string, any>
+    expect(light.primary).toBeDefined()
+    expect(light.bg.$value).toBe('{Color.base.white}')
+    const layout = (doc.sets!.layout.sources[0] as Record<string, any>)
+    expect(layout.radius.$value).toEqual({ value: 4, unit: 'px' })
+    const typography = (doc.sets!.typography.sources[0] as Record<string, any>)
+    expect(typography['font-sans'].$type).toBe('fontFamily')
   })
 
-  it('chakra: the role family generates one token set per bound role', () => {
-    const { tree, issues } = schemaTargets.find(t => t.name === 'chakra')!.construct(DATA.chakra)
+  it('chakra: the role family generates one token group per bound role', () => {
+    const { document, issues } = schemaTargets.find(t => t.name === 'chakra')!.construct(DATA.chakra)
     expect(issues).toEqual([])
-    const theme = tree.Theme as any
-    // static tokens + one group per bound role (user-added roles included)
-    expect(theme['bg-light']).toBeDefined()
-    expect(Object.keys(theme.red)).toEqual([
-      'subtle-light', 'subtle-dark', 'muted-light', 'muted-dark', 'emphasized-light', 'emphasized-dark',
-      'focus-ring-light', 'focus-ring-dark', 'fg-light', 'fg-dark', 'border-light', 'border-dark',
-      'solid-light', 'solid-dark', 'contrast-light', 'contrast-dark'
+    const doc = document as unknown as ResolverDocument
+    const light = doc.modifiers!.theme.contexts.light[0] as Record<string, any>
+    // static tokens + one group per bound role
+    expect(light.bg).toBeDefined()
+    expect(Object.keys(light.red)).toEqual([
+      'subtle', 'muted', 'emphasized', 'focus-ring', 'fg', 'border', 'solid', 'contrast'
     ])
-    expect(theme.red['subtle-light'].$value).toBe('{Color.red.100}')
-    expect(theme.red['contrast-light'].$value).toBe('{Color.base.white}')
-    // the mode family addresses the role names through {role}
-    expect((tree.Mode as any).red.subtle.light.$value).toBe('{Theme.red.subtle-light}')
-    // every declared role is family-driven → optional
-    const target = schemaTargets.find(t => t.name === 'chakra')!
-    expect(target.required).toEqual(['error', 'gray', 'info', 'success', 'warning'])
-    expect(target.optional).toContain('red')
-    expect(target.optional).toContain('cyan')
+    expect(light.red.subtle.$value).toBe('{Color.red.100}')
+    expect(light.red.contrast.$value).toBe('{Color.base.white}')
+    const dark = doc.modifiers!.theme.contexts.dark[0] as Record<string, any>
+    expect(dark.red.subtle.$value).toBe('{Color.red.900}')
   })
 
   it('radix: alpha steps and light/dark palettes per scheme', () => {
     const target = schemaTargets.find(t => t.name === 'radix')!
     expect(target.paletteVariants).toEqual(['light', 'dark'])
-    const { tree } = target.construct(DATA.radix)
-    const color = tree.Color as any
+    const { document } = target.construct(DATA.radix)
+    const doc = document as unknown as ResolverDocument
+    const palette = (doc.sets!.palette.sources[1] as Record<string, any>).Color
     // variants produce {scheme}-{variant} groups with solid + alpha steps
-    expect(Object.keys(color['crimson-light'])).toEqual([
+    expect(Object.keys(palette['crimson-light'])).toEqual([
       '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9', 'a10', 'a11', 'a12'
     ])
-    expect(color['crimson-dark'].a2).toBeDefined()
-    expect((tree.Theme as any)['accent-1-light'].$value).toBe('{Color.crimson-light.1}')
-    expect((tree.Theme as any)['panel-translucent-dark'].$value).toBe('{Color.neutral-dark.a2}')
+    expect(palette['crimson-dark'].a2).toBeDefined()
+    const light = doc.modifiers!.theme.contexts.light[0] as Record<string, any>
+    expect(light['accent-1'].$value).toBe('{Color.crimson-light.1}')
+    const dark = doc.modifiers!.theme.contexts.dark[0] as Record<string, any>
+    expect(dark['panel-translucent'].$value).toBe('{Color.neutral-dark.a2}')
   })
 
   it('reports palette data problems per target', () => {
@@ -114,7 +137,7 @@ describe('schema targets', () => {
       schemes: { crimson: { light: steps11('crimson'), dark: steps11('crimson') } },
       roles: { accent: 'crimson', gray: 'crimson' }
     })
-    expect(issues.some(i => i.includes('has 11 colors but the schema defines 24 steps'))).toBe(true)
+    expect(issues.some(i => i.includes('has 11 colors but the schema declares 24 steps'))).toBe(true)
     const arrayData = schemaTargets.find(t => t.name === 'radix')!.construct({
       schemes: { crimson: steps11('crimson') }, roles: { accent: 'crimson', gray: 'crimson' }
     })

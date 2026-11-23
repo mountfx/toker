@@ -22,15 +22,15 @@ const DATA: Record<string, ConstructData> = {
 describe('golden code output', () => {
   for (const targetName of Object.keys(DATA)) {
     it(`${targetName}: swiftui`, () => {
-      const { tree, issues } = schemaTargets.find(t => t.name === targetName)!.construct(DATA[targetName])
+      const { document, issues } = schemaTargets.find(t => t.name === targetName)!.construct(DATA[targetName])
       expect(issues).toEqual([])
-      const result = outputTargets.find(t => t.name === 'swiftui')!.render(tree)
+      const result = outputTargets.find(t => t.name === 'swiftui')!.render(document as never)
       expect(result.files[0]?.content).toMatchSnapshot()
     })
     it(`${targetName}: kotlin`, () => {
-      const { tree, issues } = schemaTargets.find(t => t.name === targetName)!.construct(DATA[targetName])
+      const { document, issues } = schemaTargets.find(t => t.name === targetName)!.construct(DATA[targetName])
       expect(issues).toEqual([])
-      const result = outputTargets.find(t => t.name === 'kotlin')!.render(tree)
+      const result = outputTargets.find(t => t.name === 'kotlin')!.render(document as never)
       expect(result.files[0]?.content).toMatchSnapshot()
     })
   }

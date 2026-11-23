@@ -83,6 +83,11 @@ function walkSource(
     if (isTokenNode(value)) {
       out.push(tokenToVariable(key, value as Record<string, unknown>, prefix, modeName, warnings, label))
     } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      // group-level $type inheritance is not representable — figma variables
+      // type per variable, so inherited tokens type by their value's shape
+      if (typeof (value as Record<string, unknown>).$type === 'string') {
+        warnings.push(`${label}: group carries $type — token type inheritance is not representable in figma variables; tokens type by their value's shape`)
+      }
       walkSource(value as Record<string, unknown>, [...prefix, key], collectionName, modeName, out, warnings)
     }
   }
@@ -91,6 +96,9 @@ function walkSource(
 function isTokenNode(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && '$value' in v
 }
+
+/** figma variables cannot faithfully represent these composite token types */
+const UNREPRESENTABLE_TYPES = new Set(['composite', 'border', 'shadow', 'gradient', 'transition', 'strokeStyle', 'typography'])
 
 function tokenToVariable(
   key: string,
@@ -101,7 +109,11 @@ function tokenToVariable(
   label: string
 ): ImportedVariable {
   const name = [...prefix, key].join('/')
-  const type = treeTypeToFigma(String(token.$type ?? 'string'))
+  const declaredType = String(token.$type ?? 'string')
+  if (UNREPRESENTABLE_TYPES.has(declaredType)) {
+    warnings.push(`${label}: $type "${declaredType}" is not representable in figma variables — exported as a string`)
+  }
+  const type = treeTypeToFigma(declaredType)
   const value = toImportValue(token.$value, extOf(token), warnings, label)
   const description = typeof token.$description === 'string' ? token.$description : undefined
   return { name, type, values: { [modeName]: value }, ...(description !== undefined ? { description } : {}) }
@@ -123,9 +135,16 @@ function toImportValue(value: unknown, ext: ReturnType<typeof extOf>, warnings: 
   if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean') {
     return { kind: 'literal', value }
   }
-  if (Array.isArray(value)) return { kind: 'literal', value: value.join(', ') }
-  warnings.push(`${label}: unsupported value`)
-  return { kind: 'literal', value: '' }
+  if (Array.isArray(value)) {
+    if (value.every(v => typeof v === 'number' || typeof v === 'string')) {
+      // cubicBezier tuples and fontFamily fallback arrays join cleanly
+      return { kind: 'literal', value: value.join(', ') }
+    }
+    warnings.push(`${label}: unsupported value type — arrays (gradients, composites) are not representable in figma variables; exported as a string`)
+    return { kind: 'literal', value: value.map(v => (typeof v === 'object' ? JSON.stringify(v) : String(v))).join(', ') }
+  }
+  warnings.push(`${label}: unsupported value type — exported as a string`)
+  return { kind: 'literal', value: JSON.stringify(value) }
 }
 
 function treeTypeToFigma(type: string): FigmaVarType {

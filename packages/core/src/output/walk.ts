@@ -1,13 +1,14 @@
-import {
-  EXT_KEY, isColorAliasValue, isPointerRefValue, isTreeToken, colorRefSegments, tokenRefSegments,
-  extOf, type Tree, type TreeAxis, type TreeToken, type TreeValue
-} from '../tree'
+import { isTreeToken, type TreeValue } from '../tree'
+import { resolve, type ResolverDocument } from '../resolver-doc'
 
 /**
- * Flattens a DTCG tree into renderable entries. The tree's own metadata
- * carries the semantics the old notation had to guess: mode-map groups are
- * marked, axis contexts are declared per collection, and provenance
- * (formulas, color ops, alpha/offset overrides) rides on the tokens.
+ * Walks a resolved resolver document into renderable entries. The document's
+ * own structure carries the semantics: sets are context-independent (their
+ * aliases stay references so targets can emit `var()`), modifier contexts
+ * resolve per input (values bake — the idiomatic form for per-mode blocks).
+ * The last modifier in resolutionOrder is the primary axis: its contexts
+ * become the target's mode blocks; earlier modifiers bake their default
+ * context into the base.
  */
 
 export interface Provenance {
@@ -19,167 +20,201 @@ export interface Provenance {
 }
 
 export interface WalkEntry {
-  /** full path from the collection down to the token, e.g. ['Color', 'Primary', '500'] */
+  /** presentation path — how targets nest the token (namespaces, selectors) */
   path: string[]
-  /** the collection's figma mode names, verbatim */
-  modes: string[]
-  /** the collection's axis contexts, when declared */
-  axes?: Record<string, TreeAxis>
+  /** the token's flat semantic path — what `{dot.path}` aliases reference */
+  flat: string[]
   type: string
-  /** a single collapsed value, or a per-mode map keyed by figma mode names */
+  /** a single value, or a per-context map keyed by context name */
   value: TreeValue | Record<string, TreeValue>
-  /** true when the value is a per-mode map (the tree marked the group) */
+  /** true when the value is a per-context map */
   modeMap: boolean
+  /** the context keys of the owning modifier (empty for base entries) */
+  modes: string[]
+  /** the owning modifier's name (undefined for base entries) */
+  contextOf?: string
   /** provenance for single values */
   provenance?: Provenance
-  /** provenance per mode, for mode-map tokens */
+  /** provenance per context, for mode-map tokens */
   modeProvenance?: Record<string, Provenance>
 }
 
 export interface WalkResult {
-  entries: WalkEntry[]
+  /** context-independent entries: sets, plus earlier modifiers at their default context */
+  base: WalkEntry[]
+  /** the primary axis: one entry list per context, values baked */
+  primary: { name: string; modes: string[]; byContext: Record<string, WalkEntry[]> } | null
   warnings: string[]
 }
 
-export function walkTree(tree: Tree): WalkResult {
-  const entries: WalkEntry[] = []
+export function walkResolver(
+  doc: ResolverDocument,
+  options: { bake?: boolean } = {}
+): WalkResult {
   const warnings: string[] = []
+  const sets = doc.sets ?? {}
+  const modifiers = doc.modifiers ?? {}
+  const order = doc.resolutionOrder.map(r => r.$ref)
 
-  for (const [collectionKey, collection] of Object.entries(tree)) {
-    if (collectionKey.startsWith('$')) continue
-    const ext = extOf(collection)
-    const modes = ext?.modes !== undefined && Array.isArray(ext.modes) && ext.modes.length > 0 ? ext.modes : ['Default']
-    const axes = ext?.axes
-    walkGroup(collection, [collectionKey], modes, axes, entries, warnings)
+  const setNames = order.filter(ref => ref.startsWith('#/sets/')).map(ref => ref.slice('#/sets/'.length))
+  const modifierNames = order.filter(ref => ref.startsWith('#/modifiers/')).map(ref => ref.slice('#/modifiers/'.length))
+  const primaryName = modifierNames[modifierNames.length - 1] ?? null
+
+  const base: WalkEntry[] = []
+
+  // the default input — first context (or declared default) per modifier
+  const defaultInput: Record<string, string> = {}
+  for (const name of modifierNames) {
+    const modifier = modifiers[name]
+    if (!modifier) {
+      warnings.push(`resolution order references unknown modifier "${name}"`)
+      continue
+    }
+    defaultInput[name] = modifier.default ?? Object.keys(modifier.contexts)[0]
+  }
+  const defaultBaked = resolve(doc, defaultInput)
+  warnings.push(...defaultBaked.warnings.map(w => `default: ${w}`))
+
+  // flat paths contributed by sets — aliases to these stay references
+  // (targets emit `var()`/identifier references); anything else bakes
+  const baseFlatPaths = new Set<string>()
+  for (const setName of setNames) {
+    const set = sets[setName]
+    if (!set) continue
+    for (const source of set.sources) {
+      collectPaths(source as Record<string, unknown>, [], baseFlatPaths)
+    }
   }
 
-  return { entries, warnings }
+  // sets — set→set aliases stay references, set→context aliases bake
+  for (const setName of setNames) {
+    const set = sets[setName]
+    if (!set) {
+      warnings.push(`resolution order references unknown set "${setName}"`)
+      continue
+    }
+    for (const source of set.sources) {
+      // bake=false (css targets): every set alias stays a reference — the
+      // cascade resolves per mode; bake=true (code targets): set→set aliases
+      // stay references, set→context aliases bake
+      walkGroup(source as Record<string, unknown>, [], [], undefined, 'set', base, warnings, options.bake === true ? defaultBaked.tokens : undefined, baseFlatPaths)
+    }
+  }
+
+  // earlier modifiers — default context, baked
+  for (const name of modifierNames) {
+    if (name === primaryName) continue
+    const contextSources = modifiers[name].contexts[defaultInput[name]] ?? []
+    for (const source of contextSources) {
+      walkGroup(source as Record<string, unknown>, [pascal(name)], [], name, 'context', base, warnings, defaultBaked.tokens, baseFlatPaths)
+    }
+  }
+
+  // primary modifier — one baked entry list per context
+  let primary: WalkResult['primary'] = null
+  if (primaryName !== null) {
+    const modifier = modifiers[primaryName]
+    const contextNames = Object.keys(modifier.contexts)
+    const byContext: Record<string, WalkEntry[]> = {}
+    for (const contextName of contextNames) {
+      const input = { ...defaultInput, [primaryName]: contextName }
+      const { tokens, warnings: resolveWarnings } = resolve(doc, input)
+      warnings.push(...resolveWarnings.map(w => `${primaryName}/${contextName}: ${w}`))
+      const entries: WalkEntry[] = []
+      for (const source of modifier.contexts[contextName]) {
+        walkGroup(source as Record<string, unknown>, [pascal(primaryName)], [], primaryName, 'context', entries, warnings, tokens, baseFlatPaths)
+      }
+      byContext[contextName] = entries
+    }
+    primary = { name: primaryName, modes: contextNames, byContext }
+  }
+
+  return { base, primary, warnings }
 }
 
-function provenanceOf(token: TreeToken): Provenance | undefined {
-  const ext = extOf(token)
-  if (ext === undefined) return undefined
-  const prov: Provenance = {}
-  if (ext.formula !== undefined) prov.formula = ext.formula
-  if (ext.colorOp !== undefined) prov.colorOp = ext.colorOp
-  if (ext.offset !== undefined) prov.offset = ext.offset
-  return Object.keys(prov).length > 0 ? prov : undefined
+/** pascal-cases a modifier name for namespace presentation */
+function pascal(name: string): string {
+  return name.split(/[-_.]/).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join('')
 }
 
 /**
- * Normalizes a token's value into the internal entry representation:
- * composed colors (colorSpace + components pointer + alpha) become an alias
- * string plus provenance.alpha, and token-level JSON Pointer references
- * (read-side, DTCG §7.1.2) become `{dot.path}` alias strings. Resolution and
- * warnings stay downstream — this is pure shape conversion.
+ * Walks a token group into entries. When `baked` is provided, alias values
+ * resolve through the baked flat structure — context-sourced tokens always
+ * bake; set-sourced tokens keep aliases that point at other set tokens
+ * (targets emit `var()`/identifier references) and bake the rest.
  */
-function normalizeValue(
-  token: TreeToken,
-  warnings: string[],
-  label: string
-): { value: TreeValue; alpha?: number | string } | undefined {
-  const value = token.$value
-  if (isColorAliasValue(value)) {
-    const segments = colorRefSegments(value.components.$ref)
-    if (segments === undefined) {
-      warnings.push(`${label}: invalid components pointer "${value.components.$ref}" — skipped`)
-      return undefined
-    }
-    const alias = `{${segments.join('.')}}`
-    let alpha: number | string | undefined
-    if (typeof value.alpha === 'number') {
-      alpha = value.alpha
-    } else if (value.alpha !== undefined) {
-      const alphaSegments = tokenRefSegments(value.alpha.$ref)
-      if (alphaSegments === undefined) {
-        warnings.push(`${label}: invalid alpha pointer "${value.alpha.$ref}" — emitted without alpha`)
-      } else {
-        alpha = `{${alphaSegments.join('.')}}`
-      }
-    }
-    return { value: alias, alpha }
-  }
-  if (isPointerRefValue(value)) {
-    const segments = tokenRefSegments(value.$ref)
-    if (segments === undefined) {
-      warnings.push(`${label}: invalid pointer "${value.$ref}" — skipped`)
-      return undefined
-    }
-    return { value: `{${segments.join('.')}}` }
-  }
-  return { value }
-}
-
 function walkGroup(
   group: Record<string, unknown>,
   prefix: string[],
-  modes: string[],
-  axes: Record<string, TreeAxis> | undefined,
+  flatPrefix: string[],
+  contextOf: string | undefined,
+  origin: 'set' | 'context',
   entries: WalkEntry[],
-  warnings: string[]
+  warnings: string[],
+  baked?: Record<string, unknown>,
+  baseFlatPaths?: Set<string>
 ): void {
   for (const [key, child] of Object.entries(group)) {
     if (key.startsWith('$')) continue
     const path = [...prefix, key]
-    const label = path.join('.')
+    const flat = [...flatPrefix, key]
+    const label = flat.join('.')
     if (isTreeToken(child)) {
-      const normalized = normalizeValue(child, warnings, label)
-      if (normalized === undefined) continue
-      const provenance = provenanceOf(child)
-      const entry: WalkEntry = {
-        path,
-        modes,
-        axes,
-        type: child.$type,
-        value: normalized.value,
-        modeMap: false
+      const raw = child.$value
+      let value: TreeValue = raw as TreeValue
+      if (typeof raw === 'string' && /^\{[^{}]+\}$/.test(raw) && baked !== undefined) {
+        const aliasPath = raw.slice(1, -1).split('.')
+        const keepReference = origin === 'set' && baseFlatPaths?.has(aliasPath.join('.'))
+        if (!keepReference) {
+          const resolved = lookupFlat(baked, aliasPath)
+          if (resolved === undefined) {
+            warnings.push(`${label}: alias "${raw}" does not resolve in the baked structure — kept as reference`)
+          } else {
+            value = resolved as TreeValue
+          }
+        }
       }
-      const merged: Provenance = { ...provenance, ...(normalized.alpha !== undefined ? { alpha: normalized.alpha } : {}) }
-      if (Object.keys(merged).length > 0) entry.provenance = merged
+      const entry: WalkEntry = { path, flat, type: child.$type, value, modeMap: false, modes: [], contextOf }
       entries.push(entry)
       continue
     }
-    const ext = extOf(child)
-    if (ext?.modeMap === true) {
-      // per-mode values: children keyed by figma mode names
-      const value: Record<string, TreeValue> = {}
-      const modeProvenance: Record<string, Provenance> = {}
-      for (const [mode, modeChild] of Object.entries(child as Record<string, unknown>)) {
-        if (mode.startsWith('$')) continue
-        if (!isTreeToken(modeChild)) {
-          warnings.push(`${label}: mode-map child "${mode}" is not a token — skipped`)
-          continue
-        }
-        const normalized = normalizeValue(modeChild, warnings, `${label} (${mode})`)
-        if (normalized === undefined) continue
-        value[mode] = normalized.value
-        const prov = provenanceOf(modeChild)
-        const merged: Provenance = { ...prov, ...(normalized.alpha !== undefined ? { alpha: normalized.alpha } : {}) }
-        if (Object.keys(merged).length > 0) modeProvenance[mode] = merged
-      }
-      if (Object.keys(value).length === 0) {
-        warnings.push(`${label}: empty mode map — skipped`)
-        continue
-      }
-      entries.push({ path, modes, axes, type: modeType(child as Record<string, unknown>, warnings, label), value, modeMap: true, modeProvenance: Object.keys(modeProvenance).length > 0 ? modeProvenance : undefined })
-      continue
-    }
-    if (typeof child === 'object' && child !== null) {
+    if (typeof child === 'object' && child !== null && !Array.isArray(child)) {
       if (Object.keys(child).filter(k => !k.startsWith('$')).length === 0) {
         warnings.push(`${label}: empty group — skipped`)
         continue
       }
-      walkGroup(child as Record<string, unknown>, path, modes, axes, entries, warnings)
+      walkGroup(child as Record<string, unknown>, path, flat, contextOf, origin, entries, warnings, baked, baseFlatPaths)
     } else {
       warnings.push(`${label}: unsupported value — skipped`)
     }
   }
 }
 
-function modeType(group: Record<string, unknown>, warnings: string[], label: string): string {
-  for (const child of Object.values(group)) {
-    if (isTreeToken(child)) return child.$type
+/** collects the flat paths of every token in a source group */
+function collectPaths(node: Record<string, unknown>, prefix: string[], into: Set<string>): void {
+  for (const [key, child] of Object.entries(node)) {
+    if (key.startsWith('$')) continue
+    const path = [...prefix, key]
+    if (isTreeToken(child)) {
+      into.add(path.join('.'))
+      continue
+    }
+    if (typeof child === 'object' && child !== null && !Array.isArray(child)) {
+      collectPaths(child as Record<string, unknown>, path, into)
+    }
   }
-  warnings.push(`${label}: mode map has no token children`)
-  return 'string'
+}
+
+/** looks up a token's $value in the baked flat structure by its semantic path */
+function lookupFlat(baked: Record<string, unknown>, flat: string[]): unknown {
+  let current: unknown = baked
+  for (const segment of flat) {
+    if (typeof current !== 'object' || current === null) return undefined
+    current = (current as Record<string, unknown>)[segment]
+    if (current === undefined) return undefined
+  }
+  if (typeof current === 'object' && current !== null && '$value' in (current as object)) {
+    return (current as Record<string, unknown>).$value
+  }
+  return current
 }
