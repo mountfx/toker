@@ -64,8 +64,3 @@ export function isComposedValue(
     'color' in v && 'opacity' in v && !('$path' in v) && !('$alias' in v)
   )
 }
-
-/** a token-tree reference, as produced by the exporter and consumed by the importer */
-export function isPathValue(v: unknown): v is { $path: string; alpha?: number | { $path: string } } {
-  return typeof v === 'object' && v !== null && '$path' in v
-}

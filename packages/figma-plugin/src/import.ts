@@ -1,4 +1,4 @@
-import { EXT_KEY, extOf, isTreeToken, type Tree, type TreeToken, type Color } from '@token-schema/core'
+import { extOf, isAliasString, isTreeToken, type Tree, type TreeToken, type Color } from '@token-schema/core'
 import type { FigmaVarType } from './figma-types'
 
 /**
@@ -90,8 +90,8 @@ function dotToFigmaPath(dotPath: string): string {
 function toImportValue(token: TreeToken, warnings: string[], label: string): ImportValue {
   const ext = extOf(token)
   const value = token.$value
-  if (typeof value === 'string' && /^\{[^{}]*\}$/.test(value.trim())) {
-    const alias: ImportAlias = { kind: 'alias', path: dotToFigmaPath(value.trim().slice(1, -1)) }
+  if (isAliasString(value)) {
+    const alias: ImportAlias = { kind: 'alias', path: dotToFigmaPath((value as string).trim().slice(1, -1)) }
     if (ext?.alpha !== undefined) alias.alpha = ext.alpha
     if (ext?.offset !== undefined) {
       warnings.push(`${label}: offsets are not representable in figma variables — dropped`)
@@ -211,7 +211,3 @@ function walk(
     }
   }
 }
-
-/** re-exports for code.ts — provenance serialization lives in export.ts */
-export { parseDescription, serializeDescription } from './export'
-void EXT_KEY

@@ -1,5 +1,7 @@
-import type { Color, Tree, TreeExtensions, TreeGroup, TreeToken } from '@token-schema/core'
-import { EXT_KEY } from '@token-schema/core'
+import { EXT_KEY, hexToColor, isColorValue, isHex, type Color, type Tree, type TreeExtensions, type TreeGroup, type TreeToken } from '@token-schema/core'
+
+/** palette-shaped hex: figma colors are 6/8-digit (core's isHex also allows 3-digit) */
+const HEX_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
 import { isAliasValue, isComposedValue, type FigmaAliasValue, type FigmaCollection, type FigmaOutput, type FigmaValue } from './figma-types'
 
 /**
@@ -93,7 +95,7 @@ function valueToToken(value: FigmaValue, ctx: Ctx): TreeToken['$value'] | { ref:
       ctx.warnings.push(`${ctx.label}: unsupported composed opacity — exported without alpha`)
       return { ref }
     }
-    if (isColorLiteral(colorPart) || (typeof colorPart === 'string' && HEX_RE.test(colorPart))) {
+    if (isColorValue(colorPart) || (typeof colorPart === 'string' && HEX_RE.test(colorPart))) {
       // figma's own constraint: a literal color can only pair with an aliased
       // opacity — the reference is resolved and baked into the alpha
       let resolved: number | null = null
@@ -105,7 +107,8 @@ function valueToToken(value: FigmaValue, ctx: Ctx): TreeToken['$value'] | { ref:
           ctx.warnings.push(`${ctx.label}: composed opacity references an unresolvable or non-numeric variable — exported without alpha`)
         }
       }
-      const base = isColorLiteral(colorPart) ? colorPart : hexToColor(colorPart as string)
+      const base = isColorValue(colorPart) ? colorPart : hexToColor(colorPart as string)!
+
       const baseAlpha = base.alpha ?? 1
       const finalAlpha = resolved === null ? baseAlpha : resolved * baseAlpha
       return bakeAlpha(base, finalAlpha)
@@ -129,27 +132,9 @@ function resolveOpacityAlias(alias: string, ctx: Ctx): number | null {
   return typeof value === 'number' ? value / 100 : null
 }
 
-const HEX_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
-
-function hexToColor(hex: string): Color {
-  let h = hex.slice(1).toLowerCase()
-  if (h.length === 3) h = h.split('').map(c => c + c).join('')
-  const byte = (i: number) => parseInt(h.slice(i, i + 2), 16) / 255
-  const color: Color = { colorSpace: 'srgb', components: [byte(0), byte(2), byte(4)], hex: `#${h.slice(0, 6)}` }
-  if (h.length === 8) {
-    const alpha = parseInt(h.slice(6, 8), 16) / 255
-    if (alpha < 1) color.alpha = alpha
-  }
-  return color
-}
-
-function isColorLiteral(v: unknown): v is Color {
-  return typeof v === 'object' && v !== null && 'colorSpace' in v
-}
-
 function valueToLiteral(value: FigmaValue, ctx: Ctx): TreeToken['$value'] {
-  if (isColorLiteral(value)) return value
-  if (typeof value === 'string' && HEX_RE.test(value)) return hexToColor(value)
+  if (isColorValue(value)) return value
+  if (typeof value === 'string' && HEX_RE.test(value)) return hexToColor(value)!
   return value as TreeToken['$value']
 }
 

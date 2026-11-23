@@ -3,9 +3,8 @@ import { colorToOklch } from './oklch'
 import { kebabPath } from './naming'
 import { createNameScope } from './naming'
 import type { OutputTarget, RenderResult } from './types'
-import { isAliasValue } from '../expression'
 import { walkTree, type Provenance, type WalkEntry } from './walk'
-import type { Tree } from '../tree'
+import { isAliasString, type Tree } from '../tree'
 
 /**
  * Tailwind CSS (`globals.css`), shaped like a shadcn/ui globals.css
@@ -143,7 +142,7 @@ function valueToCss(ctx: ValueCtx, nameMap: { varFor(segments: string[]): string
     const refsReplaced = provenance.formula.replace(/\{([^{}]+)\}/g, (_, ref: string) => `var(${nameMap.varFor(ref.split('.'))})`)
     return `calc(${refsReplaced})`
   }
-  if (typeof value === 'string' && isAliasValue(value)) {
+  if (typeof value === 'string' && isAliasString(value)) {
     return aliasToCss(value, provenance, nameMap, warnings, label)
   }
   if (typeof value === 'string') {
@@ -192,7 +191,7 @@ function aliasToCss(value: string, provenance: Provenance | undefined, nameMap: 
 
 function opToCss(op: Record<string, unknown>, nameMap: { varFor(segments: string[]): string }, warnings: string[], label: string): string {
   const argCss = (value: unknown): string => {
-    if (typeof value === 'string' && isAliasValue(value)) return `var(${nameMap.varFor(value.slice(1, -1).split('.'))})`
+    if (typeof value === 'string' && isAliasString(value)) return `var(${nameMap.varFor(value.slice(1, -1).split('.'))})`
     if (isColorObject(value)) return colorToOklch(value)
     if (isHex(value)) return colorToOklch(hexToColor(value)!)
     if (typeof value === 'number') return String(value)

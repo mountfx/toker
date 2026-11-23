@@ -8,12 +8,7 @@ import { Parser } from 'expr-eval'
 
 const REF_RE = /\{([^{}]+)\}/g
 
-/** a value string that is exactly one reference — an alias, not an expression */
-export function isAliasValue(s: string): boolean {
-  return /^\{[^{}]+\}$/.test(s.trim())
-}
-
-export function expressionRefs(expr: string): string[] {
+function expressionRefs(expr: string): string[] {
   return [...expr.matchAll(REF_RE)].map(m => m[1])
 }
 

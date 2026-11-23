@@ -3,25 +3,19 @@
  * groups, typed values and `{dot.path}` aliases, with the construct's
  * provenance carried in the sanctioned `$extensions` payload.
  */
+import { Color, DimensionValue } from './color'
 
 export const EXT_KEY = 'dev.token-schema'
 
-export interface TreeColor {
-  colorSpace: 'srgb'
-  components: [number, number, number]
-  alpha?: number
-  hex?: string
-}
-
-export interface TreeDimension {
-  value: number
-  unit: 'px' | 'rem'
-}
-
 /** DTCG literals plus the profile's string/boolean types (Figma requires them) */
-export type TreeLiteral = TreeColor | TreeDimension | number | boolean | string | string[]
+export type TreeLiteral = Color | DimensionValue | number | boolean | string | string[]
 
 export type TreeValue = TreeLiteral | string /* `{dot.path}` alias or math expression */
+
+/** a `{dot.path}` alias string — tree-value syntax, one home */
+export function isAliasString(v: unknown): boolean {
+  return typeof v === 'string' && /^\{[^{}]+\}$/.test(v.trim())
+}
 
 /** axis context of a collection: how the axis is encoded and its values */
 export interface TreeAxis {
@@ -56,12 +50,6 @@ export interface TreeToken extends TreeExtensionsBox {
   $description?: string
 }
 
-/** a mode-map group: children keyed by figma mode names */
-export interface TreeModeMap extends TreeExtensionsBox {
-  $extensions: { [EXT_KEY]: TreeExtensions & { modeMap: true } }
-  [mode: string]: unknown
-}
-
 export interface TreeGroup extends TreeExtensionsBox {
   $description?: string
   [name: string]: unknown
@@ -78,7 +66,7 @@ export function isTreeToken(node: unknown): node is TreeToken {
   return typeof node === 'object' && node !== null && '$value' in node
 }
 
-export function isModeMap(node: unknown): node is TreeModeMap {
+export function isModeMap(node: unknown): boolean {
   return typeof node === 'object' && node !== null && !isTreeToken(node) && extOf(node)?.modeMap === true
 }
 

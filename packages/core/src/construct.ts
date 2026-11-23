@@ -5,11 +5,10 @@
  * references resolve against the finished tree; math expressions and color
  * ops evaluate to literals with their formula recorded as provenance.
  */
-import * as colorOps from './color'
-import { hexToColor, isHex, type Color } from './color'
-import { evaluateMath, isAliasValue } from './expression'
-import { isValueNode, parseDefinition, type SchemaDefinition, type SchemaFamily, type SchemaGroupNode, type SchemaOp, type SchemaValueNode } from './schema'
-import { EXT_KEY, isModeMap, resolveNode, type Tree, type TreeAxis, type TreeGroup, type TreeToken } from './tree'
+import { evaluateMath } from './expression'
+import { hexToColor, isHex, mixOklab, adjustLightness, withAlpha, isColorValue, type Color } from './color'
+import { isSchemaToken, parseDefinition, type SchemaDefinition, type SchemaFamily, type SchemaGroupNode, type SchemaOp, type SchemaValueNode } from './schema'
+import { EXT_KEY, isAliasString, isModeMap, resolveNode, type Tree, type TreeAxis, type TreeGroup, type TreeToken } from './tree'
 
 export interface ConstructData {
   /**
@@ -151,7 +150,7 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
       if (key.startsWith('$')) continue
       const label = [...path, key].join('/')
       validateName(key, label)
-      if (isValueNode(child)) {
+      if (isSchemaToken(child)) {
         instantiateToken(key, child, path, into, scopeAxes, fixedBindings, meta)
       } else if (typeof child === 'object' && child !== null) {
         const childGroup = child as SchemaGroupNode
@@ -422,7 +421,7 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
     const node = resolveNode(tree, dotPath.split('.'))
     if (node === undefined) return { kind: 'missing', at: dotPath }
     if (!isDraft(node)) return { kind: 'group', at: dotPath }
-    if (typeof node.$value === 'string' && isAliasValue(node.$value)) {
+    if (typeof node.$value === 'string' && isAliasString(node.$value)) {
       return followAlias(node.$value.slice(1, -1), seen)
     }
     return { kind: 'token', token: node as TreeToken }
@@ -458,7 +457,7 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
       // math expressions — only on dimension/number tokens; other strings are literals
       if (
         typeof token.$value === 'string' &&
-        !isAliasValue(token.$value) &&
+        !isAliasString(token.$value) &&
         token.$value.startsWith('{') &&
         (token.$type === undefined || token.$type === 'dimension' || token.$type === 'number')
       ) {
@@ -498,7 +497,7 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
   }
 
   function colorArg(value: unknown, label: string, what: string): Color | undefined {
-    if (typeof value === 'string' && isAliasValue(value)) {
+    if (typeof value === 'string' && isAliasString(value)) {
       const color = resolveColor(value.slice(1, -1))
       if (color === undefined) issues.push(`${label}: color op ${what} "${value}" does not resolve to a color`)
       return color
@@ -511,7 +510,7 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
 
   function numericArg(value: unknown, label: string, what: string): number | undefined {
     if (typeof value === 'number') return value
-    if (typeof value === 'string' && isAliasValue(value)) {
+    if (typeof value === 'string' && isAliasString(value)) {
       const n = resolveNumeric(value.slice(1, -1))
       if (n === undefined) issues.push(`${label}: color op ${what} "${value}" does not resolve to a number`)
       return n?.value
@@ -521,7 +520,6 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
   }
 
   function evaluateOp(op: SchemaOp, label: string): Color | undefined {
-    const { mixOklab, adjustLightness, withAlpha } = colorOps
     switch (op.$op) {
       case 'mix': {
         const a = colorArg(op.a, label, 'a')
@@ -553,7 +551,7 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
   for (const [collectionName, collection] of Object.entries(tree)) {
     walkTokens(collection, [collectionName], (token, path) => {
       const label = path.join('/')
-      if (typeof token.$value === 'string' && isAliasValue(token.$value)) {
+      if (typeof token.$value === 'string' && isAliasString(token.$value)) {
         const dotPath = token.$value.slice(1, -1)
         const node = resolveNode(tree, dotPath.split('.'))
         if (node === undefined) {
@@ -573,7 +571,7 @@ export function construct(input: unknown, data: ConstructData): ConstructResult 
           // a figma alias may target a per-mode variable — it resolves per the
           // target collection's modes; the type comes from the mapped values
           if (token.$type === undefined) {
-            for (const child of Object.values(node)) {
+            for (const child of Object.values(node as Record<string, unknown>)) {
               if (isDraft(child)) {
                 token.$type = (child as TreeToken).$type ?? inferType((child as TreeToken).$value)
                 break
@@ -677,7 +675,7 @@ export function roleSplit(
     }
     for (const [key, child] of Object.entries(group)) {
       if (key.startsWith('$')) continue
-      if (isValueNode(child)) visitNode(child, { axes, roleFamily: false })
+      if (isSchemaToken(child)) visitNode(child, { axes, roleFamily: false })
       else if (typeof child === 'object' && child !== null) visitGroup(child as SchemaGroupNode, { axes, roleFamily: false })
     }
   }

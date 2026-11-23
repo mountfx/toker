@@ -1,6 +1,6 @@
-import { isAliasValue } from '../expression'
+
 import { camelName, createNameScope, escapeKeyword, pascalName, type NameScope } from './naming'
-import { isTreeToken, resolveNode, type Tree, type TreeToken } from '../tree'
+import { isAliasString, isTreeToken, resolveNode, type Tree, type TreeToken } from '../tree'
 
 /**
  * The nested model the code targets (SwiftUI, Kotlin) render from, built from
@@ -139,7 +139,7 @@ export function buildStructure(
     if (entry.modeMap === true) modeMapPaths.add(entry.path.join('.'))
   }
   function refReachesModeMap(value: unknown, seen: Set<string>): boolean {
-    if (typeof value !== 'string' || !isAliasValue(value)) return false
+    if (typeof value !== 'string' || !isAliasString(value)) return false
     const dotPath = value.slice(1, -1)
     if (seen.has(dotPath)) return false
     if (modeMapPaths.has(dotPath)) return true

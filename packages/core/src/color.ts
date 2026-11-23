@@ -12,6 +12,15 @@ export interface Color {
   hex?: string
 }
 
+export interface DimensionValue {
+  value: number
+  unit: 'px' | 'rem'
+}
+
+export function isColorValue(v: unknown): v is Color {
+  return typeof v === 'object' && v !== null && 'colorSpace' in v
+}
+
 const HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
 
 export function isHex(v: unknown): v is string {

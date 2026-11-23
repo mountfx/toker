@@ -1,5 +1,5 @@
 import type { Color, Tree } from '@token-schema/core'
-import { outputTargets, schemaTargets, type ConstructData } from '@token-schema/core'
+import { isColorValue, outputTargets, schemaTargets, type ConstructData } from '@token-schema/core'
 import { isAliasValue, isComposedValue, type FigmaAliasValue, type FigmaCollection, type FigmaOutput, type FigmaValue, type FigmaVariable, type FigmaVarType } from './figma-types'
 import { exportTokenTree, serializeDescription, type ExportStats } from './export'
 import { planImport, type ImportValue } from './import'
@@ -260,7 +260,7 @@ async function importTree(tree: Tree): Promise<{ count: number; failures: string
           variable.setValueForMode(modeId, { type: 'VARIABLE_ALIAS', id: target.id })
         } else if (value.kind === 'literal') {
           const v = value.value
-          if (variable.resolvedType === 'COLOR' && typeof v === 'object' && v !== null && 'colorSpace' in v) {
+          if (variable.resolvedType === 'COLOR' && typeof v === 'object' && v !== null && isColorValue(v)) {
             const color = v as Color
             const rgba: RGBA = {
               r: color.components[0],

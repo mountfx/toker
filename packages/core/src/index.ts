@@ -5,7 +5,9 @@ export { parseDefinition } from './schema'
 export type { OutputTarget, RenderResult, RenderedFile } from './output/types'
 export { EXT_KEY, extOf, isTreeToken } from './tree'
 export type {
-  Tree, TreeGroup, TreeToken, TreeLiteral, TreeValue, TreeAxis, TreeExtensions, TreeColor, TreeDimension
+  Tree, TreeGroup, TreeToken, TreeLiteral, TreeValue, TreeAxis, TreeExtensions
 } from './tree'
-export type { Color } from './color'
-export type { SchemaDefinition, SchemaValueNode, SchemaColor, SchemaDimension } from './schema'
+export { isAliasString } from './tree'
+export type { Color, DimensionValue } from './color'
+export { isColorValue, hexToColor, isHex } from './color'
+export type { SchemaDefinition, SchemaValueNode } from './schema'

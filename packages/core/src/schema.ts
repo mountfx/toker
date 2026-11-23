@@ -6,20 +6,9 @@
  * Zod validates definitions at construct time.
  */
 import { z } from 'zod'
+import { Color, DimensionValue } from './color'
 
-export interface SchemaColor {
-  colorSpace: 'srgb'
-  components: [number, number, number]
-  alpha?: number
-  hex?: string
-}
-
-export interface SchemaDimension {
-  value: number
-  unit: 'px' | 'rem'
-}
-
-export type SchemaLiteral = SchemaColor | SchemaDimension | number | boolean | string | string[]
+export type SchemaLiteral = Color | DimensionValue | number | boolean | string | string[]
 
 export type SchemaOpName = 'mix' | 'darken' | 'lighten' | 'alpha'
 
@@ -177,7 +166,7 @@ function normalize(definition: SchemaDefinition): SchemaDefinition {
     const groupType = (group.$type as string | undefined) ?? inheritedType
     for (const [key, child] of Object.entries(group)) {
       if (key.startsWith('$')) continue
-      if (isValueNode(child)) {
+      if (isSchemaToken(child)) {
         walkValue(child, (child.$type as string | undefined) ?? groupType)
       } else if (typeof child === 'object' && child !== null) {
         walkGroup(child as SchemaGroupNode, groupType)
@@ -197,13 +186,13 @@ function normalize(definition: SchemaDefinition): SchemaDefinition {
     }
   }
 
-  function parseHexLiteral(s: string): SchemaColor | undefined {
+  function parseHexLiteral(s: string): Color | undefined {
     if (!s.startsWith('#')) return undefined
     let h = s.slice(1)
     if (h.length === 3) h = h.split('').map(c => c + c).join('')
     if (h.length !== 6 && h.length !== 8) return undefined
     const byte = (i: number) => parseInt(h.slice(i, i + 2), 16) / 255
-    const color: SchemaColor = {
+    const color: Color = {
       colorSpace: 'srgb',
       components: [byte(0), byte(2), byte(4)],
       hex: `#${h.slice(0, 6).toLowerCase()}`
@@ -216,6 +205,6 @@ function normalize(definition: SchemaDefinition): SchemaDefinition {
   }
 }
 
-export function isValueNode(node: unknown): node is SchemaValueNode {
+export function isSchemaToken(node: unknown): node is SchemaValueNode {
   return typeof node === 'object' && node !== null && ('$value' in node || '$variants' in node)
 }
