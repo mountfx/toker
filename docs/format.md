@@ -269,6 +269,16 @@ Materialization is a pure function of schema + data, deterministic in declaratio
     "radius":    { "$type": "dimension", "$value": { "value": 10, "unit": "px" } },
     "radius-sm": { "$type": "dimension", "$value": { "value": 6, "unit": "px" },
                    "$extensions": { "dev.token-schema": { "formula": "{Layout.radius} * 0.6" } } }
+  },
+  "Color": {
+    "$extensions": { "dev.token-schema": { "modes": ["Default"] } },
+    "base":  { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0, 0, 1], "hex": "#0000ff" } },
+    // composed color — a DTCG §7.3 property-level reference into the aliased
+    // color's components, with the alpha override riding on the value
+    "muted": { "$type": "color",
+               "$value": { "colorSpace": "srgb",
+                           "components": { "$ref": "#/Color/base/$value/components" },
+                           "alpha": 0.5 } }
   }
 }
 ```
@@ -291,8 +301,16 @@ Materialization is a pure function of schema + data, deterministic in declaratio
 | `modeMap: true` | group | the group's children are per-Figma-mode values (keys = mode names) |
 | `formula: string` | token | the math expression the value was evaluated from |
 | `colorOp: object` | token | the color op the value was evaluated from |
-| `alpha: number \| string` | token | an alpha override on an alias (number = 0–1 fraction; string = `{alias}` to a numeric token) |
-| `offset: string \| number` | token | a length offset on an alias |
+| `offset: string \| number` | token | a length offset on an alias (no DTCG-native form; rare) |
+
+**Composed colors** are not extension data: an aliased color with an alpha override is a DTCG
+color value whose `components` is a §7.3 property-level reference and whose `alpha` is either a
+0–1 fraction or a `{"$ref": "…/$value"}` pointer to a numeric token. Pointer conventions:
+
+- RFC 6901 syntax: `#` root, `/` separators, `~0`/`~1` escapes for `~`/`/` in names
+- the `$value` segment anchors into the token object (matching the document's real keys)
+- resolution follows alias chains before descending into `components`; a pointer that lands on a
+  mode-map group degrades to per-mode resolution in the targets (same rules as curly aliases)
 
 `alpha`/`offset` extend the notation for Figma's composed colors (alias + opacity override) —
 Figma can express them natively; the tree records them so imports and targets can reconstruct.
