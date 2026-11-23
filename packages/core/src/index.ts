@@ -4,6 +4,8 @@ export { outputTargets } from './output/registry'
 export { parseDefinition } from './schema'
 export type { OutputTarget, RenderResult, RenderedFile } from './output/types'
 export { EXT_KEY, extOf, isTreeToken } from './tree'
+export type { ResolverDocument, ResolverSet, ResolverModifier, TokenSource } from './resolver-doc'
+export { isResolverDocument } from './resolver-doc'
 export type {
   Tree, TreeGroup, TreeToken, TreeLiteral, TreeValue, TreeAxis, TreeExtensions
 } from './tree'

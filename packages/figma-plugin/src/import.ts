@@ -1,240 +1,141 @@
-import { colorRefSegments, extOf, isAliasString, isColorAliasValue, isPointerRefValue, isTreeToken, tokenRefSegments, type Color, type Tree, type TreeToken } from '@token-schema/core'
+import { EXT_KEY, extOf, isColorValue, isHex, type Color, type ResolverDocument, type TreeValue } from '@token-schema/core'
 import type { FigmaVarType } from './figma-types'
 
 /**
- * DTCG tree → import plan. Collections come from the top-level groups, modes
- * from the tree metadata, per-mode values from mode-map groups, aliases from
- * `{dot.path}` strings and composed colors from property-level component
- * references. Provenance
- * and descriptions ride back into Figma's description fields.
+ * DTCG resolver document → figma variables.
+ *
+ * Each set → a figma collection with Default mode.
+ * Each modifier → a figma collection with the context values as modes.
+ * Token values → variable values (aliases resolved through figma's system).
  */
 
-export interface ImportAlias {
-  kind: 'alias'
-  /** figma alias path, segments joined with '/' */
-  path: string
-  /** composed-color alpha override: 0–1 fraction, or the figma path of a numeric token */
-  alpha?: number | string
-}
-
-export interface ImportLiteral {
-  kind: 'literal'
-  value: number | string | boolean | Color
-}
-
-export type ImportValue = ImportAlias | ImportLiteral
-
-export interface ImportVariable {
-  /** figma variable name, name segments joined with '/' */
-  name: string
-  type: FigmaVarType
-  /** complete per-mode values, keyed by the collection's mode names */
-  values: Record<string, ImportValue>
-  description?: string
-  /** derivation provenance for the description field (alpha/offset stay figma-native) */
-  provenance?: Record<string, unknown>
-}
-
-export interface ImportCollection {
-  name: string
-  modes: string[]
-  variables: ImportVariable[]
-}
-
 export interface ImportPlan {
-  collections: ImportCollection[]
+  collections: { name: string; modes: string[]; variables: ImportedVariable[] }[]
   warnings: string[]
 }
 
-/** natural ordering: digit chunks numerically, digits before letters (unchanged from v1) */
-export function compareNatural(a: string, b: string): number {
-  const ca = a.match(/\d+|\D+/g) ?? []
-  const cb = b.match(/\d+|\D+/g) ?? []
-  for (let i = 0; i < Math.max(ca.length, cb.length); i++) {
-    const x = ca[i] ?? ''
-    const y = cb[i] ?? ''
-    if (x === y) continue
-    const numX = /^\d/.test(x)
-    const numY = /^\d/.test(y)
-    if (numX && numY) {
-      const diff = Number(x) - Number(y)
-      if (diff !== 0) return diff < 0 ? -1 : 1
-      return x < y ? -1 : 1
+export interface ImportedVariable {
+  name: string
+  type: FigmaVarType
+  /** per-mode values, keyed by mode name (for modifiers) or 'Default' (for sets) */
+  values: Record<string, ImportValue>
+  description?: string
+}
+
+export type ImportValue =
+  | { kind: 'alias'; path: string; alpha?: number | string }
+  | { kind: 'literal'; value: number | string | boolean | Color }
+
+/** walks a resolver document and produces an import plan */
+export function planImport(doc: ResolverDocument): ImportPlan {
+  const warnings: string[] = []
+  const collections: ImportPlan['collections'] = []
+
+  for (const [setName, set] of Object.entries(doc.sets ?? {})) {
+    const variables: ImportedVariable[] = []
+    for (const source of set.sources) {
+      walkSource(source, [], setName, 'Default', variables, warnings)
     }
-    if (numX !== numY) return numX ? -1 : 1
-    return x < y ? -1 : 1
+    collections.push({ name: setName, modes: ['Default'], variables })
   }
-  return 0
-}
 
-const TYPE_MAP: Record<string, FigmaVarType> = {
-  color: 'COLOR',
-  dimension: 'FLOAT',
-  number: 'FLOAT',
-  fontWeight: 'FLOAT',
-  boolean: 'BOOLEAN',
-  string: 'STRING',
-  fontFamily: 'STRING'
-}
-
-function treeTypeToFigma(type: string): FigmaVarType {
-  return TYPE_MAP[type] ?? 'STRING'
-}
-
-function dotToFigmaPath(dotPath: string): string {
-  return dotPath.split('.').join('/')
-}
-
-function toImportValue(token: TreeToken, warnings: string[], label: string): ImportValue {
-  const ext = extOf(token)
-  const value = token.$value
-  if (isColorAliasValue(value)) {
-    // composed color: the components pointer addresses the aliased token
-    const segments = colorRefSegments(value.components.$ref)
-    if (segments === undefined) {
-      warnings.push(`${label}: invalid components pointer "${value.components.$ref}" — variable stays unset`)
-      return { kind: 'literal', value: '' }
+  for (const [modName, modifier] of Object.entries(doc.modifiers ?? {})) {
+    const modeNames = Object.keys(modifier.contexts)
+    if (modeNames.length === 0) {
+      warnings.push(`${modName}: modifier has no contexts — skipped`)
+      continue
     }
-    const alias: ImportAlias = { kind: 'alias', path: segments.join('/') }
-    if (value.alpha !== undefined) {
-      if (typeof value.alpha === 'number') {
-        alias.alpha = value.alpha
-      } else {
-        const alphaSegments = tokenRefSegments(value.alpha.$ref)
-        if (alphaSegments === undefined) {
-          warnings.push(`${label}: invalid alpha pointer "${value.alpha.$ref}" — emitted without alpha`)
-        } else {
-          alias.alpha = alphaSegments.join('/')
+    const variables: ImportedVariable[] = []
+    const byName = new Map<string, ImportedVariable>()
+    for (const [contextKey, sources] of Object.entries(modifier.contexts)) {
+      for (const source of sources) {
+        const contextVars: ImportedVariable[] = []
+        walkSource(source, [], modName, contextKey, contextVars, warnings)
+        for (const v of contextVars) {
+          const existing = byName.get(v.name)
+          if (existing === undefined) {
+            byName.set(v.name, v)
+          } else {
+            existing.values[contextKey] = v.values[contextKey]
+          }
         }
       }
     }
-    return alias
-  }
-  if (isPointerRefValue(value)) {
-    // token-level JSON Pointer reference (DTCG §7.1.2) — read-side support
-    const segments = tokenRefSegments(value.$ref)
-    if (segments === undefined) {
-      warnings.push(`${label}: invalid pointer "${value.$ref}" — variable stays unset`)
-      return { kind: 'literal', value: '' }
-    }
-    return { kind: 'alias', path: segments.join('/') }
-  }
-  if (isAliasString(value)) {
-    const alias: ImportAlias = { kind: 'alias', path: dotToFigmaPath((value as string).trim().slice(1, -1)) }
-    if (ext?.offset !== undefined) {
-      warnings.push(`${label}: offsets are not representable in figma variables — dropped`)
-    }
-    return alias
-  }
-  if (typeof value === 'object' && value !== null && 'colorSpace' in value) {
-    return { kind: 'literal', value: value as Color }
-  }
-  if (typeof value === 'object' && value !== null && 'unit' in value) {
-    return { kind: 'literal', value: (value as { value: number }).value }
-  }
-  if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean') {
-    return { kind: 'literal', value }
-  }
-  if (Array.isArray(value)) {
-    return { kind: 'literal', value: value.join(', ') }
-  }
-  warnings.push(`${label}: unsupported value — becomes an unset variable`)
-  return { kind: 'literal', value: '' }
-}
-
-export function planImport(tree: Tree): ImportPlan {
-  const warnings: string[] = []
-  const collections: ImportCollection[] = []
-
-  for (const [collectionKey, collection] of Object.entries(tree)) {
-    if (collectionKey.startsWith('$')) continue
-    const ext = extOf(collection)
-    const rawModes = ext?.modes
-    const modes =
-      Array.isArray(rawModes) && rawModes.every(m => typeof m === 'string') && rawModes.length > 0
-        ? rawModes
-        : ['Default']
-    if (!Array.isArray(rawModes)) {
-      warnings.push(`${collectionKey}: no "modes" metadata — single-mode collection assumed ("Default")`)
-    }
-    const variables: ImportVariable[] = []
-    walk(collection, collectionKey, [], modes, variables, warnings)
-    // collection-level descriptions/metadata cannot persist — the plugin API
-    // exposes no VariableCollection.description; targets degrade gracefully
-    // (modes come from figma natively, suffix axes are inherent in the names)
-    if (collection.$description !== undefined) {
-      warnings.push(`${collectionKey}: collection descriptions are not supported by the figma API — dropped ("${collection.$description}")`)
-    }
-    collections.push({ name: collectionKey, modes, variables })
-  }
-
-  collections.sort((a, b) => compareNatural(a.name, b.name))
-  for (const collection of collections) {
-    collection.variables.sort((a, b) => compareNatural(a.name, b.name))
+    variables.push(...byName.values())
+    collections.push({ name: modName, modes: modeNames, variables })
   }
 
   return { collections, warnings }
 }
 
-function walk(
-  group: Record<string, unknown>,
-  collectionKey: string,
+function walkSource(
+  source: Record<string, unknown>,
   prefix: string[],
-  modes: string[],
-  out: ImportVariable[],
+  collectionName: string,
+  modeName: string,
+  out: ImportedVariable[],
   warnings: string[]
 ): void {
-  for (const [key, child] of Object.entries(group)) {
+  for (const [key, value] of Object.entries(source)) {
     if (key.startsWith('$')) continue
     const name = [...prefix, key].join('/')
-    const label = `${collectionKey}/${name}`
-    if (isTreeToken(child)) {
-      const token = child as TreeToken
-      const single = toImportValue(token, warnings, label)
-      const values: Record<string, ImportValue> = {}
-      for (const mode of modes) values[mode] = single
-      const tokenExt = extOf(token)
-      const provenance = tokenExt === undefined
-        ? undefined
-        : Object.fromEntries(Object.entries(tokenExt).filter(([k]) => k !== 'offset'))
-      out.push({
-        name,
-        type: treeTypeToFigma(token.$type),
-        values,
-        ...(token.$description !== undefined ? { description: token.$description } : {}),
-        ...(provenance !== undefined && Object.keys(provenance).length > 0 ? { provenance } : {})
-      })
-      continue
-    }
-    const ext = extOf(child)
-    if (ext?.modeMap === true) {
-      // per-mode values keyed by the collection's mode names
-      const values: Record<string, ImportValue> = {}
-      for (const mode of modes) {
-        const modeToken = (child as Record<string, unknown>)[mode]
-        if (isTreeToken(modeToken)) {
-          values[mode] = toImportValue(modeToken as TreeToken, warnings, `${label} (${mode})`)
-        } else {
-          warnings.push(`${label}: no value for mode "${mode}" — the variable stays unset there`)
-        }
-      }
-      const first = (Object.values(child as Record<string, unknown>).find(isTreeToken) ?? undefined) as TreeToken | undefined
-      out.push({
-        name,
-        type: treeTypeToFigma(first?.$type ?? 'string'),
-        values,
-        ...(first?.$description !== undefined ? { description: first.$description } : {})
-      })
-      continue
-    }
-    if (typeof child === 'object' && child !== null) {
-      if (Object.keys(child).filter(k => !k.startsWith('$')).length === 0) {
-        warnings.push(`${label}: empty group, skipped`)
-        continue
-      }
-      walk(child as Record<string, unknown>, collectionKey, [...prefix, key], modes, out, warnings)
-    } else {
-      warnings.push(`${label}: unsupported value type, skipped`)
+    const label = `${collectionName}/${name}`
+    if (isTokenNode(value)) {
+      out.push(tokenToVariable(key, value as Record<string, unknown>, prefix, modeName, warnings, label))
+    } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      walkSource(value as Record<string, unknown>, [...prefix, key], collectionName, modeName, out, warnings)
     }
   }
 }
+
+function isTokenNode(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && '$value' in v
+}
+
+function tokenToVariable(
+  key: string,
+  token: Record<string, unknown>,
+  prefix: string[],
+  modeName: string,
+  warnings: string[],
+  label: string
+): ImportedVariable {
+  const name = [...prefix, key].join('/')
+  const type = treeTypeToFigma(String(token.$type ?? 'string'))
+  const value = toImportValue(token.$value, extOf(token), warnings, label)
+  const description = typeof token.$description === 'string' ? token.$description : undefined
+  return { name, type, values: { [modeName]: value }, ...(description !== undefined ? { description } : {}) }
+}
+
+interface ImportAlias { kind: 'alias'; path: string; alpha?: number | string }
+interface ImportLiteral { kind: 'literal'; value: number | string | boolean | Color }
+
+function toImportValue(value: unknown, ext: ReturnType<typeof extOf>, warnings: string[], label: string): ImportValue {
+  if (typeof value === 'string' && value.startsWith('{') && value.endsWith('}')) {
+    const alias: ImportAlias = { kind: 'alias', path: value.slice(1, -1).split('.').join('/') }
+    if (ext?.alpha !== undefined) alias.alpha = ext.alpha
+    return alias
+  }
+  if (isColorValue(value)) return { kind: 'literal', value }
+  if (typeof value === 'object' && value !== null && 'unit' in value) {
+    return { kind: 'literal', value: (value as unknown as { value: number }).value }
+  }
+  if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean') {
+    return { kind: 'literal', value }
+  }
+  if (Array.isArray(value)) return { kind: 'literal', value: value.join(', ') }
+  warnings.push(`${label}: unsupported value`)
+  return { kind: 'literal', value: '' }
+}
+
+function treeTypeToFigma(type: string): FigmaVarType {
+  switch (type) {
+    case 'color': return 'COLOR'
+    case 'dimension': case 'number': case 'fontWeight': return 'FLOAT'
+    case 'boolean': return 'BOOLEAN'
+    default: return 'STRING'
+  }
+}
+
+// re-export for code.ts
+export { serializeDescription, parseDescription } from './export'

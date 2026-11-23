@@ -1,14 +1,15 @@
-import { EXT_KEY, hexToColor, isColorValue, isHex, segmentsToPointer, type Color, type Tree, type TreeExtensions, type TreeGroup, type TreeToken } from '@token-schema/core'
-
-/** palette-shaped hex: figma colors are 6/8-digit (core's isHex also allows 3-digit) */
-const HEX_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
-import { isAliasValue, isComposedValue, type FigmaAliasValue, type FigmaCollection, type FigmaOutput, type FigmaValue } from './figma-types'
+import { EXT_KEY, isColorValue, isHex, hexToColor, segmentsToPointer, type Color, type ResolverDocument, type ResolverSet, type ResolverModifier, type TokenSource } from '@token-schema/core'
+import { isAliasValue, isComposedValue, type FigmaCollection, type FigmaOutput, type FigmaVariable } from './figma-types'
 
 /**
- * Figma → DTCG tree. Values map natively (aliases → `{dot.path}` strings,
- * composed colors → alpha overrides, literals → typed values); derivation
- * provenance round-trips through the `token-schema: ` description prefix.
+ * Figma → DTCG resolver document.
+ *
+ * Collections with one mode → sets (inline tokens).
+ * Collections with multiple modes → modifiers (contexts keyed by mode names).
+ * Aliases → `{dot.path}` strings. Composed colors → property-level component refs.
  */
+
+const HEX_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
 
 export interface ExportStats {
   aliases: number
@@ -17,117 +18,135 @@ export interface ExportStats {
 }
 
 export interface ExportResult {
-  tree: Tree
+  document: ResolverDocument
   warnings: string[]
   stats: ExportStats
 }
 
-const PROVENANCE_PREFIX = 'token-schema: '
-
-/** splits a `token-schema: {json}` description into provenance + human text */
-export function parseDescription(description: string | undefined): { provenance: Record<string, unknown>; description?: string } {
-  if (description === undefined || !description.startsWith(PROVENANCE_PREFIX)) {
-    return { provenance: {}, description }
+export function exportResolverDoc(figma: FigmaOutput): ExportResult {
+  const warnings: string[] = []
+  const stats: ExportStats = { aliases: 0, composed: 0, literals: 0 }
+  const doc: ResolverDocument = {
+    version: '2025.10',
+    name: 'Design Tokens',
+    sets: {},
+    modifiers: {},
+    resolutionOrder: []
   }
-  const rest = description.slice(PROVENANCE_PREFIX.length)
-  const newline = rest.indexOf('\n')
-  const jsonPart = newline === -1 ? rest : rest.slice(0, newline)
-  const human = newline === -1 ? undefined : rest.slice(newline + 1).trim() || undefined
-  try {
-    const parsed = JSON.parse(jsonPart)
-    return { provenance: typeof parsed === 'object' && parsed !== null ? parsed : {}, description: human }
-  } catch {
-    return { provenance: {}, description }
+
+  for (const collection of figma.collections) {
+    const modeNames = collection.modes
+    if (collection.name.startsWith('$')) continue
+    if (modeNames.length <= 1) {
+      // a set — inline the tokens
+      const tokens: Record<string, unknown> = {}
+      for (const variable of collection.variables) {
+        const segments = variable.name.split('/')
+        const raw = variable.values[collection.modes[0]]
+        if (raw === undefined) continue
+        insertToken(tokens, segments, tokenValue(raw, { collections: figma.collections, warnings, stats }, `${collection.name}/${variable.name}`), variable)
+      }
+      doc.sets![collection.name] = { sources: [tokens] }
+    } else {
+      // a modifier — contexts keyed by mode names
+      const contexts: Record<string, TokenSource[]> = {}
+      for (const mode of collection.modes) {
+        const tokens: Record<string, unknown> = {}
+        for (const variable of collection.variables) {
+          const segments = variable.name.split('/')
+          const raw = variable.values[mode] ?? variable.values[collection.modes[0]]
+          if (raw === undefined) continue
+          insertToken(tokens, segments, tokenValue(raw, { collections: figma.collections, warnings, stats }, `${collection.name}/${variable.name} (${mode})`), variable)
+        }
+        contexts[mode] = [tokens]
+      }
+      doc.modifiers![collection.name] = { contexts }
+    }
+    doc.resolutionOrder.push({ $ref: `#/sets/${collection.name}` })
+    if (modeNames.length > 1) {
+      doc.resolutionOrder.push({ $ref: `#/modifiers/${collection.name}` })
+    }
   }
+
+  // fix resolutionOrder: sets before modifiers
+  const sets = doc.resolutionOrder.filter(r => r.$ref.startsWith('#/sets/'))
+  const mods = doc.resolutionOrder.filter(r => r.$ref.startsWith('#/modifiers/'))
+  doc.resolutionOrder = [...sets, ...mods]
+
+  return { document: doc, warnings, stats }
 }
 
-/** serializes provenance + human text back into a figma description */
-export function serializeDescription(provenance: Record<string, unknown>, description?: string): string {
-  const json = JSON.stringify(provenance)
-  return description !== undefined && description.length > 0 ? `${PROVENANCE_PREFIX}${json}\n${description}` : `${PROVENANCE_PREFIX}${json}`
-}
-
-function figmaPathToSegments(figmaPath: string, warnings: string[], label: string): string[] {
-  const segments = figmaPath.split('/')
-  if (segments.some(s => s.includes('.'))) {
-    warnings.push(`${label}: alias "${figmaPath}" contains "." — dot-paths cannot round-trip names with dots`)
+function insertToken(tokens: Record<string, unknown>, segments: string[], value: unknown, variable?: FigmaVariable): void {
+  let current = tokens
+  for (let i = 0; i < segments.length - 1; i++) {
+    const key = segments[i]
+    if (typeof current[key] !== 'object' || current[key] === null) current[key] = {}
+    current = current[key] as Record<string, unknown>
   }
-  return segments
+  const last = segments[segments.length - 1]
+  const token: Record<string, unknown> = { $type: variable?.type?.toLowerCase() ?? 'string', $value: value }
+  if (variable?.description) token.$description = variable.description
+  current[last] = token
 }
 
-/** bakes a 0–1 fraction into the color; opaque colors carry no alpha key */
-function bakeAlpha(color: Color, alphaFraction: number): Color {
-  const alpha = Math.min(1, Math.max(0, alphaFraction))
-  return alpha < 1 ? { ...color, alpha } : { ...color, alpha: undefined }
-}
-
-interface Ctx {
-  label: string
+interface ExtractCtx {
   collections: FigmaCollection[]
   warnings: string[]
   stats: ExportStats
 }
 
-function valueToToken(value: FigmaValue, ctx: Ctx): TreeToken['$value'] {
-  if (isAliasValue(value)) {
+function tokenValue(raw: unknown, ctx: ExtractCtx, label: string): unknown {
+  if (isAliasValue(raw)) {
     ctx.stats.aliases++
-    return `{${figmaPathToSegments(value.$alias, ctx.warnings, ctx.label).join('.')}}`
+    const dotPath = raw.$alias.split('/').join('.')
+    return `{${dotPath}}`
   }
-  if (isComposedValue(value)) {
+  if (isComposedValue(raw)) {
     ctx.stats.composed++
-    // composed: an aliased (or literal) color with an opacity override —
-    // figma's opacity is a percentage (0–100); the tree's alpha is a 0–1
-    // fraction. the alias is a DTCG property-level reference into the
-    // aliased color's components
-    const colorPart = value.color
-    const opacityPart = value.opacity
+    const colorPart = raw.color
+    const opacityPart = raw.opacity
     if (isAliasValue(colorPart)) {
-      const componentsPointer = segmentsToPointer([
-        ...figmaPathToSegments(colorPart.$alias, ctx.warnings, ctx.label),
-        '$value',
-        'components'
-      ])
+      const dotPath = colorPart.$alias.split('/').join('.')
       if (typeof opacityPart === 'number') {
-        return { colorSpace: 'srgb', components: { $ref: componentsPointer }, alpha: opacityPart / 100 }
+        return { colorSpace: 'srgb', components: { $ref: `#/${dotPath}/$value/components` }, alpha: opacityPart / 100 }
       }
       if (isAliasValue(opacityPart)) {
-        // preserve the reference — figma resolves the aliased numeric variable
-        // per mode; the alpha reference points at the token's value
-        return {
-          colorSpace: 'srgb',
-          components: { $ref: componentsPointer },
-          alpha: { $ref: segmentsToPointer([...figmaPathToSegments(opacityPart.$alias, ctx.warnings, ctx.label), '$value']) }
-        }
+        const alphaPath = opacityPart.$alias.split('/').join('.')
+        return { colorSpace: 'srgb', components: { $ref: `#/${dotPath}/$value/components` }, alpha: { $ref: `#/${alphaPath}/$value` } }
       }
-      ctx.warnings.push(`${ctx.label}: unsupported composed opacity — exported without alpha`)
-      return { colorSpace: 'srgb', components: { $ref: componentsPointer } }
+      ctx.warnings.push(`${label}: unsupported composed opacity`)
+      return `{${dotPath}}`
     }
-    if (isColorValue(colorPart) || (typeof colorPart === 'string' && HEX_RE.test(colorPart))) {
-      // figma's own constraint: a literal color can only pair with an aliased
-      // opacity — the reference is resolved and baked into the alpha
+    if (typeof colorPart === 'string' && HEX_RE.test(colorPart)) {
+      const base = hexToColor(colorPart)
       let resolved: number | null = null
-      if (typeof opacityPart === 'number') {
-        resolved = opacityPart / 100
-      } else if (isAliasValue(opacityPart)) {
-        resolved = resolveOpacityAlias((opacityPart as FigmaAliasValue).$alias, ctx)
-        if (resolved === null) {
-          ctx.warnings.push(`${ctx.label}: composed opacity references an unresolvable or non-numeric variable — exported without alpha`)
-        }
+      if (typeof opacityPart === 'number') resolved = opacityPart / 100
+      else if (isAliasValue(opacityPart)) {
+        resolved = resolveOpacityAlias(opacityPart.$alias, ctx)
+        if (resolved === null) ctx.warnings.push(`${label}: composed opacity unresolvable`)
       }
-      const base = isColorValue(colorPart) ? colorPart : hexToColor(colorPart as string)!
-
-      const baseAlpha = base.alpha ?? 1
-      const finalAlpha = resolved === null ? baseAlpha : resolved * baseAlpha
-      return bakeAlpha(base, finalAlpha)
+      if (base === undefined) {
+        ctx.warnings.push(`${label}: invalid hex color in composed value`)
+        return colorPart
+      }
+      const finalAlpha = resolved === null ? (base.alpha ?? 1) : resolved * (base.alpha ?? 1)
+      return finalAlpha < 1 ? { ...base, alpha: finalAlpha } : { ...base, alpha: undefined }
     }
-    ctx.warnings.push(`${ctx.label}: unsupported composed color — exported as-is`)
-    return value as unknown as TreeToken['$value']
+    ctx.warnings.push(`${label}: unsupported composed color — exported as-is`)
+    return colorPart
   }
   ctx.stats.literals++
-  return valueToLiteral(value, ctx)
+  if (typeof raw === 'string' && HEX_RE.test(raw)) return hexToColor(raw)
+  if (typeof raw === 'object' && raw !== null && 'r' in raw) {
+    const rgba = raw as { r: number; g: number; b: number; a?: number }
+    const color: Color = { colorSpace: 'srgb', components: [rgba.r, rgba.g, rgba.b] }
+    if (rgba.a !== undefined && rgba.a < 1) color.alpha = rgba.a
+    return color
+  }
+  return raw
 }
 
-function resolveOpacityAlias(alias: string, ctx: Ctx): number | null {
+function resolveOpacityAlias(alias: string, ctx: ExtractCtx): number | null {
   const slash = alias.indexOf('/')
   if (slash <= 0) return null
   const collection = ctx.collections.find(c => c.name === alias.slice(0, slash))
@@ -139,116 +158,5 @@ function resolveOpacityAlias(alias: string, ctx: Ctx): number | null {
   return typeof value === 'number' ? value / 100 : null
 }
 
-function valueToLiteral(value: FigmaValue, ctx: Ctx): TreeToken['$value'] {
-  if (isColorValue(value)) return value
-  if (typeof value === 'string' && HEX_RE.test(value)) return hexToColor(value)!
-  return value as TreeToken['$value']
-}
-
-function deepEqual(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b)
-}
-
-export function exportTokenTree(figma: FigmaOutput): ExportResult {
-  const warnings: string[] = []
-  const stats: ExportStats = { aliases: 0, composed: 0, literals: 0 }
-  const tree: Tree = {}
-
-  for (const collection of figma.collections) {
-    const collectionKey = collection.name
-    if (/[{}.$]/.test(collectionKey)) {
-      warnings.push(`${collectionKey}: collection names containing { } . $ cannot round-trip — the DTCG name restrictions apply`)
-    }
-    const node: TreeGroup = {}
-    const ext: TreeExtensions = { modes: [...collection.modes] }
-    // the plugin API exposes no VariableCollection.description — the read is
-    // undefined today and forward-compatible if figma exposes it; variables
-    // carry the provenance round-trip
-    const parsedCollection = parseDescription(collection.description)
-    const collectionProvenance = parsedCollection.provenance
-    // description metadata (axes) merges over the live modes
-    for (const [k, v] of Object.entries(collectionProvenance)) {
-      ;(ext as Record<string, unknown>)[k] = v
-    }
-    node.$extensions = { [EXT_KEY]: ext }
-    if (parsedCollection.description !== undefined) node.$description = parsedCollection.description
-
-    for (const variable of collection.variables) {
-      const label = `${collectionKey}/${variable.name}`
-      const ctx: Ctx = { label, collections: figma.collections, warnings, stats }
-      if (/[{}.$]/.test(variable.name)) {
-        warnings.push(`${label}: variable names containing { } . $ cannot round-trip — the DTCG name restrictions apply`)
-      }
-      const parsedVariable = parseDescription(variable.description)
-      const provenance = parsedVariable.provenance
-
-      // per-mode values; identical values collapse to a plain token
-      const perMode: Record<string, TreeToken['$value']> = {}
-      for (const mode of collection.modes) {
-        const raw = variable.values[mode]
-        if (raw === undefined) continue
-        perMode[mode] = valueToToken(raw, { ...ctx, label: `${label} (${mode})` })
-      }
-      const modeEntries = Object.entries(perMode)
-      if (modeEntries.length === 0) {
-        warnings.push(`${label}: has no values in any mode, skipped`)
-        continue
-      }
-
-      const insert = (segments: string[], token: TreeToken): void => { // segments = variable name segments
-        let current: Record<string, unknown> = node as Record<string, unknown>
-        for (let i = 0; i < segments.length - 1; i++) {
-          const key = segments[i]
-          if (!isGroup(current[key])) {
-            if (current[key] !== undefined) {
-              warnings.push(`${label}: "${segments.slice(0, i + 1).join('/')}" is both a value and a group — the value is replaced by the group`)
-            }
-            current[key] = {}
-          }
-          current = current[key] as Record<string, unknown>
-        }
-        const last = segments[segments.length - 1]
-        if (current[last] !== undefined) {
-          warnings.push(`${label}: duplicate token "${segments.join('/')}" — the last one wins`)
-        }
-        current[last] = token
-      }
-
-      // alpha lives in the value shape now (composed colors) — provenance
-      // extensions carry only formula/colorOp
-      const buildToken = (value: TreeToken['$value']): TreeToken => {
-        const token: TreeToken = { $type: variable.type === 'COLOR' ? 'color' : figmaTypeToTree(variable.type), $value: value }
-        if (parsedVariable.description !== undefined) token.$description = parsedVariable.description
-        if (Object.keys(provenance).length > 0) token.$extensions = { [EXT_KEY]: { ...provenance } }
-        return token
-      }
-
-      const collapsed = modeEntries.length === 1 || modeEntries.every(([, v]) => deepEqual(v, modeEntries[0][1]))
-      if (collapsed) {
-        insert([...variable.name.split('/')], buildToken(modeEntries[0][1]))
-      } else {
-        const group: Record<string, unknown> = { $extensions: { [EXT_KEY]: { modeMap: true } } }
-        for (const [mode, value] of modeEntries) {
-          group[mode] = buildToken(value)
-        }
-        insert([...variable.name.split('/')], group as unknown as TreeToken)
-      }
-    }
-
-    tree[collectionKey] = node
-  }
-
-  return { tree, warnings, stats }
-}
-
-function isGroup(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !('$value' in v)
-}
-
-function figmaTypeToTree(type: string): string {
-  switch (type) {
-    case 'FLOAT': return 'number'
-    case 'BOOLEAN': return 'boolean'
-    default: return 'string'
-  }
-}
+// re-export for code.ts
+export { serializeDescription, parseDescription } from './descriptions'

@@ -1,8 +1,9 @@
 import type { Color, Tree } from '@token-schema/core'
 import { isColorValue, outputTargets, schemaTargets, type ConstructData } from '@token-schema/core'
 import { isAliasValue, isComposedValue, type FigmaAliasValue, type FigmaCollection, type FigmaOutput, type FigmaValue, type FigmaVariable, type FigmaVarType } from './figma-types'
-import { exportTokenTree, serializeDescription, type ExportStats } from './export'
-import { planImport, type ImportValue } from './import'
+import { exportResolverDoc, type ExportStats } from './export'
+import { planImport, serializeDescription, type ImportValue } from './import'
+import type { ResolverDocument } from '@token-schema/core'
 
 /** bumps with every change — shows up in every figma notification so a stale
  * plugin session is immediately obvious */
@@ -18,7 +19,7 @@ interface ExportMessage {
 
 interface ImportMessage {
   type: 'import'
-  tree: Tree
+  tree: ResolverDocument
 }
 
 interface GenerateMessage {
@@ -54,22 +55,23 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
       return
     }
     if (msg?.type === 'export') {
-      const output = outputTargets.find(t => t.name === msg.target)
-      if (!output) {
+      const outputTarget = outputTargets.find(t => t.name === msg.target)
+      if (!outputTarget) {
         figma.ui.postMessage({ type: 'error', message: `unknown export target "${msg.target}"` })
         return
       }
-      const { tree, warnings, stats } = await exportSchema()
-      const rendered = output.render(tree)
+      const extracted = await exportSchema()
+      const { document: resolverDoc, warnings: exportWarnings, stats } = exportResolverDoc(extracted.figmaOutput)
+      const rendered = outputTarget.render(resolverDoc as never)
       figma.ui.postMessage({
         type: 'export-result',
-        target: output.name,
+        target: outputTarget.name,
         files: rendered.files,
-        warnings: [...warnings, ...rendered.warnings],
+        warnings: [...extracted.warnings, ...exportWarnings, ...rendered.warnings],
         stats
       })
     } else if (msg?.type === 'import') {
-      const { count, failures } = await importTree(msg.tree)
+      const { count, failures } = await importTree(msg.tree as ResolverDocument)
       figma.notify(`token-schema ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
       figma.ui.postMessage({ type: 'done', count, warnings: failures })
     } else if (msg?.type === 'generate') {
@@ -78,19 +80,18 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
         figma.ui.postMessage({ type: 'error', message: `unknown target "${msg.target}"` })
         return
       }
-      const { tree, issues } = target.construct({ schemes: msg.schemes, roles: msg.roles })
-      // never import a broken tree — issues mean refs would not resolve and
-      // the variables would come out unset
+      const { document: resolvedDoc, issues } = target.construct({ schemes: msg.schemes as Record<string, string[]>, roles: msg.roles as Record<string, string> })
+      // never import a broken document — issues mean refs would not resolve
       if (issues.length > 0) {
         figma.notify(`token-schema ${BUILD}: generation failed — ${issues.length} issues`)
         figma.ui.postMessage({ type: 'error', message: issues.join('\n') })
         return
       }
-      if (Object.keys(tree).length === 0) {
-        figma.ui.postMessage({ type: 'error', message: 'generation produced an empty tree' })
+      if (Object.keys(resolvedDoc).length === 0) {
+        figma.ui.postMessage({ type: 'error', message: 'generation produced an empty document' })
         return
       }
-      const { count, failures } = await importTree(tree)
+      const { count, failures } = await importTree(resolvedDoc as unknown as ResolverDocument)
       figma.notify(`token-schema ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
       figma.ui.postMessage({ type: 'done', count, warnings: failures })
     }
@@ -102,7 +103,7 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
 }
 
 
-async function exportSchema(): Promise<{ tree: Tree; warnings: string[]; stats: ExportStats }> {
+async function exportSchema(): Promise<{ figmaOutput: FigmaOutput; warnings: string[] }> {
   const extractionWarnings: string[] = []
   const collections = await figma.variables.getLocalVariableCollectionsAsync()
   const output: FigmaOutput = { collections: [] }
@@ -140,8 +141,7 @@ async function exportSchema(): Promise<{ tree: Tree; warnings: string[]; stats: 
     output.collections.push(jsonCollection)
   }
 
-  const { tree, warnings, stats } = exportTokenTree(output)
-  return { tree, warnings: [...extractionWarnings, ...warnings], stats }
+  return { figmaOutput: output, warnings: extractionWarnings }
 }
 
 /** figma's own alias value — a different shape from the token-tree $alias */
@@ -176,8 +176,8 @@ async function toValue(raw: unknown): Promise<FigmaValue> {
   throw new Error(`unsupported value type: ${JSON.stringify(raw)}`)
 }
 
-async function importTree(tree: Tree): Promise<{ count: number; failures: string[] }> {
-  const plan = planImport(tree)
+async function importTree(doc: ResolverDocument): Promise<{ count: number; failures: string[] }> {
+  const plan = planImport(doc)
   // the import plan's diagnostics (cyclic refs, dropped alpha refs, mode
   // type mismatches, …) must not be silently discarded
   const failures: string[] = plan.warnings.map(w => `plan: ${w}`)
@@ -204,9 +204,10 @@ async function importTree(tree: Tree): Promise<{ count: number; failures: string
     for (const planned of c.variables) {
       const variable = figma.variables.createVariable(planned.name, collection, planned.type)
       varMap.set(`${c.name}/${planned.name}`, variable)
-      if (planned.provenance !== undefined || planned.description !== undefined) {
+      const prov = (planned as { provenance?: Record<string, unknown> }).provenance
+      if (prov !== undefined || planned.description !== undefined) {
         try {
-          variable.description = serializeDescription(planned.provenance ?? {}, planned.description)
+          variable.description = serializeDescription(prov ?? {}, planned.description)
         } catch (e) {
           failures.push(`${variable.name}: description — ${e instanceof Error ? e.message : String(e)}`)
         }
