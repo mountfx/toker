@@ -39,21 +39,84 @@ export function construct(schema: Record<string, unknown>, data: ConstructData):
   // ---- 1. fill the palette set from project data ----
   const sets = (doc.sets ?? {}) as Record<string, { sources?: unknown[] }>
   if (sets.palette !== undefined) {
+    const alphaSteps = (profile.palette as { alphaSteps?: Array<string | number> } | undefined)?.alphaSteps ?? []
+    const variants = (profile.palette as { variants?: string[] } | undefined)?.variants
+    const allSteps = [...stepKeys, ...alphaSteps.map(String)]
     const paletteTokens: Record<string, unknown> = {}
     for (const [schemeName, palette] of Object.entries(data.schemes)) {
-      const group: Record<string, unknown> = {}
-      stepKeys.forEach((step, i) => {
-        const hex = palette[i]
-        if (hex === undefined) return
-        if (!HEX_RE.test(hex)) {
-          issues.push(`scheme "${schemeName}" step "${step}": not a 6/8-digit hex — ${JSON.stringify(hex)}`)
-          return
+      if (variants !== undefined && variants.length > 0) {
+        // per-variant palettes: the data supplies {variant: colors} per scheme
+        if (Array.isArray(palette) || typeof palette !== 'object' || palette === null) {
+          issues.push(`scheme "${schemeName}" must supply one palette per variant — {${variants.join(', ')}}`)
+          continue
         }
-        group[step] = { $type: 'color', $value: hexToColor(hex) }
-      })
-      paletteTokens[schemeName] = group
+        for (const variant of variants) {
+          const values = (palette as Record<string, string[]>)[variant]
+          if (!values) {
+            issues.push(`scheme "${schemeName}" is missing the "${variant}" palette`)
+            continue
+          }
+          const group: Record<string, unknown> = {}
+          allSteps.forEach((step, i) => {
+            const hex = values[i]
+            if (hex === undefined || !HEX_RE.test(hex)) return
+            group[step] = { $type: 'color', $value: hexToColor(hex) }
+          })
+          paletteTokens[`${schemeName}-${variant}`] = group
+        }
+      } else {
+        if (!Array.isArray(palette)) {
+          issues.push(`scheme "${schemeName}" must be an array of colors`)
+          continue
+        }
+        const group: Record<string, unknown> = {}
+        allSteps.forEach((step, i) => {
+          const hex = palette[i]
+          if (hex === undefined) return
+          if (!HEX_RE.test(hex)) {
+            issues.push(`scheme "${schemeName}" step "${step}": not a 6/8-digit hex — ${JSON.stringify(hex)}`)
+            return
+          }
+          group[step] = { $type: 'color', $value: hexToColor(hex) }
+        })
+        paletteTokens[schemeName] = group
+      }
     }
     sets.palette.sources = [{ Color: paletteTokens }]
+  }
+
+  // ---- 1b. generate role families into the theme modifier's contexts ----
+  const families = profile.families as Array<{
+    axis: string
+    tokens: Record<string, Record<string, { $value: string }>>
+  }> | undefined
+  if (families !== undefined) {
+    const modifiers = (doc.modifiers ?? {}) as Record<string, { contexts?: Record<string, Record<string, unknown>[]> }>
+    for (const family of families) {
+      const axisName = family.axis
+      for (const [roleName, boundScheme] of Object.entries(data.roles)) {
+        const group: Record<string, unknown> = {}
+        for (const [tokenName, variants] of Object.entries(family.tokens)) {
+          for (const [variant, expr] of Object.entries(variants)) {
+            const resolved = (expr as { $value: string }).$value.replace(
+              /\{([^{}.]+)\}/g,
+              (_, name: string) => (name === 'scheme' ? boundScheme : name)
+            )
+            const themeContext = variant === 'light' ? 'light' : 'dark'
+            const context = modifiers.theme?.contexts?.[themeContext]
+            if (context === undefined) continue
+            // the family tokens go into the LAST source of the context
+            const target = context[context.length - 1] as Record<string, unknown>
+            if (target[roleName] === undefined) target[roleName] = {}
+            ;(target[roleName] as Record<string, unknown>)[tokenName] = {
+              $type: 'color',
+              $value: resolved.startsWith('#') ? hexToColor(resolved) : resolved
+            }
+          }
+        }
+        void group
+      }
+    }
   }
 
   // ---- 2. expand context-key placeholders ({scheme} → one context per scheme) ----
