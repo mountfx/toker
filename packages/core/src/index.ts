@@ -12,4 +12,5 @@ export type {
 export { isAliasString, segmentsToPointer, pointerToSegments, colorRefSegments, tokenRefSegments, isColorAliasValue, isPointerRefValue } from './tree'
 export type { Color, DimensionValue } from './color'
 export { isColorValue, hexToColor, isHex } from './color'
+export { PX_PER_REM, remToPx, pxToRem } from './units'
 export type { SchemaDefinition, SchemaToken } from './schema'

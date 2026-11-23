@@ -1,4 +1,4 @@
-import { EXT_KEY, extOf, isColorValue, isHex, type Color, type ResolverDocument, type TreeValue } from '@token-schema/core'
+import { EXT_KEY, extOf, isColorValue, isHex, remToPx, type Color, type ResolverDocument, type TreeValue } from '@token-schema/core'
 import type { FigmaVarType } from './figma-types'
 
 /**
@@ -209,7 +209,10 @@ function toImportValue(value: unknown, ext: ReturnType<typeof extOf>, warnings: 
     return alias
   }
   if (typeof value === 'object' && value !== null && 'unit' in value) {
-    return { kind: 'literal', value: (value as unknown as { value: number }).value }
+    // figma number variables are unitless and interpreted as px — rem
+    // converts to its px equivalent at the figma boundary; px passes through
+    const v = value as { value: number; unit: string }
+    return { kind: 'literal', value: v.unit === 'rem' ? remToPx(v.value) : v.value }
   }
   if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean') {
     return { kind: 'literal', value }

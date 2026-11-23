@@ -24,22 +24,22 @@
           "radius": {
             "$type": "dimension",
             "$value": {
-              "value": 4,
-              "unit": "px"
+              "value": 0.25,
+              "unit": "rem"
             }
           },
           "container": {
             "$type": "dimension",
             "$value": {
-              "value": 1280,
-              "unit": "px"
+              "value": 80,
+              "unit": "rem"
             }
           },
           "header-height": {
             "$type": "dimension",
             "$value": {
-              "value": 64,
-              "unit": "px"
+              "value": 4,
+              "unit": "rem"
             }
           }
         }

@@ -22,7 +22,9 @@ const DOC: ResolverDocument = {
     layout: {
       sources: [
         {
-          radius: { $type: 'dimension', $value: { value: 10, unit: 'px' } },
+          radius: { $type: 'dimension', $value: { value: 0.625, unit: 'rem' } },
+          border: { $type: 'dimension', $value: { value: 1, unit: 'px' } },
+          spacing: { '4': { $type: 'dimension', $value: { value: 1, unit: 'rem' } } },
           'radius-lg': { $type: 'dimension', $value: '{radius}' }
         }
       ]
@@ -77,6 +79,21 @@ describe('tailwind target', () => {
     expect(css).toContain('  --radius: 0.625rem;')
     expect(css).toContain('  --background: oklch(1 0 0);')
     expect(css).toContain('  --foreground: oklch(0 0 0);')
+  })
+
+  it('emits declared units verbatim — rem scales, px hairlines do not', () => {
+    expect(css).toContain('  --border: 1px;')
+  })
+
+  it('keeps semantic group names — only type-family and modifier namespaces strip', () => {
+    expect(css).toContain('  --spacing-4: 1rem;')
+    expect(css).toContain('  --base-white: oklch(1 0 0);')
+    expect(css).toContain('  --background: oklch(1 0 0);')
+  })
+
+  it('keeps semantic group names — only type-family and modifier namespaces strip', () => {
+    expect(css).toContain('  --base-white: oklch(1 0 0);')
+    expect(css).toContain('  --background: oklch(1 0 0);')
   })
 
   it('bakes the dark context into .dark', () => {
@@ -139,7 +156,7 @@ describe('degradation', () => {
   it('renders documents without modifiers as plain literals with no warnings', () => {
     const doc: ResolverDocument = {
       version: '2025.10',
-      sets: { s: { sources: [{ radius: { $type: 'dimension', $value: { value: 10, unit: 'px' } } }] } },
+      sets: { s: { sources: [{ radius: { $type: 'dimension', $value: { value: 0.625, unit: 'rem' } } }] } },
       resolutionOrder: [{ $ref: '#/sets/s' }]
     }
     const result = find('tailwind').render(doc)

@@ -32,15 +32,15 @@
           "radius": {
             "$type": "dimension",
             "$value": {
-              "value": 10,
-              "unit": "px"
+              "value": 0.625,
+              "unit": "rem"
             }
           },
           "radius-none": {
             "$type": "dimension",
             "$value": {
               "value": 0,
-              "unit": "px"
+              "unit": "rem"
             }
           },
           "radius-sm": {

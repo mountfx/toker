@@ -342,6 +342,26 @@ edit the base token, not the derived one.
 
 ## 4. Targets
 
+### 4.0 Units
+
+The DTCG dimension type has exactly two units (`px`, `rem`). The spec equates `px` with native
+platform units ("equivalent to dp on Android and pt on iOS") and defines `rem` as "multiple of
+system's default font size" — deliberately without a normative px factor. The unit policy:
+
+- **Schemas declare the semantically correct unit per token.** Scalable lengths (radii, spacing,
+  typography) author in `rem`; hairlines (`border-width`) stay in `px` — a hairline must not scale
+  with the user's font size.
+- **CSS emits the declared unit verbatim.** No conversion happens at the CSS boundary: `0.625rem`
+  stays `0.625rem`, `1px` stays `1px`.
+- **Figma and native code convert rem → px at their boundary** (figma number variables are unitless
+  and interpreted as px; SwiftUI points and Android dp are px-equivalent per the spec). The factor
+  is the browser-default convention, defined once as `PX_PER_REM = 16` in `core/src/units.ts` —
+  the only place in the codebase where rem and px meet.
+- Untyped numbers are unitless quantities (ratios, counts) and pass through everywhere unconverted.
+
+figma export cannot recover dimension-ness (a FLOAT variable is unitless), so exported tokens
+declare `$type: "number"`; schemas re-declare dimensions on re-import.
+
 Uniform dimension policy, derived from the tree's `dimensions` metadata (a scope-less tree has
 none — everything is name-suffix encoded or plain):
 

@@ -86,6 +86,21 @@ function checkRoundTrip(name: string, label: string, warnings: string[]): void {
   }
 }
 
+/**
+ * figma variable types → DTCG $type values. figma numbers are unitless, so a
+ * FLOAT exports as `number` — dimension-ness (and its unit) is not recoverable
+ * from figma and must be re-declared by the schema.
+ */
+function figmaTypeToDtcg(type: FigmaVariable['type'] | undefined): string {
+  switch (type) {
+    case 'COLOR': return 'color'
+    case 'BOOLEAN': return 'boolean'
+    case 'STRING': return 'string'
+    case 'FLOAT': return 'number'
+    default: return 'string'
+  }
+}
+
 function insertToken(tokens: Record<string, unknown>, segments: string[], value: unknown, variable?: FigmaVariable): void {
   let current = tokens
   for (let i = 0; i < segments.length - 1; i++) {
@@ -94,7 +109,7 @@ function insertToken(tokens: Record<string, unknown>, segments: string[], value:
     current = current[key] as Record<string, unknown>
   }
   const last = segments[segments.length - 1]
-  const token: Record<string, unknown> = { $type: variable?.type?.toLowerCase() ?? 'string', $value: value }
+  const token: Record<string, unknown> = { $type: figmaTypeToDtcg(variable?.type), $value: value }
   if (variable?.description) token.$description = variable.description
   current[last] = token
 }

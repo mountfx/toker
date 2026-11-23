@@ -32,15 +32,15 @@
           "radius": {
             "$type": "dimension",
             "$value": {
-              "value": 10,
-              "unit": "px"
+              "value": 0.625,
+              "unit": "rem"
             }
           },
           "radius-none": {
             "$type": "dimension",
             "$value": {
               "value": 0,
-              "unit": "px"
+              "unit": "rem"
             }
           },
           "radius-sm": {
@@ -76,84 +76,84 @@
               "$type": "dimension",
               "$value": {
                 "value": 0,
-                "unit": "px"
+                "unit": "rem"
               }
             },
             "1": {
               "$type": "dimension",
               "$value": {
-                "value": 4,
-                "unit": "px"
+                "value": 0.25,
+                "unit": "rem"
               }
             },
             "2": {
               "$type": "dimension",
               "$value": {
-                "value": 8,
-                "unit": "px"
+                "value": 0.5,
+                "unit": "rem"
               }
             },
             "3": {
               "$type": "dimension",
               "$value": {
-                "value": 12,
-                "unit": "px"
+                "value": 0.75,
+                "unit": "rem"
               }
             },
             "4": {
               "$type": "dimension",
               "$value": {
-                "value": 16,
-                "unit": "px"
+                "value": 1,
+                "unit": "rem"
               }
             },
             "6": {
               "$type": "dimension",
               "$value": {
-                "value": 24,
-                "unit": "px"
+                "value": 1.5,
+                "unit": "rem"
               }
             },
             "8": {
               "$type": "dimension",
               "$value": {
-                "value": 32,
-                "unit": "px"
+                "value": 2,
+                "unit": "rem"
               }
             },
             "12": {
               "$type": "dimension",
               "$value": {
-                "value": 48,
-                "unit": "px"
+                "value": 3,
+                "unit": "rem"
               }
             },
             "16": {
               "$type": "dimension",
               "$value": {
-                "value": 64,
-                "unit": "px"
+                "value": 4,
+                "unit": "rem"
               }
             },
             "24": {
               "$type": "dimension",
               "$value": {
-                "value": 96,
-                "unit": "px"
+                "value": 6,
+                "unit": "rem"
               }
             },
             "32": {
               "$type": "dimension",
               "$value": {
-                "value": 128,
-                "unit": "px"
+                "value": 8,
+                "unit": "rem"
               }
             },
             "64": {
               "$type": "dimension",
               "$value": {
-                "value": 256,
-                "unit": "px"
+                "value": 16,
+                "unit": "rem"
               }
             }
           },
@@ -181,15 +181,15 @@
               "font-size": {
                 "$type": "dimension",
                 "$value": {
-                  "value": 12,
-                  "unit": "px"
+                  "value": 0.75,
+                  "unit": "rem"
                 }
               },
               "line-height": {
                 "$type": "dimension",
                 "$value": {
-                  "value": 16,
-                  "unit": "px"
+                  "value": 1,
+                  "unit": "rem"
                 }
               }
             },
@@ -197,15 +197,15 @@
               "font-size": {
                 "$type": "dimension",
                 "$value": {
-                  "value": 14,
-                  "unit": "px"
+                  "value": 0.875,
+                  "unit": "rem"
                 }
               },
               "line-height": {
                 "$type": "dimension",
                 "$value": {
-                  "value": 20,
-                  "unit": "px"
+                  "value": 1.25,
+                  "unit": "rem"
                 }
               }
             },
@@ -213,15 +213,15 @@
               "font-size": {
                 "$type": "dimension",
                 "$value": {
-                  "value": 16,
-                  "unit": "px"
+                  "value": 1,
+                  "unit": "rem"
                 }
               },
               "line-height": {
                 "$type": "dimension",
                 "$value": {
-                  "value": 24,
-                  "unit": "px"
+                  "value": 1.5,
+                  "unit": "rem"
                 }
               }
             },
@@ -229,15 +229,15 @@
               "font-size": {
                 "$type": "dimension",
                 "$value": {
-                  "value": 20,
-                  "unit": "px"
+                  "value": 1.25,
+                  "unit": "rem"
                 }
               },
               "line-height": {
                 "$type": "dimension",
                 "$value": {
-                  "value": 28,
-                  "unit": "px"
+                  "value": 1.75,
+                  "unit": "rem"
                 }
               }
             },
@@ -245,15 +245,15 @@
               "font-size": {
                 "$type": "dimension",
                 "$value": {
-                  "value": 24,
-                  "unit": "px"
+                  "value": 1.5,
+                  "unit": "rem"
                 }
               },
               "line-height": {
                 "$type": "dimension",
                 "$value": {
-                  "value": 32,
-                  "unit": "px"
+                  "value": 2,
+                  "unit": "rem"
                 }
               }
             }

@@ -1,4 +1,5 @@
 import { hexToColor, isColorValue, isHex, type Color } from '../color'
+import { remToPx } from '../units'
 import { isAliasString } from '../tree'
 import {
   buildCodeModel,
@@ -132,7 +133,10 @@ function valueExpr(value: unknown, model: CodeModel, ctx: Ctx, language: CodeLan
     return opExpr(value as unknown as Record<string, unknown>, model, ctx, language)
   }
   if (typeof value === 'object' && value !== null && 'unit' in value) {
-    return language.number((value as unknown as { value: number }).value, ctx.warnings, ctx.label)
+    // native code has no rem concept — the spec equates px with dp/pt, so
+    // rem converts to its px equivalent; px passes through verbatim
+    const v = value as { value: number; unit: string }
+    return language.number(v.unit === 'rem' ? remToPx(v.value) : v.value, ctx.warnings, ctx.label)
   }
   if (typeof value === 'string') {
     if (isAliasString(value)) return aliasExpr(value, model, ctx, language)

@@ -56,8 +56,8 @@ describe('schema targets', () => {
     expect(doc.modifiers!.theme.contexts.light).toHaveLength(1)
     // the layout scale derives from one base radius: sm = radius * 0.6, baked
     const layout = (doc.sets!.layout.sources[0] as Record<string, any>)
-    expect(layout.radius.$value).toEqual({ value: 10, unit: 'px' })
-    expect(layout['radius-sm'].$value).toEqual({ value: 6, unit: 'px' })
+    expect(layout.radius.$value).toEqual({ value: 0.625, unit: 'rem' })
+    expect(layout['radius-sm'].$value).toEqual({ value: 0.375, unit: 'rem' })
     expect(layout['radius-lg'].$value).toBe('{radius}')
     // theme tokens reference the palette by semantic path
     const light = doc.modifiers!.theme.contexts.light[0] as Record<string, any>
@@ -66,7 +66,7 @@ describe('schema targets', () => {
     // resolution bakes aliases per input
     const { tokens } = resolve(doc, { theme: 'light' })
     expect((tokens as any).foreground.$value).toEqual({ colorSpace: 'srgb', components: expect.any(Array), hex: expect.any(String) })
-    expect((tokens as any)['radius-lg'].$value).toEqual({ value: 10, unit: 'px' })
+    expect((tokens as any)['radius-lg'].$value).toEqual({ value: 0.625, unit: 'rem' })
   })
 
   it('shadcn-scheme: the scheme modifier carries per-scheme semantic pairs', () => {
@@ -94,7 +94,8 @@ describe('schema targets', () => {
     expect(light.primary).toBeDefined()
     expect(light.bg.$value).toBe('{Color.base.white}')
     const layout = (doc.sets!.layout.sources[0] as Record<string, any>)
-    expect(layout.radius.$value).toEqual({ value: 4, unit: 'px' })
+    expect(layout.radius.$value).toEqual({ value: 0.25, unit: 'rem' })
+    expect(layout.container.$value).toEqual({ value: 80, unit: 'rem' })
     const typography = (doc.sets!.typography.sources[0] as Record<string, any>)
     expect(typography['font-sans'].$type).toBe('fontFamily')
   })
