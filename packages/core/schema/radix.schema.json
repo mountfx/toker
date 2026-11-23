@@ -1,557 +1,93 @@
 {
-  "version": 2,
+  "version": "2025.10",
   "name": "radix",
-  "description": "Contract for projects built with Radix Themes (radix-ui.com/themes). Two roles \u2014 accentColor and grayColor \u2014 bound by project data. Scales are 12 steps (1\u201312) with hand-tuned alpha variants (a1\u2013a12) and separate light/dark palettes per scale, generated via the definition's schemes.alphaSteps and schemes.variants. Background tokens map to white (light) and the gray scale steps 1\u20132 (dark) \u2014 best-known mapping. Chart and high-contrast tokens are intentionally not part of the contract.",
-  "roles": [
-    "accent",
-    "gray"
+  "description": "Contract for projects built with Radix Themes. Two roles — accentColor and grayColor. Scales are 12 steps with alpha variants and separate light/dark palettes per scheme.",
+  "sets": {
+    "palette": {
+      "description": "Color palette — light and dark palettes per scheme, generated from project data"
+    }
+  },
+  "modifiers": {
+    "theme": {
+      "description": "Semantic tokens — light and dark contexts referencing the scheme palettes",
+      "contexts": {
+        "light": [{
+          "accent-1": { "$type": "color", "$value": "{Color.{accent}-light.1}" },
+          "accent-2": { "$type": "color", "$value": "{Color.{accent}-light.2}" },
+          "accent-3": { "$type": "color", "$value": "{Color.{accent}-light.3}" },
+          "accent-4": { "$type": "color", "$value": "{Color.{accent}-light.4}" },
+          "accent-5": { "$type": "color", "$value": "{Color.{accent}-light.5}" },
+          "accent-6": { "$type": "color", "$value": "{Color.{accent}-light.6}" },
+          "accent-7": { "$type": "color", "$value": "{Color.{accent}-light.7}" },
+          "accent-8": { "$type": "color", "$value": "{Color.{accent}-light.8}" },
+          "accent-9": { "$type": "color", "$value": "{Color.{accent}-light.9}" },
+          "accent-10": { "$type": "color", "$value": "{Color.{accent}-light.10}" },
+          "accent-11": { "$type": "color", "$value": "{Color.{accent}-light.11}" },
+          "accent-12": { "$type": "color", "$value": "{Color.{accent}-light.12}" },
+          "gray-1": { "$type": "color", "$value": "{Color.{gray}-light.1}" },
+          "gray-2": { "$type": "color", "$value": "{Color.{gray}-light.2}" },
+          "gray-3": { "$type": "color", "$value": "{Color.{gray}-light.3}" },
+          "gray-4": { "$type": "color", "$value": "{Color.{gray}-light.4}" },
+          "gray-5": { "$type": "color", "$value": "{Color.{gray}-light.5}" },
+          "gray-6": { "$type": "color", "$value": "{Color.{gray}-light.6}" },
+          "gray-7": { "$type": "color", "$value": "{Color.{gray}-light.7}" },
+          "gray-8": { "$type": "color", "$value": "{Color.{gray}-light.8}" },
+          "gray-9": { "$type": "color", "$value": "{Color.{gray}-light.9}" },
+          "gray-10": { "$type": "color", "$value": "{Color.{gray}-light.10}" },
+          "gray-11": { "$type": "color", "$value": "{Color.{gray}-light.11}" },
+          "gray-12": { "$type": "color", "$value": "{Color.{gray}-light.12}" },
+          "bg": { "$type": "color", "$value": "{Color.base.white}" },
+          "panel-solid": { "$type": "color", "$value": "{Color.base.white}" },
+          "panel-translucent": { "$type": "color", "$value": "{Color.{gray}-light.a2}" },
+          "surface": { "$type": "color", "$value": "{Color.base.white}" },
+          "overlay": { "$type": "color", "$value": "{Color.{gray}-light.a6}" }
+        }],
+        "dark": [{
+          "accent-1": { "$type": "color", "$value": "{Color.{accent}-dark.1}" },
+          "accent-2": { "$type": "color", "$value": "{Color.{accent}-dark.2}" },
+          "accent-3": { "$type": "color", "$value": "{Color.{accent}-dark.3}" },
+          "accent-4": { "$type": "color", "$value": "{Color.{accent}-dark.4}" },
+          "accent-5": { "$type": "color", "$value": "{Color.{accent}-dark.5}" },
+          "accent-6": { "$type": "color", "$value": "{Color.{accent}-dark.6}" },
+          "accent-7": { "$type": "color", "$value": "{Color.{accent}-dark.7}" },
+          "accent-8": { "$type": "color", "$value": "{Color.{accent}-dark.8}" },
+          "accent-9": { "$type": "color", "$value": "{Color.{accent}-dark.9}" },
+          "accent-10": { "$type": "color", "$value": "{Color.{accent}-dark.10}" },
+          "accent-11": { "$type": "color", "$value": "{Color.{accent}-dark.11}" },
+          "accent-12": { "$type": "color", "$value": "{Color.{accent}-dark.12}" },
+          "gray-1": { "$type": "color", "$value": "{Color.{gray}-dark.1}" },
+          "gray-2": { "$type": "color", "$value": "{Color.{gray}-dark.2}" },
+          "gray-3": { "$type": "color", "$value": "{Color.{gray}-dark.3}" },
+          "gray-4": { "$type": "color", "$value": "{Color.{gray}-dark.4}" },
+          "gray-5": { "$type": "color", "$value": "{Color.{gray}-dark.5}" },
+          "gray-6": { "$type": "color", "$value": "{Color.{gray}-dark.6}" },
+          "gray-7": { "$type": "color", "$value": "{Color.{gray}-dark.7}" },
+          "gray-8": { "$type": "color", "$value": "{Color.{gray}-dark.8}" },
+          "gray-9": { "$type": "color", "$value": "{Color.{gray}-dark.9}" },
+          "gray-10": { "$type": "color", "$value": "{Color.{gray}-dark.10}" },
+          "gray-11": { "$type": "color", "$value": "{Color.{gray}-dark.11}" },
+          "gray-12": { "$type": "color", "$value": "{Color.{gray}-dark.12}" },
+          "bg": { "$type": "color", "$value": "{Color.{gray}-dark.1}" },
+          "panel-solid": { "$type": "color", "$value": "{Color.{gray}-dark.2}" },
+          "panel-translucent": { "$type": "color", "$value": "{Color.{gray}-dark.a2}" },
+          "surface": { "$type": "color", "$value": "{Color.{gray}-dark.1}" },
+          "overlay": { "$type": "color", "$value": "{Color.{gray}-dark.a6}" }
+        }]
+      }
+    }
+  },
+  "resolutionOrder": [
+    { "$ref": "#/sets/palette" },
+    { "$ref": "#/modifiers/theme" }
   ],
-  "Color": {
-    "base": {
-      "white": {
-        "$type": "color",
-        "$value": "#ffffff"
+  "$extensions": {
+    "dev.token-schema": {
+      "roles": ["accent", "gray"],
+      "palette": {
+        "steps": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+        "alphaSteps": ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12"],
+        "variants": ["light", "dark"]
       }
-    },
-    "scheme": {
-      "$family": {
-        "axis": "scheme",
-        "steps": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11,
-          12
-        ],
-        "alphaSteps": [
-          "a1",
-          "a2",
-          "a3",
-          "a4",
-          "a5",
-          "a6",
-          "a7",
-          "a8",
-          "a9",
-          "a10",
-          "a11",
-          "a12"
-        ],
-        "variants": [
-          "light",
-          "dark"
-        ]
-      }
-    }
-  },
-  "Theme": {
-    "accent-1": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{accent}-light.1}"
-          },
-          "dark": {
-            "$value": "{Color.{accent}-dark.1}"
-          }
-        }
-      }
-    },
-    "accent-2": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{accent}-light.2}"
-          },
-          "dark": {
-            "$value": "{Color.{accent}-dark.2}"
-          }
-        }
-      }
-    },
-    "accent-3": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{accent}-light.3}"
-          },
-          "dark": {
-            "$value": "{Color.{accent}-dark.3}"
-          }
-        }
-      }
-    },
-    "accent-4": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{accent}-light.4}"
-          },
-          "dark": {
-            "$value": "{Color.{accent}-dark.4}"
-          }
-        }
-      }
-    },
-    "accent-5": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{accent}-light.5}"
-          },
-          "dark": {
-            "$value": "{Color.{accent}-dark.5}"
-          }
-        }
-      }
-    },
-    "accent-6": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{accent}-light.6}"
-          },
-          "dark": {
-            "$value": "{Color.{accent}-dark.6}"
-          }
-        }
-      }
-    },
-    "accent-7": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{accent}-light.7}"
-          },
-          "dark": {
-            "$value": "{Color.{accent}-dark.7}"
-          }
-        }
-      }
-    },
-    "accent-8": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{accent}-light.8}"
-          },
-          "dark": {
-            "$value": "{Color.{accent}-dark.8}"
-          }
-        }
-      }
-    },
-    "accent-9": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{accent}-light.9}"
-          },
-          "dark": {
-            "$value": "{Color.{accent}-dark.9}"
-          }
-        }
-      }
-    },
-    "accent-10": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{accent}-light.10}"
-          },
-          "dark": {
-            "$value": "{Color.{accent}-dark.10}"
-          }
-        }
-      }
-    },
-    "accent-11": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{accent}-light.11}"
-          },
-          "dark": {
-            "$value": "{Color.{accent}-dark.11}"
-          }
-        }
-      }
-    },
-    "accent-12": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{accent}-light.12}"
-          },
-          "dark": {
-            "$value": "{Color.{accent}-dark.12}"
-          }
-        }
-      }
-    },
-    "gray-1": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.1}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.1}"
-          }
-        }
-      }
-    },
-    "gray-2": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.2}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.2}"
-          }
-        }
-      }
-    },
-    "gray-3": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.3}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.3}"
-          }
-        }
-      }
-    },
-    "gray-4": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.4}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.4}"
-          }
-        }
-      }
-    },
-    "gray-5": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.5}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.5}"
-          }
-        }
-      }
-    },
-    "gray-6": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.6}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.6}"
-          }
-        }
-      }
-    },
-    "gray-7": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.7}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.7}"
-          }
-        }
-      }
-    },
-    "gray-8": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.8}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.8}"
-          }
-        }
-      }
-    },
-    "gray-9": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.9}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.9}"
-          }
-        }
-      }
-    },
-    "gray-10": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.10}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.10}"
-          }
-        }
-      }
-    },
-    "gray-11": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.11}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.11}"
-          }
-        }
-      }
-    },
-    "gray-12": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.12}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.12}"
-          }
-        }
-      }
-    },
-    "bg": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.base.white}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.1}"
-          }
-        }
-      }
-    },
-    "panel-solid": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.base.white}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.2}"
-          }
-        }
-      }
-    },
-    "panel-translucent": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.a2}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.a2}"
-          }
-        }
-      }
-    },
-    "surface": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.base.white}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.1}"
-          }
-        }
-      }
-    },
-    "overlay": {
-      "$type": "color",
-      "$variants": {
-        "theme": {
-          "light": {
-            "$value": "{Color.{gray}-light.a6}"
-          },
-          "dark": {
-            "$value": "{Color.{gray}-dark.a6}"
-          }
-        }
-      }
-    }
-  },
-  "Mode": {
-    "$axes": {
-      "theme": [
-        "light",
-        "dark"
-      ]
-    },
-    "accent-1": {
-      "$type": "color",
-      "$value": "{Theme.accent-1-{theme}}"
-    },
-    "accent-2": {
-      "$type": "color",
-      "$value": "{Theme.accent-2-{theme}}"
-    },
-    "accent-3": {
-      "$type": "color",
-      "$value": "{Theme.accent-3-{theme}}"
-    },
-    "accent-4": {
-      "$type": "color",
-      "$value": "{Theme.accent-4-{theme}}"
-    },
-    "accent-5": {
-      "$type": "color",
-      "$value": "{Theme.accent-5-{theme}}"
-    },
-    "accent-6": {
-      "$type": "color",
-      "$value": "{Theme.accent-6-{theme}}"
-    },
-    "accent-7": {
-      "$type": "color",
-      "$value": "{Theme.accent-7-{theme}}"
-    },
-    "accent-8": {
-      "$type": "color",
-      "$value": "{Theme.accent-8-{theme}}"
-    },
-    "accent-9": {
-      "$type": "color",
-      "$value": "{Theme.accent-9-{theme}}"
-    },
-    "accent-10": {
-      "$type": "color",
-      "$value": "{Theme.accent-10-{theme}}"
-    },
-    "accent-11": {
-      "$type": "color",
-      "$value": "{Theme.accent-11-{theme}}"
-    },
-    "accent-12": {
-      "$type": "color",
-      "$value": "{Theme.accent-12-{theme}}"
-    },
-    "gray-1": {
-      "$type": "color",
-      "$value": "{Theme.gray-1-{theme}}"
-    },
-    "gray-2": {
-      "$type": "color",
-      "$value": "{Theme.gray-2-{theme}}"
-    },
-    "gray-3": {
-      "$type": "color",
-      "$value": "{Theme.gray-3-{theme}}"
-    },
-    "gray-4": {
-      "$type": "color",
-      "$value": "{Theme.gray-4-{theme}}"
-    },
-    "gray-5": {
-      "$type": "color",
-      "$value": "{Theme.gray-5-{theme}}"
-    },
-    "gray-6": {
-      "$type": "color",
-      "$value": "{Theme.gray-6-{theme}}"
-    },
-    "gray-7": {
-      "$type": "color",
-      "$value": "{Theme.gray-7-{theme}}"
-    },
-    "gray-8": {
-      "$type": "color",
-      "$value": "{Theme.gray-8-{theme}}"
-    },
-    "gray-9": {
-      "$type": "color",
-      "$value": "{Theme.gray-9-{theme}}"
-    },
-    "gray-10": {
-      "$type": "color",
-      "$value": "{Theme.gray-10-{theme}}"
-    },
-    "gray-11": {
-      "$type": "color",
-      "$value": "{Theme.gray-11-{theme}}"
-    },
-    "gray-12": {
-      "$type": "color",
-      "$value": "{Theme.gray-12-{theme}}"
-    },
-    "bg": {
-      "$type": "color",
-      "$value": "{Theme.bg-{theme}}"
-    },
-    "panel-solid": {
-      "$type": "color",
-      "$value": "{Theme.panel-solid-{theme}}"
-    },
-    "panel-translucent": {
-      "$type": "color",
-      "$value": "{Theme.panel-translucent-{theme}}"
-    },
-    "surface": {
-      "$type": "color",
-      "$value": "{Theme.surface-{theme}}"
-    },
-    "overlay": {
-      "$type": "color",
-      "$value": "{Theme.overlay-{theme}}"
     }
   }
 }
