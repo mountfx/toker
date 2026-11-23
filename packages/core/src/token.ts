@@ -1,14 +1,16 @@
 /**
- * The tree (`tokens.json`) — the interchange artifact. DTCG-exact: tokens,
- * groups, typed values and `{dot.path}` aliases, with the construct's
- * provenance carried in the sanctioned `$extensions` payload.
+ * The token domain — the value shapes and helpers every layer shares.
+ * Values are DTCG-exact (literals, composed colors, pointer references)
+ * plus the profile's string/boolean types and `{dot.path}` alias strings;
+ * the sanctioned `$extensions` payload carries provenance across the
+ * figma boundary.
  */
 import { Color, DimensionValue } from './color'
 
 export const EXT_KEY = 'dev.token-schema'
 
 /** DTCG literals plus the profile's string/boolean types (Figma requires them) */
-export type TreeLiteral = Color | DimensionValue | number | boolean | string | string[]
+export type TokenLiteral = Color | DimensionValue | number | boolean | string | string[]
 
 /** a color aliased by JSON Pointer (DTCG §7.3 property-level reference) with an alpha override */
 export interface ColorAliasValue {
@@ -22,7 +24,7 @@ export interface PointerRefValue {
   $ref: string
 }
 
-export type TreeValue = TreeLiteral | ColorAliasValue | PointerRefValue | string /* `{dot.path}` alias or math expression */
+export type TokenValue = TokenLiteral | ColorAliasValue | PointerRefValue | string /* `{dot.path}` alias */
 
 /** RFC 6901 pointer → document segments: '#/a/b' → ['a', 'b'], with ~0/~1 unescaped */
 export function pointerToSegments(pointer: string): string[] | undefined {
@@ -66,71 +68,32 @@ export function isPointerRefValue(v: unknown): v is PointerRefValue {
   return typeof v === 'object' && v !== null && '$ref' in v
 }
 
-/** a `{dot.path}` alias string — tree-value syntax, one home */
+/** a `{dot.path}` alias string — alias-value syntax, one home */
 export function isAliasString(v: unknown): boolean {
   return typeof v === 'string' && /^\{[^{}]+\}$/.test(v.trim())
 }
 
-/** axis context of a collection: how the axis is encoded and its values */
-export interface TreeAxis {
-  encoding: 'mode' | 'name'
-  values: string[]
-}
-
-export interface TreeExtensions {
-  /** the collection's figma mode names, verbatim; absent → single mode "Default" */
-  modes?: string[]
-  /** axis contexts of the collection's tokens */
-  axes?: Record<string, TreeAxis>
-  /** the group's children are per-figma-mode values (keys = mode names) */
-  modeMap?: true
-  /** the math expression the value was evaluated from */
-  formula?: string
-  /** the color op the value was evaluated from */
-  colorOp?: Record<string, unknown>
+export interface TokenExtensions {
   /** alpha override on an alias: 0–1 fraction or `{alias}` to a numeric token */
   alpha?: number | string
-  /** length offset on an alias */
-  offset?: string | number
 }
 
 export interface WithExtensions {
-  $extensions?: { [EXT_KEY]?: TreeExtensions }
+  $extensions?: { [EXT_KEY]?: TokenExtensions }
 }
 
-export interface TreeToken extends WithExtensions {
+/** a DTCG token object — the leaf shape every layer walks */
+export interface TokenNode extends WithExtensions {
   $type: string
-  $value: TreeValue
+  $value: TokenValue
   $description?: string
 }
 
-export interface TreeGroup extends WithExtensions {
-  $description?: string
-  [name: string]: unknown
-}
-
-export type Tree = Record<string, TreeGroup>
-
-export function extOf(node: unknown): TreeExtensions | undefined {
+export function extOf(node: unknown): TokenExtensions | undefined {
   const box = (node as WithExtensions).$extensions
   return box?.[EXT_KEY]
 }
 
-export function isTreeToken(node: unknown): node is TreeToken {
+export function isTokenNode(node: unknown): node is TokenNode {
   return typeof node === 'object' && node !== null && '$value' in node
-}
-
-export function isModeMap(node: unknown): boolean {
-  return typeof node === 'object' && node !== null && !isTreeToken(node) && extOf(node)?.modeMap === true
-}
-
-/** walks a dot/segment path into the tree; undefined when it does not resolve */
-export function resolveNode(tree: Tree, segments: string[]): unknown {
-  let current: unknown = tree
-  for (const segment of segments) {
-    if (typeof current !== 'object' || current === null) return undefined
-    current = (current as Record<string, unknown>)[segment]
-    if (current === undefined) return undefined
-  }
-  return current
 }

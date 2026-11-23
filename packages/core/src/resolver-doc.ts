@@ -53,6 +53,75 @@ export function isResolverDocument(v: unknown): v is ResolverDocument {
 }
 
 /**
+ * Structural validation of a resolver document, before construct or resolve.
+ * The official DTCG format schema covers token trees, not resolver documents;
+ * this checks the document-level invariants the construct and resolve rely
+ * on. Returns human-readable issues — empty means valid.
+ */
+export function validateResolverDocument(v: unknown): string[] {
+  const issues: string[] = []
+  if (typeof v !== 'object' || v === null) return ['document must be an object']
+  const doc = v as ResolverDocument
+
+  if (doc.version !== RESOLVER_VERSION) {
+    issues.push(`version must be "${RESOLVER_VERSION}", got ${JSON.stringify(doc.version)}`)
+  }
+  if (!Array.isArray(doc.resolutionOrder)) {
+    issues.push('resolutionOrder must be an array')
+    return issues
+  }
+  const sets = doc.sets ?? {}
+  const modifiers = doc.modifiers ?? {}
+  if (doc.sets !== undefined && typeof doc.sets !== 'object') issues.push('sets must be an object')
+  if (doc.modifiers !== undefined && typeof doc.modifiers !== 'object') issues.push('modifiers must be an object')
+
+  const isSources = (v: unknown): boolean =>
+    Array.isArray(v) && v.length > 0 && v.every(s => typeof s === 'object' && s !== null && !Array.isArray(s))
+
+  for (const [name, set] of Object.entries(sets)) {
+    if (!isSources((set as ResolverSet).sources)) {
+      issues.push(`sets.${name}: sources must be a non-empty array of token objects`)
+    }
+  }
+  for (const [name, modifier] of Object.entries(modifiers)) {
+    const contexts = (modifier as ResolverModifier).contexts
+    if (typeof contexts !== 'object' || contexts === null || Object.keys(contexts).length === 0) {
+      issues.push(`modifiers.${name}: contexts must be an object with at least one context`)
+    } else {
+      for (const [context, sources] of Object.entries(contexts)) {
+        if (!isSources(sources)) {
+          issues.push(`modifiers.${name}.contexts.${context}: sources must be a non-empty array of token objects`)
+        }
+      }
+    }
+    const def = (modifier as ResolverModifier).default
+    if (def !== undefined && (typeof contexts !== 'object' || contexts === null || !(def in contexts))) {
+      issues.push(`modifiers.${name}: default "${def}" is not a declared context`)
+    }
+  }
+
+  for (const [i, item] of doc.resolutionOrder.entries()) {
+    const ref = (item as ResolverOrderRef)?.$ref
+    if (typeof ref !== 'string') {
+      issues.push(`resolutionOrder[${i}]: must be { $ref }`)
+      continue
+    }
+    if (ref.startsWith('#/sets/')) {
+      if (!(ref.slice('#/sets/'.length) in sets)) {
+        issues.push(`resolutionOrder[${i}]: "${ref}" references an undeclared set`)
+      }
+    } else if (ref.startsWith('#/modifiers/')) {
+      if (!(ref.slice('#/modifiers/'.length) in modifiers)) {
+        issues.push(`resolutionOrder[${i}]: "${ref}" references an undeclared modifier`)
+      }
+    } else {
+      issues.push(`resolutionOrder[${i}]: "${ref}" must start with "#/sets/" or "#/modifiers/"`)
+    }
+  }
+  return issues
+}
+
+/**
  * Resolves a resolver document for a given input into a flat DTCG token
  * structure (one value per token — the mode/context has been selected).
  * This is the resolver spec's §6 resolution logic.

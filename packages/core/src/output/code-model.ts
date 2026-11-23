@@ -1,5 +1,5 @@
 import { camelName, createNameScope, escapeKeyword, pascalName, type NameScope } from './naming'
-import { isAliasString } from '../tree'
+import { isAliasString } from '../token'
 import type { WalkEntry } from './walk'
 
 /**
@@ -15,10 +15,6 @@ export interface CodeLeaf {
   kind: 'leaf'
   path: string[]
   value: string | number | boolean | object
-  provenance?: {
-    alpha?: number | string
-    offset?: string | number
-  }
   type: string
   id: { single: string }
 }
@@ -62,7 +58,6 @@ export function buildCodeModel(
       kind: 'leaf',
       path: entry.path,
       value: entry.value as string | number | boolean | object,
-      provenance: entry.provenance,
       type: entry.type,
       id: { single: '' }
     }
@@ -155,7 +150,3 @@ export function resolveRefId(
   return leaf.id.single
 }
 
-/** whether a leaf renders as a computed property — reserved for future provenance */
-export function isComputed(_leaf: CodeLeaf): boolean {
-  return false
-}

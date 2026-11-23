@@ -1,4 +1,4 @@
-import { isTreeToken, type TreeValue } from '../tree'
+import { isTokenNode, type TokenValue } from '../token'
 import { resolve, type ResolverDocument } from '../resolver-doc'
 
 /**
@@ -11,32 +11,16 @@ import { resolve, type ResolverDocument } from '../resolver-doc'
  * context into the base.
  */
 
-export interface Provenance {
-  formula?: string
-  colorOp?: Record<string, unknown>
-  /** alpha override on an alias — normalized from the composed value shape */
-  alpha?: number | string
-  offset?: string | number
-}
-
 export interface WalkEntry {
   /** presentation path — how targets nest the token (namespaces, selectors) */
   path: string[]
   /** the token's flat semantic path — what `{dot.path}` aliases reference */
   flat: string[]
   type: string
-  /** a single value, or a per-context map keyed by context name */
-  value: TreeValue | Record<string, TreeValue>
-  /** true when the value is a per-context map */
-  modeMap: boolean
-  /** the context keys of the owning modifier (empty for base entries) */
-  modes: string[]
+  /** a single value — per-context values live in the primary structure */
+  value: TokenValue
   /** the owning modifier's name (undefined for base entries) */
   contextOf?: string
-  /** provenance for single values */
-  provenance?: Provenance
-  /** provenance per context, for mode-map tokens */
-  modeProvenance?: Record<string, Provenance>
 }
 
 export interface WalkResult {
@@ -159,9 +143,9 @@ function walkGroup(
     const path = [...prefix, key]
     const flat = [...flatPrefix, key]
     const label = flat.join('.')
-    if (isTreeToken(child)) {
+    if (isTokenNode(child)) {
       const raw = child.$value
-      let value: TreeValue = raw as TreeValue
+      let value: TokenValue = raw as TokenValue
       if (typeof raw === 'string' && /^\{[^{}]+\}$/.test(raw) && baked !== undefined) {
         const aliasPath = raw.slice(1, -1).split('.')
         const keepReference = origin === 'set' && baseFlatPaths?.has(aliasPath.join('.'))
@@ -170,11 +154,11 @@ function walkGroup(
           if (resolved === undefined) {
             warnings.push(`${label}: alias "${raw}" does not resolve in the baked structure — kept as reference`)
           } else {
-            value = resolved as TreeValue
+            value = resolved as TokenValue
           }
         }
       }
-      const entry: WalkEntry = { path, flat, type: child.$type, value, modeMap: false, modes: [], contextOf }
+      const entry: WalkEntry = { path, flat, type: child.$type, value, contextOf }
       entries.push(entry)
       continue
     }
@@ -195,7 +179,7 @@ function collectPaths(node: Record<string, unknown>, prefix: string[], into: Set
   for (const [key, child] of Object.entries(node)) {
     if (key.startsWith('$')) continue
     const path = [...prefix, key]
-    if (isTreeToken(child)) {
+    if (isTokenNode(child)) {
       into.add(path.join('.'))
       continue
     }

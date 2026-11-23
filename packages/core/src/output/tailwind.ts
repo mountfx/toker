@@ -1,11 +1,11 @@
-import { hexToColor, isHex, type Color } from '../color'
+import { type Color } from '../color'
 import { pxToRem } from '../units'
 import { colorToOklch } from './oklch'
 import { kebabPath } from './naming'
 import { createNameScope } from './naming'
 import type { OutputTarget, RenderResult } from './types'
-import { walkResolver, type Provenance, type WalkEntry } from './walk'
-import { isAliasString } from '../tree'
+import { walkResolver, type WalkEntry } from './walk'
+import { isAliasString } from '../token'
 import type { ResolverDocument } from '../resolver-doc'
 
 /**
@@ -82,23 +82,23 @@ export const tailwindTarget: OutputTarget = {
       themeSeen.add(name)
       themeLines.push(`  --color-${name.slice(2)}: var(${name});`)
     }
-    const emit = (entry: WalkEntry, value: unknown, prov: Provenance | undefined, lines: string[], label: string): void => {
+    const emit = (entry: WalkEntry, lines: string[], label: string): void => {
       const name = names.get(entry.flat.join('.')) ?? ''
-      const css = valueToCss({ value, type: entry.type, provenance: prov, entry }, varFor, warnings, label)
+      const css = valueToCss({ value: entry.value, type: entry.type, entry }, varFor, warnings, label)
       if (css === null) return
       lines.push(`  ${name}: ${css};`)
       emitColorTheme(entry)
     }
 
     for (const entry of base) {
-      emit(entry, entry.value, entry.provenance, rootLines, entry.flat.join('.'))
+      emit(entry, rootLines, entry.flat.join('.'))
     }
     if (primary !== null) {
       primary.modes.forEach((mode, i) => {
         const selector = i === 0 ? ':root' : `.${kebabPath([mode])}`
         const lines = selector === ':root' ? rootLines : blockFor(selector)
         for (const entry of primary.byContext[mode] ?? []) {
-          emit(entry, entry.value, entry.provenance, lines, `${entry.flat.join('.')} (${mode})`)
+          emit(entry, lines, `${entry.flat.join('.')} (${mode})`)
         }
       })
     }
@@ -124,26 +124,14 @@ function isColorObject(v: unknown): v is Color {
 interface ValueCtx {
   value: unknown
   type: string
-  provenance?: Provenance
   entry: WalkEntry
 }
 
 function valueToCss(ctx: ValueCtx, varFor: (segments: string[]) => string, warnings: string[], label: string): string | null {
-  const { value, type, provenance } = ctx
+  const { value } = ctx
 
-  // provenance wins — the value is the materialized form of the formula
-  if (provenance?.colorOp !== undefined) {
-    return opToCss(provenance.colorOp, varFor, warnings, label)
-  }
-  if (typeof value === 'object' && value !== null && '$op' in value) {
-    return opToCss(value as unknown as Record<string, unknown>, varFor, warnings, label)
-  }
-  if (provenance?.formula !== undefined) {
-    const refsReplaced = provenance.formula.replace(/\{([^{}]+)\}/g, (_, ref: string) => `var(${varFor(ref.split('.'))})`)
-    return `calc(${refsReplaced})`
-  }
   if (typeof value === 'string' && isAliasString(value)) {
-    return aliasToCss(value, provenance, varFor, warnings, label)
+    return `var(${varFor(value.slice(1, -1).split('.'))})`
   }
   if (typeof value === 'string') {
     if (/[;{}]/.test(value)) {
@@ -168,54 +156,6 @@ function valueToCss(ctx: ValueCtx, varFor: (segments: string[]) => string, warni
   return null
 }
 
-function aliasToCss(value: string, provenance: Provenance | undefined, varFor: (segments: string[]) => string, warnings: string[], label: string): string {
-  const name = varFor(value.slice(1, -1).split('.'))
-  const alpha = provenance?.alpha
-  const offset = provenance?.offset
-  if (alpha === undefined && offset === undefined) return `var(${name})`
-  if (alpha !== undefined) {
-    if (offset !== undefined) {
-      warnings.push(`${label}: offset on a color reference is not representable in css — ignored`)
-    }
-    if (typeof alpha === 'number') {
-      return `color-mix(in oklab, var(${name}) ${alphaPercent(alpha)}%, transparent)`
-    }
-    // the referenced token holds figma's percentage (e.g. 50 = 50%) → ×1%
-    const alphaName = varFor(alpha.slice(1, -1).split('.'))
-    return `color-mix(in oklab, var(${name}) calc(var(${alphaName}) * 1%), transparent)`
-  }
-  const off = (offset as string | number)
-  if (typeof off === 'number') return `calc(var(${name}) + ${pxToRem(off)}rem)`
-  const text = String(off).trim()
-  if (text.startsWith('-')) return `calc(var(${name}) - ${text.slice(1).trim()})`
-  return `calc(var(${name}) + ${text})`
-}
-
-function opToCss(op: Record<string, unknown>, varFor: (segments: string[]) => string, warnings: string[], label: string): string {
-  const argCss = (value: unknown): string => {
-    if (typeof value === 'string' && isAliasString(value)) return `var(${varFor(value.slice(1, -1).split('.'))})`
-    if (isColorObject(value)) return colorToOklch(value)
-    if (isHex(value)) return colorToOklch(hexToColor(value)!)
-    if (typeof value === 'number') return String(value)
-    warnings.push(`${label}: color op argument is not renderable — emitted as-is`)
-    return String(value)
-  }
-  switch (op.$op) {
-    case 'mix': {
-      const t = typeof op.t === 'number' ? op.t : 0.5
-      return `color-mix(in oklab, ${argCss(op.a)} ${alphaPercent(t)}%, ${argCss(op.b)})`
-    }
-    case 'alpha':
-      return `color-mix(in oklab, ${argCss(op.color)} ${alphaPercent(typeof op.amount === 'number' ? op.amount : 1)}%, transparent)`
-    case 'darken':
-      return `oklch(from ${argCss(op.color)} calc(l - ${op.amount}) c h)`
-    case 'lighten':
-      return `oklch(from ${argCss(op.color)} calc(l + ${op.amount}) c h)`
-    default:
-      warnings.push(`${label}: unknown color op "${String(op.$op)}" — skipped`)
-      return null as unknown as string
-  }
-}
 
 /**
  * The css variable's bare name. Leading namespaces strip when they carry no

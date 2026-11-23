@@ -4,7 +4,6 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { schemaTargets, type ConstructData } from '../src/index'
-import { planImport } from '../../figma-plugin/src/import'
 import type { ResolverDocument } from '../src/resolver-doc'
 
 /**
@@ -15,11 +14,10 @@ import type { ResolverDocument } from '../src/resolver-doc'
  *    generate — in v3 that means every set source and every modifier
  *    context source of the constructed resolver documents;
  * 2. the vendored schema itself behaves correctly on the DTCG test-suite
- *    fixtures (positive fixtures validate, negative fixtures fail);
- * 3. our import pipeline classifies every format fixture without crashing,
- *    accepting all supported-feature positives and flagging all negatives.
- *    Fixtures are token trees, so each is wrapped as a one-set resolver
- *    document — the shape the plugin's import consumes.
+ *    fixtures (positive fixtures validate, negative fixtures fail).
+ *
+ * The import pipeline over the fixtures lives in the figma plugin's tests —
+ * the plugin owns that boundary.
  */
 
 const VENDOR = join(dirname(dirname(fileURLToPath(import.meta.url))), 'vendor/dtcg')
@@ -54,15 +52,6 @@ const walkedFiles = (dir: string): string[] =>
     const full = join(dir, name)
     return statSync(full).isDirectory() ? walkedFiles(full) : name.endsWith('.json') ? [full] : []
   })
-
-/** wraps a bare token tree as a one-set resolver document — the import input shape */
-function wrapAsDocument(tree: Record<string, unknown>): ResolverDocument {
-  return {
-    version: '2025.10',
-    sets: { fixture: { sources: [tree] } },
-    resolutionOrder: [{ $ref: '#/sets/fixture' }]
-  }
-}
 
 describe('DTCG schema conformance (official format.json)', () => {
   const ajv = new Ajv({ strict: false, validateFormats: false })
@@ -138,69 +127,5 @@ describe('DTCG test-suite (vendored fixtures)', () => {
       checked++
     }
     expect(checked).toBeGreaterThan(50)
-  })
-})
-
-describe('our import pipeline over the DTCG test-suite', () => {
-  const formatDir = join(VENDOR, 'test-suite/2025.10/format')
-  const manifest = JSON.parse(readFileSync(join(formatDir, 'manifest.json'), 'utf8'))
-
-  /** features our pipeline does not implement yet — documented deviations */
-  const UNSUPPORTED_FEATURES = new Set([
-    'composite', 'border', 'shadow', 'gradient', 'transition', 'strokeStyle', 'typography',
-    'extends', 'type-inheritance', 'preprocessing-required'
-  ])
-
-  interface Classification { id: string; outcome: string; warnings: string[] }
-  const report: Classification[] = []
-
-  function classify(fixture: Record<string, unknown>): Classification {
-    const id = String(fixture.$description ?? '').replace(/^POSITIVE:\s*/, '').replace(/^NEGATIVE:\s*/, '')
-    try {
-      const plan = planImport(wrapAsDocument(fixture))
-      const structural = plan.warnings.filter(
-        w => w.includes('unsupported value') || w.includes('unsupported value type')
-      )
-      if (structural.length > 0) return { id, outcome: 'rejected-unsupported', warnings: structural }
-      return { id, outcome: 'accepted', warnings: plan.warnings }
-    } catch (e) {
-      return { id, outcome: 'rejected-error', warnings: [String(e)] }
-    }
-  }
-
-  const isSupported = (test: { features?: string[] }): boolean =>
-    !(test.features ?? []).some(f => UNSUPPORTED_FEATURES.has(f))
-
-  it('runs every format fixture through the pipeline without crashing', () => {
-    for (const test of manifest.tests) {
-      const file = join(formatDir, test.input)
-      const fixture = JSON.parse(readFileSync(file, 'utf8'))
-      report.push({ ...classify(fixture), id: `${test.type}/${test.id}` })
-    }
-    expect(report.length).toBe(manifest.tests.length)
-  })
-
-  it('supported-feature positive fixtures are accepted cleanly', () => {
-    const supported = manifest.tests.filter(
-      t => t.type === 'PositiveEvaluationTest' && isSupported(t) && !t.features.includes('json-pointer')
-    )
-    for (const test of supported) {
-      const entry = report.find(r => r.id.endsWith(test.id) && r.outcome.startsWith('accepted') || r.id.endsWith(test.id))
-      expect(entry, test.id).toBeDefined()
-      if (entry !== undefined) {
-        expect(`${test.id}: ${entry.outcome}`, entry.warnings.slice(0, 2).join(' | ')).toBe(`${test.id}: accepted`)
-      }
-    }
-  })
-
-  it('unsupported-feature fixtures are flagged, never silently misinterpreted', () => {
-    const unsupported = manifest.tests.filter(t => !isSupported(t) && t.type === 'PositiveEvaluationTest')
-    for (const test of unsupported) {
-      const entry = report.find(r => r.id.endsWith(test.id))
-      expect(entry, test.id).toBeDefined()
-      // composites/extends etc. are exported as-is with warnings (the
-      // nothing-is-skipped rule) — never as clean silent passes
-      expect(entry!.warnings.length, test.id).toBeGreaterThan(0)
-    }
   })
 })

@@ -1,4 +1,4 @@
-import type { Color, Tree } from '@token-schema/core'
+import type { Color } from '@token-schema/core'
 import { isColorValue, outputTargets, schemaTargets, type ConstructData } from '@token-schema/core'
 import { isAliasValue, isComposedValue, type FigmaAliasValue, type FigmaCollection, type FigmaOutput, type FigmaValue, type FigmaVariable, type FigmaVarType } from './figma-types'
 import { exportResolverDoc, type ExportStats } from './export'

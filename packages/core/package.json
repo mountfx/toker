@@ -12,15 +12,12 @@
     }
   },
   "files": [
-    "dist",
-    "schema",
-    "schemas"
+    "dist"
   ],
   "scripts": {
-    "build": "tsup && tsx scripts/emit-schemas.ts",
+    "build": "tsup",
     "test": "vitest run",
-    "clean": "rm -rf dist",
-    "emit-schemas": "tsx scripts/emit-schemas.ts"
+    "clean": "rm -rf dist"
   },
   "devDependencies": {
     "@types/node": "^22.9.0",

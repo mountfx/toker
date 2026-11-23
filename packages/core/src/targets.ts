@@ -1,4 +1,4 @@
-import { construct, type ConstructData, type ConstructResult } from './construct-v3'
+import { construct, type ConstructData, type ConstructResult } from './construct'
 import shadcnDefinition from '../schema/shadcn.schema.json'
 import shadcnSchemeDefinition from '../schema/shadcn-scheme.schema.json'
 import nuxtUiDefinition from '../schema/nuxt-ui.schema.json'
