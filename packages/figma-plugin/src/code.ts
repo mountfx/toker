@@ -6,7 +6,7 @@ import { planImport, type ImportValue } from './import'
 
 /** bumps with every change — shows up in every figma notification so a stale
  * plugin session is immediately obvious */
-const BUILD = 'build-6'
+const BUILD = 'build-7'
 
 console.log('[token-schema]', BUILD, 'plugin code loaded')
 figma.showUI(__html__, { width: 420, height: 800 })
@@ -194,9 +194,8 @@ async function importTree(tree: Tree): Promise<{ count: number; failures: string
     const collection = figma.variables.createVariableCollection(c.name)
     collection.renameMode(collection.modes[0].modeId, c.modes[0])
     for (let i = 1; i < c.modes.length; i++) collection.addMode(c.modes[i])
-    if (c.metadata !== undefined || c.description !== undefined) {
-      ;(collection as unknown as { description?: string }).description = serializeDescription(c.metadata ?? {}, c.description)
-    }
+    // the plugin API exposes no VariableCollection.description — collection
+    // metadata does not persist; variables carry the provenance round-trip
 
     const modeIds: Map<string, string> = new Map(
       collection.modes.map((m): [string, string] => [m.name, m.modeId])

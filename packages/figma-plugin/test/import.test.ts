@@ -80,8 +80,11 @@ describe('planImport', () => {
     }
     const plan = planImport(withProv)
     const layout = plan.collections.find(c => c.name === 'Layout')!
-    expect(layout.description).toBe('layout tokens')
-    expect(layout.metadata).toMatchObject({ modes: ['Default'] })
+    // collections cannot carry descriptions (no VariableCollection.description
+    // in the plugin API) — the tree's collection $description is dropped with
+    // a warning; variables keep theirs
+    expect(layout.description).toBeUndefined()
+    expect(plan.warnings.some(w => w.includes('collection descriptions are not supported'))).toBe(true)
     const radiusSm = layout.variables.find(v => v.name === 'radius-sm')!
     expect(radiusSm.description).toBe('small radius')
     expect(radiusSm.provenance).toEqual({ formula: '{Layout.radius} * 0.6' })

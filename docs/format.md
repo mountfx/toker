@@ -304,10 +304,14 @@ Figma can express them natively; the tree records them so imports and targets ca
 - color values ↔ Figma RGB (`components` are 0–1); `alpha` ↔ composed opacity (alpha × 100 %)
 - dimension ↔ Figma FLOAT (the unit is metadata; Figma numbers are unitless px)
 - mode-map tokens ↔ one variable with per-mode values; suffix-encoded axes ↔ variable names
-- provenance (formula/colorOp/dimensions/modes) ↔ **description fields**: a token's provenance is
-  serialized as JSON into the variable description, prefixed `token-schema: `; a collection's
-  `modes`/`dimensions` metadata likewise into the collection description. Descriptions without the
-  prefix are user-authored and preserved.
+- provenance (formula/colorOp/alpha/offset) ↔ **variable description fields**: a token's
+  provenance is serialized as JSON into the variable description, prefixed `token-schema: `;
+  descriptions without the prefix are user-authored and preserved.
+- **collection metadata does not persist**: the plugin API exposes no
+  `VariableCollection.description`, so a collection's `axes` contexts are not stored in figma.
+  On export the `modes` list is reconstructed from figma natively and the mode-resolve axis
+  drives `:root`/cascade through it; suffix-encoded axes are inherent in the variable names;
+  full axis vocabulary returns when the tree is regenerated from the schema.
 
 ### 3.4 Reconstruction invariant
 

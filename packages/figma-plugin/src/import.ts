@@ -37,9 +37,6 @@ export interface ImportVariable {
 export interface ImportCollection {
   name: string
   modes: string[]
-  description?: string
-  /** the collection's tree metadata (modes/dimensions) for the description field */
-  metadata?: Record<string, unknown>
   variables: ImportVariable[]
 }
 
@@ -128,17 +125,15 @@ export function planImport(tree: Tree): ImportPlan {
     if (!Array.isArray(rawModes)) {
       warnings.push(`${collectionKey}: no "modes" metadata — single-mode collection assumed ("Default")`)
     }
-    const collectionDescription = collection.$description
     const variables: ImportVariable[] = []
     walk(collection, collectionKey, [], modes, variables, warnings)
-    const metadata = ext === undefined ? undefined : ({ ...ext } as Record<string, unknown>)
-    collections.push({
-      name: collectionKey,
-      modes,
-      ...(collectionDescription !== undefined ? { description: collectionDescription } : {}),
-      ...(metadata !== undefined ? { metadata } : {}),
-      variables
-    })
+    // collection-level descriptions/metadata cannot persist — the plugin API
+    // exposes no VariableCollection.description; targets degrade gracefully
+    // (modes come from figma natively, suffix axes are inherent in the names)
+    if (collection.$description !== undefined) {
+      warnings.push(`${collectionKey}: collection descriptions are not supported by the figma API — dropped ("${collection.$description}")`)
+    }
+    collections.push({ name: collectionKey, modes, variables })
   }
 
   collections.sort((a, b) => compareNatural(a.name, b.name))

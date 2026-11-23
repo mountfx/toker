@@ -154,9 +154,12 @@ export function exportTokenTree(figma: FigmaOutput): ExportResult {
     }
     const node: TreeGroup = {}
     const ext: TreeExtensions = { modes: [...collection.modes] }
+    // the plugin API exposes no VariableCollection.description — the read is
+    // undefined today and forward-compatible if figma exposes it; variables
+    // carry the provenance round-trip
     const parsedCollection = parseDescription(collection.description)
     const collectionProvenance = parsedCollection.provenance
-    // description metadata (modes/dimensions) merges over the live modes
+    // description metadata (axes) merges over the live modes
     for (const [k, v] of Object.entries(collectionProvenance)) {
       ;(ext as Record<string, unknown>)[k] = v
     }
