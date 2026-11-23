@@ -13,6 +13,7 @@
  */
 import { hexToColor, mixOklab, adjustLightness, withAlpha, type Color, isColorValue } from './color'
 import { Parser } from 'expr-eval'
+import { deepClone } from './clone'
 
 export interface ConstructData {
   schemes: Record<string, string[]>
@@ -30,7 +31,7 @@ const ALIAS_RE = /^\{[^{}]+\}$/
 
 export function construct(schema: Record<string, unknown>, data: ConstructData): ConstructResult {
   const issues: string[] = []
-  const doc = structuredClone(schema)
+  const doc = deepClone(schema)
 
   const profile = readProfile(doc)
   const steps = (profile.palette as { steps?: Array<string | number> } | undefined)?.steps ?? []
@@ -41,7 +42,7 @@ export function construct(schema: Record<string, unknown>, data: ConstructData):
     if (sets.palette !== undefined) {
       // the schema's declared sources (static tokens like Color.base) survive —
       // generated scheme groups append as later sources (later wins in deepMerge)
-      const staticSources = ((sets.palette.sources as Record<string, unknown>[] | undefined) ?? []).map(s => structuredClone(s))
+      const staticSources = ((sets.palette.sources as Record<string, unknown>[] | undefined) ?? []).map(s => deepClone(s))
     const alphaSteps = (profile.palette as { alphaSteps?: Array<string | number> } | undefined)?.alphaSteps ?? []
     const variants = (profile.palette as { variants?: string[] } | undefined)?.variants
     const allSteps = [...stepKeys, ...alphaSteps.map(String)]

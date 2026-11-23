@@ -5,7 +5,7 @@ export { parseDefinition } from './schema'
 export type { OutputTarget, RenderResult, RenderedFile } from './output/types'
 export { EXT_KEY, extOf, isTreeToken } from './tree'
 export type { ResolverDocument, ResolverSet, ResolverModifier, TokenSource } from './resolver-doc'
-export { isResolverDocument } from './resolver-doc'
+export { isResolverDocument, resolve } from './resolver-doc'
 export type {
   Tree, TreeGroup, TreeToken, TreeLiteral, TreeValue, TreeAxis, TreeExtensions
 } from './tree'
@@ -13,4 +13,5 @@ export { isAliasString, segmentsToPointer, pointerToSegments, colorRefSegments, 
 export type { Color, DimensionValue } from './color'
 export { isColorValue, hexToColor, isHex } from './color'
 export { PX_PER_REM, remToPx, pxToRem } from './units'
+export { deepClone } from './clone'
 export type { SchemaDefinition, SchemaToken } from './schema'

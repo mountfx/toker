@@ -8,6 +8,7 @@
  *
  * Spec: https://www.designtokens.org/tr/2025.10/resolver/
  */
+import { deepClone } from './clone'
 
 export const RESOLVER_VERSION = '2025.10'
 
@@ -135,7 +136,7 @@ function deepMerge(into: Record<string, unknown>, from: Record<string, unknown>)
     } else {
       // clone — the flat structure must never share references with the
       // document, or later merges would mutate the document's own sources
-      into[key] = typeof value === 'object' && value !== null ? structuredClone(value) : value
+      into[key] = typeof value === 'object' && value !== null ? deepClone(value) : value
     }
   }
 }
