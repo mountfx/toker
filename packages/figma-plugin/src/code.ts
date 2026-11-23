@@ -39,7 +39,7 @@ figma.ui.postMessage({
     optional: t.optional,
     paletteVariants: t.paletteVariants
   })),
-  outputs: outputTargets.map(t => ({ name: t.name, filename: t.filename }))
+  outputs: outputTargets.map(t => ({ name: t.name, label: t.label, filename: t.filename }))
 })
 
 interface NotifyMessage {

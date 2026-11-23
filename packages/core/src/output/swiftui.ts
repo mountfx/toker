@@ -111,6 +111,7 @@ function frac(v: number): string {
 
 export const swiftuiTarget: OutputTarget = {
   name: swift.name,
+  label: 'SwiftUI',
   filename: swift.filename,
   render(tree: Tree): RenderResult {
     return renderCode(tree, swift)

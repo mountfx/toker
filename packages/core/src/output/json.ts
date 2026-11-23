@@ -3,6 +3,7 @@ import type { OutputTarget, RenderResult } from './types'
 
 export const jsonTarget: OutputTarget = {
   name: 'json',
+  label: 'JSON',
   filename: 'tokens.json',
   render(tree: Tree): RenderResult {
     return {

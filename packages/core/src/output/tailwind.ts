@@ -22,6 +22,7 @@ const LENGTH_WORDS = ['radius', 'spacing', 'space', 'size', 'width', 'height', '
 
 export const tailwindTarget: OutputTarget = {
   name: 'tailwind',
+  label: 'Tailwind CSS',
   filename: 'globals.css',
   render(tree: Tree): RenderResult {
     const { entries, warnings } = walkTree(tree)

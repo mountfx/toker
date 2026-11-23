@@ -18,8 +18,10 @@ export interface RenderResult {
  * one translation per language.
  */
 export interface OutputTarget {
-  /** registry key, e.g. 'css' — what consumers select by */
+  /** registry key, e.g. 'tailwind' — what consumers select by */
   name: string
+  /** human display name, e.g. 'Tailwind CSS' */
+  label: string
   /** the conventional filename for this target's output */
   filename: string
   render(tree: Tree): RenderResult

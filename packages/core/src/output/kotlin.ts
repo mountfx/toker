@@ -111,6 +111,7 @@ const kotlin: CodeLanguage = {
 
 export const kotlinTarget: OutputTarget = {
   name: kotlin.name,
+  label: 'Kotlin',
   filename: kotlin.filename,
   render(tree: Tree): RenderResult {
     return renderCode(tree, kotlin)
