@@ -3,8 +3,8 @@ import { camelName, createNameScope, escapeKeyword, pascalName, type NameScope }
 import { isAliasString, isTreeToken, resolveNode, type Tree, type TreeToken } from '../tree'
 
 /**
- * The nested model the code targets (SwiftUI, Kotlin) render from, built from
- * a walked DTCG tree: groups become namespaces, tokens become leaf
+ * The code model the language emitters (SwiftUI, Kotlin) render from, built
+ * from a walked DTCG tree: groups become namespaces, tokens become leaf
  * properties, and mode-map tokens become mode namespaces inside their
  * collection. Identifiers are claimed once, upfront, so references resolve
  * to the exact names that get emitted. Derived tokens (formula/colorOp)
@@ -12,7 +12,7 @@ import { isAliasString, isTreeToken, resolveNode, type Tree, type TreeToken } fr
  * the current mode namespace.
  */
 
-export interface TokenLeaf {
+export interface CodeLeaf {
   kind: 'leaf'
   path: string[]
   /** single value, or per-mode values keyed by figma mode names */
@@ -41,34 +41,34 @@ export interface LeafId {
   modes?: Map<string, string>
 }
 
-export interface NamespaceNode {
+export interface CodeNamespace {
   kind: 'namespace'
   path: string[]
   declared: string
   identifier: string
   /** the collection's mode names (verbatim), inherited by the whole subtree */
   modes: string[]
-  children: StructureNode[]
-  modeLeaves: TokenLeaf[]
+  children: CodeNode[]
+  modeLeaves: CodeLeaf[]
   modeDeclarations: { mode: string; declared: string }[]
 }
 
-export type StructureNode = NamespaceNode | TokenLeaf
+export type CodeNode = CodeNamespace | CodeLeaf
 
-export interface Structure {
-  collections: NamespaceNode[]
+export interface CodeModel {
+  collections: CodeNamespace[]
   lookup(path: string[]): LeafId | undefined
 }
 
 const ROOT = 'Tokens'
 
-export function buildStructure(
+export function buildCodeModel(
   tree: Tree,
   entries: import('./walk').WalkEntry[],
   warnings: string[],
   keywords: Set<string>
-): Structure {
-  const collectionMap = new Map<string, NamespaceNode>()
+): CodeModel {
+  const collectionMap = new Map<string, CodeNamespace>()
   const lookupExact = new Map<string, LeafId>()
   const lookupLower = new Map<string, LeafId>()
   const register = (path: string[], id: LeafId): void => {
@@ -78,21 +78,21 @@ export function buildStructure(
   }
 
   function ensureNamespace(
-    parent: NamespaceNode | null,
+    parent: CodeNamespace | null,
     segment: string,
     modes: string[],
     path: string[]
-  ): NamespaceNode {
+  ): CodeNamespace {
     if (parent === null) {
       const existing = collectionMap.get(segment)
       if (existing) return existing
     } else {
       const existing = parent.children.find(
-        (c): c is NamespaceNode => c.kind === 'namespace' && c.path[c.path.length - 1] === segment
+        (c): c is CodeNamespace => c.kind === 'namespace' && c.path[c.path.length - 1] === segment
       )
       if (existing) return existing
     }
-    const ns: NamespaceNode = {
+    const ns: CodeNamespace = {
       kind: 'namespace',
       path,
       declared: '',
@@ -115,7 +115,7 @@ export function buildStructure(
     for (let i = 0; i < rest.length - 1; i++) {
       current = ensureNamespace(current, rest[i], modes, [...current.path, rest[i]])
     }
-    const leaf: TokenLeaf = {
+    const leaf: CodeLeaf = {
       kind: 'leaf',
       path: entry.path,
       value: entry.value as string | number | boolean | object,
@@ -151,14 +151,14 @@ export function buildStructure(
     promoteRefs(collection, tree)
   }
 
-  function promoteRefs(ns: NamespaceNode, _tree: Tree): void {
+  function promoteRefs(ns: CodeNamespace, _tree: Tree): void {
     for (const leaf of [...ns.children]) {
       if (leaf.kind === 'namespace') {
         promoteRefs(leaf, _tree)
       } else if (leaf.modeValues === undefined && refReachesModeMap(leaf.value, new Set())) {
         // promote: same alias per mode — refs resolve within the mode namespace
         const map: Record<string, string | number | boolean | object> = {}
-        const prov: Record<string, NonNullable<TokenLeaf['provenance']>> = {}
+        const prov: Record<string, NonNullable<CodeLeaf['provenance']>> = {}
         for (const mode of ns.modes) {
           map[mode] = leaf.value
           if (leaf.provenance !== undefined) prov[mode] = leaf.provenance
@@ -182,7 +182,7 @@ export function buildStructure(
     return scope.claim(raw, label)
   }
 
-  function process(ns: NamespaceNode, scope: NameScope, ownName: string, parentIdentifier: string | null): void {
+  function process(ns: CodeNamespace, scope: NameScope, ownName: string, parentIdentifier: string | null): void {
     ns.declared = claimName(scope, escapeKeyword(pascalName(ownName), keywords), ns.path.join('.'))
     ns.identifier = (parentIdentifier ?? ROOT) + '.' + ns.declared
 
@@ -235,7 +235,7 @@ export function buildStructure(
  * mode is used with a warning.
  */
 export function resolveRefId(
-  structure: Structure,
+  structure: CodeModel,
   refPath: string,
   currentMode: string | null,
   warnings: string[],
@@ -268,6 +268,6 @@ export function resolveRefId(
 }
 
 /** whether a leaf renders as a computed property (formula or color op) */
-export function isComputed(leaf: TokenLeaf): boolean {
+export function isComputed(leaf: CodeLeaf): boolean {
   return leaf.provenance?.formula !== undefined || leaf.provenance?.colorOp !== undefined
 }

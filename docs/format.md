@@ -183,7 +183,7 @@ replaced, per value of its data axis, by one group named after the value. Two fo
                "alphaSteps"?: ["a1", …], "variants"?: ["light", "dark"] }
 },
 "role": {
-  "$family": { "dimension": "role", "tokens": { "<name>": <value node>, … } }
+  "$family": { "axis": "role", "tokens": { "<name>": <value node>, … } }
 }
 ```
 
