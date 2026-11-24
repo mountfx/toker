@@ -17,5 +17,6 @@
   },
   "dependencies": {
     "@toker/core": "workspace:*"
-  }
+  },
+  "description": "Toker Studio \u2014 the figma plugin: resolver documents to and from figma variables"
 }
