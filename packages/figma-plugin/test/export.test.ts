@@ -130,7 +130,7 @@ describe('exportResolverDoc', () => {
     expect(tokens.washed.$value).toMatchObject({ components: [1, 0, 0], alpha: 0.5 })
   })
 
-  it('round-trips descriptions through the token-schema: prefix', () => {
+  it('round-trips descriptions through the toker: prefix', () => {
     const output: FigmaOutput = {
       collections: [{
         name: 'Layout',
@@ -179,17 +179,17 @@ describe('exportResolverDoc', () => {
 
 describe('description codec', () => {
   it('parses provenance and preserves human text', () => {
-    const { provenance, description } = parseDescription('token-schema: {"formula":"a * 2"}\nuser note')
+    const { provenance, description } = parseDescription('toker: {"formula":"a * 2"}\nuser note')
     expect(provenance).toEqual({ formula: 'a * 2' })
     expect(description).toBe('user note')
     expect(parseDescription('just a note')).toEqual({ provenance: {}, description: 'just a note' })
     expect(parseDescription(undefined)).toEqual({ provenance: {}, description: undefined })
     // malformed provenance degrades to a plain description
-    expect(parseDescription('token-schema: not-json').description).toBe('token-schema: not-json')
+    expect(parseDescription('toker: not-json').description).toBe('toker: not-json')
   })
 
   it('serializes provenance with and without human text', () => {
-    expect(serializeDescription({ formula: 'a' }, 'note')).toBe('token-schema: {"formula":"a"}\nnote')
-    expect(serializeDescription({ formula: 'a' })).toBe('token-schema: {"formula":"a"}')
+    expect(serializeDescription({ formula: 'a' }, 'note')).toBe('toker: {"formula":"a"}\nnote')
+    expect(serializeDescription({ formula: 'a' })).toBe('toker: {"formula":"a"}')
   })
 })

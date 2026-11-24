@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { planImport } from '../src/import'
 import { serializeDescription } from '../src/export'
-import type { ResolverDocument } from '@token-schema/core'
+import type { ResolverDocument } from '@toker/core'
 
 const WHITE = { colorSpace: 'srgb', components: [1, 1, 1], hex: '#ffffff' }
 const DARK = { colorSpace: 'srgb', components: [0.0431, 0.0431, 0.0431], hex: '#0b0b0b' }

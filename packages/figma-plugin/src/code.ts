@@ -1,15 +1,15 @@
-import type { Color } from '@token-schema/core'
-import { isColorValue, outputTargets, schemaTargets, type ConstructData } from '@token-schema/core'
+import type { Color } from '@toker/core'
+import { isColorValue, outputTargets, schemaTargets, type ConstructData } from '@toker/core'
 import { isAliasValue, isComposedValue, type FigmaAliasValue, type FigmaCollection, type FigmaOutput, type FigmaValue, type FigmaVariable, type FigmaVarType } from './figma-types'
 import { exportResolverDoc, type ExportStats } from './export'
 import { planImport, serializeDescription, type ImportValue } from './import'
-import type { ResolverDocument } from '@token-schema/core'
+import type { ResolverDocument } from '@toker/core'
 
 /** bumps with every change — shows up in every figma notification so a stale
  * plugin session is immediately obvious */
 const BUILD = 'build-8'
 
-console.log('[token-schema]', BUILD, 'plugin code loaded')
+console.log('[toker]', BUILD, 'plugin code loaded')
 figma.showUI(__html__, { width: 420, height: 800 })
 
 interface ExportMessage {
@@ -72,7 +72,7 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
       })
     } else if (msg?.type === 'import') {
       const { count, failures } = await importTree(msg.tree as ResolverDocument)
-      figma.notify(`token-schema ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
+      figma.notify(`toker ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
       figma.ui.postMessage({ type: 'done', count, warnings: failures })
     } else if (msg?.type === 'generate') {
       const target = schemaTargets.find(t => t.name === msg.target)
@@ -83,7 +83,7 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
       const { document: resolvedDoc, issues } = target.construct({ schemes: msg.schemes as Record<string, string[]>, roles: msg.roles as Record<string, string> })
       // never import a broken document — issues mean refs would not resolve
       if (issues.length > 0) {
-        figma.notify(`token-schema ${BUILD}: generation failed — ${issues.length} issues`)
+        figma.notify(`toker ${BUILD}: generation failed — ${issues.length} issues`)
         figma.ui.postMessage({ type: 'error', message: issues.join('\n') })
         return
       }
@@ -92,12 +92,12 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
         return
       }
       const { count, failures } = await importTree(resolvedDoc as unknown as ResolverDocument)
-      figma.notify(`token-schema ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
+      figma.notify(`toker ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
       figma.ui.postMessage({ type: 'done', count, warnings: failures })
     }
   } catch (e) {
     const message = String(e)
-    figma.notify(`token-schema ${BUILD}: ERROR — ${message.slice(0, 120)}`)
+    figma.notify(`toker ${BUILD}: ERROR — ${message.slice(0, 120)}`)
     figma.ui.postMessage({ type: 'error', message })
   }
 }

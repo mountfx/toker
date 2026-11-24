@@ -426,7 +426,7 @@
     }
   ],
   "$extensions": {
-    "dev.token-schema": {
+    "dev.toker": {
       "roles": [
         "primary",
         "secondary",

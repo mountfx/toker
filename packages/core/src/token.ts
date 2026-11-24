@@ -7,7 +7,7 @@
  */
 import { Color, DimensionValue } from './color'
 
-export const EXT_KEY = 'dev.token-schema'
+export const EXT_KEY = 'dev.toker'
 
 /** DTCG literals plus the profile's string/boolean types (Figma requires them) */
 export type TokenLiteral = Color | DimensionValue | number | boolean | string | string[]

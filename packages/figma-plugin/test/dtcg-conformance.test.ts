@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { planImport } from '../src/import'
-import type { ResolverDocument } from '@token-schema/core'
+import type { ResolverDocument } from '@toker/core'
 
 /**
  * Our import pipeline over the official DTCG test-suite fixtures (vendored

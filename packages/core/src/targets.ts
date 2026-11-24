@@ -27,7 +27,7 @@ function readProfile(doc: Record<string, unknown>): {
   families: FamilyTemplate[]
   paletteVariants: string[] | null
 } {
-  const ext = (doc.$extensions as Record<string, Record<string, unknown>> | undefined)?.['dev.token-schema'] as Record<string, unknown> | undefined
+  const ext = (doc.$extensions as Record<string, Record<string, unknown>> | undefined)?.['dev.toker'] as Record<string, unknown> | undefined
   const roles = (ext?.roles as string[] | undefined) ?? []
   const families = (ext?.families as FamilyTemplate[] | undefined) ?? []
   const palette = ext?.palette as { variants?: string[] } | undefined

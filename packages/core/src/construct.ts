@@ -197,7 +197,7 @@ function indexTokens(node: Record<string, unknown>, path: string[], index: Map<s
 
 function readProfile(doc: Record<string, unknown>): Record<string, unknown> {
   const ext = doc.$extensions as Record<string, Record<string, unknown>> | undefined
-  return ext?.['dev.token-schema'] ?? {}
+  return ext?.['dev.toker'] ?? {}
 }
 
 // ---- role placeholder resolution ----

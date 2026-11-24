@@ -1,5 +1,5 @@
 {
-  "name": "@token-schema/figma-plugin",
+  "name": "@toker/studio",
   "version": "0.3.0",
   "private": true,
   "type": "module",
@@ -16,6 +16,6 @@
     "vitest": "^2.1.8"
   },
   "dependencies": {
-    "@token-schema/core": "workspace:*"
+    "@toker/core": "workspace:*"
   }
 }

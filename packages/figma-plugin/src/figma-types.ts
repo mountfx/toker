@@ -19,7 +19,7 @@ export interface FigmaComposedColor {
   opacity: number | FigmaAliasValue
 }
 
-import type { Color } from '@token-schema/core'
+import type { Color } from '@toker/core'
 
 /** a literal color, extracted natively as 0–1 components (no hex round-trip) */
 export type FigmaColorLiteral = Color

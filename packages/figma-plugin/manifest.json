@@ -1,5 +1,5 @@
 {
-  "name": "Token Schema (dev)",
+  "name": "Toker Studio (dev)",
   "id": "token-schema-variables-v2",
   "api": "1.0.0",
   "main": "dist/code.js",

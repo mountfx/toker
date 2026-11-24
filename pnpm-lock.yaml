@@ -39,7 +39,7 @@ importers:
 
   packages/figma-plugin:
     dependencies:
-      '@token-schema/core':
+      '@toker/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:

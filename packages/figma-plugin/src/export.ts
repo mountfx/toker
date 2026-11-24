@@ -1,4 +1,4 @@
-import { EXT_KEY, isColorValue, isHex, hexToColor, segmentsToPointer, type Color, type ResolverDocument, type ResolverSet, type ResolverModifier, type TokenSource } from '@token-schema/core'
+import { EXT_KEY, isColorValue, isHex, hexToColor, segmentsToPointer, type Color, type ResolverDocument, type ResolverSet, type ResolverModifier, type TokenSource } from '@toker/core'
 import { isAliasValue, isComposedValue, type FigmaCollection, type FigmaOutput, type FigmaVariable } from './figma-types'
 
 /**

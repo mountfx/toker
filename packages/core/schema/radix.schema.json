@@ -275,7 +275,7 @@
     }
   ],
   "$extensions": {
-    "dev.token-schema": {
+    "dev.toker": {
       "roles": [
         "accent",
         "gray"

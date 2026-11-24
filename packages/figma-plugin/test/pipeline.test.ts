@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { schemaTargets, type ConstructData } from '@token-schema/core'
+import { schemaTargets, type ConstructData } from '@toker/core'
 import { planImport } from '../src/import'
 
 /**

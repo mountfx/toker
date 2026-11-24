@@ -1,4 +1,4 @@
-import { EXT_KEY } from '@token-schema/core'
+import { EXT_KEY } from '@toker/core'
 
 /**
  * Provenance serialization for figma description fields — the round-trip
@@ -6,7 +6,7 @@ import { EXT_KEY } from '@token-schema/core'
  * figma cannot store natively.
  */
 
-const PROVENANCE_PREFIX = 'token-schema: '
+const PROVENANCE_PREFIX = 'toker: '
 
 export function parseDescription(description: string | undefined): {
   provenance: Record<string, unknown>
