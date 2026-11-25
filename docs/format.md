@@ -394,10 +394,14 @@ manual edits. The schema is never consulted on export (§0 rules 1–2).
 A figma alias is **collection-qualified** (`Collection/Variable`); the document's flat path is
 the variable name alone — export strips the collection qualifier, import re-attaches it.
 
-**Profile persistence**: the import stores the document's `dev.toker` profile in the plugin's
-shared data; the export restores it into the exported document's `$extensions` — a document's
-scale declarations survive the figma round-trip (§1.1). Files exported by figma's own tooling
-carry no profile and render 1:1.
+**The export's scales mapping**: the export tool owns its own scales configuration, authored in
+the plugin UI against the file's actual variable groups (a candidate is every proper prefix of
+a variable name) and persisted as the export tool's own plugin data. Export writes it into the
+exported document's `$extensions["dev.toker"].scales` (§1.1). **Import and export are
+independent tools**: the import stores nothing the export reads, and the export reads nothing
+an import stored — a figma-first file declares its scales in the export UI, a schema-first
+file carries them in its profile. Construct-side profile parts (`roles`, `palette`,
+`families`) are schema authoring artifacts; they do not round-trip through figma.
 
 | Figma | Document |
 | --- | --- |

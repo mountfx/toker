@@ -22,6 +22,9 @@
     <p>Export this file's local variables as tokens, or import a <code>tokens.json</code> to reconstruct the variables — references become <code>$path</code>, opacity overrides become <code>alpha</code>.</p>
     <label class="target-label" for="exportTarget">Target</label>
     <select id="exportTarget"></select>
+    <h2>Scales</h2>
+    <p>Declare which variable groups are scales — a group mapped to a role renders in the target's idiom (an arithmetic spacing scale collapses to its base, native code derives steps from <code>root</code>). Unmapped groups render 1:1.</p>
+    <div class="scales" id="scaleRows"><p class="hint">scanning…</p></div>
     <button id="export">Export tokens</button>
     <hr />
     <h2>Import</h2>
@@ -48,6 +51,10 @@
         border-radius: 4px; margin-bottom: 12px; background: #fff; color: #1a1a1a;
       }
       .target-label { font-size: 11px; color: #666; display: block; margin-bottom: 4px; }
+      .scales { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; max-height: 180px; overflow-y: auto; }
+      .scales label { font-size: 11px; color: #444; display: flex; align-items: center; gap: 8px; }
+      .scales .group { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .scales select { font-size: 11px; padding: 3px 4px; border: 1px solid #ddd; border-radius: 4px; background: #fff; color: #1a1a1a; width: 110px; }
       .roles { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
       .roles label { font-size: 11px; color: #666; display: flex; align-items: center; gap: 8px; }
       .roles input { flex: 1; font-size: 11px; padding: 4px 6px; border: 1px solid #ddd; border-radius: 4px; }
@@ -71,9 +78,56 @@
       var extraHint = document.getElementById('extraHint')
       var extraRoles = document.getElementById('extraRoles')
       var generateButton = document.getElementById('generate')
+      var scaleRows = document.getElementById('scaleRows')
       var selectedTarget = null
       var selectedVariants = null
       var targetsListenerAttached = false
+      var scaleRoles = ['spacing', 'radius', 'type', 'font', 'font-weight']
+      var savedScales = {}
+
+      function renderScaleRows(groups) {
+        if (groups.length === 0) {
+          scaleRows.innerHTML = '<p class="hint">no variable groups found</p>'
+          return
+        }
+        scaleRows.innerHTML = ''
+        for (var i = 0; i < groups.length; i++) {
+          var group = groups[i]
+          var key = group.collection + '.' + group.path.split('/').join('.')
+          var label = document.createElement('label')
+          var name = document.createElement('span')
+          name.className = 'group'
+          name.textContent = group.collection + ' › ' + group.path
+          name.title = key
+          var select = document.createElement('select')
+          select.dataset.key = key
+          var none = document.createElement('option')
+          none.value = ''
+          none.textContent = '— plain —'
+          select.appendChild(none)
+          for (var r = 0; r < scaleRoles.length; r++) {
+            var option = document.createElement('option')
+            option.value = scaleRoles[r]
+            option.textContent = scaleRoles[r]
+            select.appendChild(option)
+          }
+          select.value = savedScales[key] || ''
+          select.addEventListener('change', saveScales)
+          label.appendChild(name)
+          label.appendChild(select)
+          scaleRows.appendChild(label)
+        }
+      }
+
+      function saveScales() {
+        var scales = {}
+        var selects = scaleRows.querySelectorAll('select[data-key]')
+        for (var i = 0; i < selects.length; i++) {
+          if (selects[i].value) scales[selects[i].dataset.key] = selects[i].value
+        }
+        savedScales = scales
+        parent.postMessage({ pluginMessage: { type: 'save-scales', scales: scales } }, '*')
+      }
 
       function setStatus(text, cls) {
         status.textContent = text
@@ -112,6 +166,10 @@
         setStatus('exporting…')
         parent.postMessage({ pluginMessage: { type: 'export', target: exportTarget.value } }, '*')
       })
+
+      // the scales candidates come from the file's own variables — scanned
+      // once when the panel opens
+      parent.postMessage({ pluginMessage: { type: 'scan-scales' } }, '*')
 
       generateButton.addEventListener('click', function () {
         if (!selectedTarget) {
@@ -267,6 +325,10 @@
               }
             })
           }
+        } else if (msg.type === 'scales-state') {
+          if (msg.roles) scaleRoles = msg.roles
+          savedScales = msg.scales || {}
+          renderScaleRows(msg.groups || [])
         } else if (msg.type === 'done') {
           var note = '✓ imported ' + msg.count + ' variables'
           if (msg.warnings && msg.warnings.length > 0) {

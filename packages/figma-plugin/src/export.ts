@@ -23,9 +23,10 @@ export interface ExportResult {
 }
 
 /**
- * `profile`: the `dev.toker` extension restored from the plugin's shared
- * data (§5.2) — a document previously imported by this plugin keeps its
- * profile across the round-trip.
+ * `profile`: the `dev.toker` extension to write into the exported document's
+ * `$extensions` — the export tool's own scales mapping, authored in the
+ * plugin UI (§5.2). The export reads nothing an import stored; the two are
+ * independent tools.
  */
 export function exportResolverDoc(figma: FigmaOutput, profile?: Record<string, unknown>): ExportResult {
   const warnings: string[] = []

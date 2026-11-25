@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { exportResolverDoc } from '../src/export'
+import { outputTargets } from '@toker/core'
 import { parseDescription, serializeDescription } from '../src/descriptions'
 import type { FigmaCollection, FigmaOutput, FigmaVariable } from '../src/figma-types'
+
+const renderSwift = (document: unknown): string =>
+  outputTargets.find(t => t.name === 'swiftui')!.render(document as never).files[0]!.content
 
 const colorVar = (name: string, values: FigmaVariable['values'], description?: string): FigmaVariable => ({
   name,
@@ -370,5 +374,36 @@ describe('description codec', () => {
   it('serializes provenance with and without human text', () => {
     expect(serializeDescription({ formula: 'a' }, 'note')).toBe('toker: {"formula":"a"}\nnote')
     expect(serializeDescription({ formula: 'a' })).toBe('toker: {"formula":"a"}')
+  })
+})
+
+describe('the export tool owns its scales mapping', () => {
+  const px = (name: string, value: number): FigmaVariable => ({
+    name, type: 'FLOAT', values: { Default: value }, description: 'toker: {"unit":"px"}'
+  })
+  const output: FigmaOutput = {
+    collections: [{
+      name: 'Layout',
+      modes: ['Default'],
+      hiddenFromPublishing: false,
+      variables: [px('spacing', 4), px('spacing/2', 8), px('spacing/3', 12)]
+    }]
+  }
+
+  it('the UI-authored scales ride the export into $extensions and drive the idiom', () => {
+    const { document } = exportResolverDoc(output, { scales: { 'Layout.spacing': 'spacing' } })
+    const scales = (document.$extensions as Record<string, Record<string, unknown>>)?.['dev.toker']?.scales
+    expect(scales).toEqual({ 'Layout.spacing': 'spacing' })
+    const swift = renderSwift(document)
+    expect(swift).toContain('static let root = 4.0')
+    expect(swift).toContain('static let _2 = Tokens.Spacing.root * 2')
+  })
+
+  it('no mapping — the export is 1:1: structure yes, idiom no', () => {
+    const { document } = exportResolverDoc(output)
+    expect(document.$extensions).toBeUndefined()
+    const swift = renderSwift(document)
+    expect(swift).toContain('static let root = 4.0')
+    expect(swift).toContain('static let _2 = 8.0')
   })
 })

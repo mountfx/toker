@@ -1,5 +1,5 @@
 import type { Color } from '@toker/core'
-import { isColorValue, outputTargets, schemaTargets, validateResolverDocument, type ConstructData } from '@toker/core'
+import { isColorValue, outputTargets, SCALE_ROLES, schemaTargets, validateResolverDocument, type ConstructData } from '@toker/core'
 import { isAliasValue, isComposedValue, type FigmaAliasValue, type FigmaCollection, type FigmaOutput, type FigmaValue, type FigmaVariable, type FigmaVarType } from './figma-types'
 import { exportResolverDoc, type ExportStats } from './export'
 import { planImport, type ImportValue } from './import'
@@ -7,7 +7,7 @@ import type { ResolverDocument } from '@toker/core'
 
 /** bumps with every change — shows up in every figma notification so a stale
  * plugin session is immediately obvious */
-const BUILD = 'build-18'
+const BUILD = 'build-19'
 
 console.log('[toker]', BUILD, 'plugin code loaded')
 figma.showUI(__html__, { width: 420, height: 800 })
@@ -29,7 +29,16 @@ interface GenerateMessage {
   roles: ConstructData['roles']
 }
 
-type PluginMessage = ExportMessage | ImportMessage | GenerateMessage
+interface SaveScalesMessage {
+  type: 'save-scales'
+  scales: Record<string, string>
+}
+
+interface ScanScalesMessage {
+  type: 'scan-scales'
+}
+
+type PluginMessage = ExportMessage | ImportMessage | GenerateMessage | SaveScalesMessage | ScanScalesMessage
 
 figma.ui.postMessage({
   type: 'targets',
@@ -61,7 +70,8 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
         return
       }
       const extracted = await exportSchema()
-      const { document: resolverDoc, warnings: exportWarnings, stats } = exportResolverDoc(extracted.figmaOutput, restoreProfile())
+      const scales = loadScales()
+      const { document: resolverDoc, warnings: exportWarnings, stats } = exportResolverDoc(extracted.figmaOutput, scales !== undefined ? { scales } : undefined)
       const rendered = outputTarget.render(resolverDoc)
       figma.ui.postMessage({
         type: 'export-result',
@@ -79,9 +89,24 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
         return
       }
       const { count, failures } = await importTree(msg.tree)
-      storeProfile(msg.tree)
       figma.notify(`toker ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
       figma.ui.postMessage({ type: 'done', count, warnings: failures })
+    } else if (msg?.type === 'save-scales') {
+      // the export tool's own mapping — authored in the UI, persisted for
+      // the export alone
+      try {
+        figma.root.setSharedPluginData(PROFILE_NAMESPACE, SCALES_KEY, JSON.stringify(msg.scales ?? {}))
+      } catch (e) {
+        figma.notify(`toker ${BUILD}: scales persistence failed — ${String(e).slice(0, 80)}`)
+      }
+    } else if (msg?.type === 'scan-scales') {
+      const groups = await scanScaleGroups()
+      figma.ui.postMessage({
+        type: 'scales-state',
+        groups,
+        scales: loadScales() ?? {},
+        roles: SCALE_ROLES
+      })
     } else if (msg?.type === 'generate') {
       const target = schemaTargets.find(t => t.name === msg.target)
       if (!target) {
@@ -107,7 +132,6 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
         return
       }
       const { count, failures } = await importTree(resolvedDoc as unknown as ResolverDocument)
-      storeProfile(resolvedDoc as unknown as ResolverDocument)
       figma.notify(`toker ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
       figma.ui.postMessage({ type: 'done', count, warnings: failures })
     }
@@ -192,32 +216,51 @@ async function toValue(raw: unknown): Promise<FigmaValue> {
   throw new Error(`unsupported value type: ${JSON.stringify(raw)}`)
 }
 
-/** the shared-plugin-data channel the profile rides across the figma
- *  round-trip (§5.2) — set on import, read on export */
+/** the shared-plugin-data channel the EXPORT's scales mapping rides —
+ *  authored in the plugin UI, persisted for the export tool alone; the
+ *  import stores nothing the export reads (independent tools, §5.2) */
 const PROFILE_NAMESPACE = 'dev.toker'
-const PROFILE_KEY = 'profile'
+const SCALES_KEY = 'scales'
 
-/** stores the imported document's profile for the export to restore */
-function storeProfile(doc: ResolverDocument): void {
-  const profile = (doc.$extensions as Record<string, unknown> | undefined)?.['dev.toker']
-  if (profile === undefined) return
+/** the export's persisted scales mapping, if the UI authored one */
+function loadScales(): Record<string, string> | undefined {
   try {
-    figma.root.setSharedPluginData(PROFILE_NAMESPACE, PROFILE_KEY, JSON.stringify(profile))
-  } catch (e) {
-    figma.notify(`toker ${BUILD}: profile persistence failed — ${String(e).slice(0, 80)}`)
-  }
-}
-
-/** restores the profile stored by a previous import, if any */
-function restoreProfile(): Record<string, unknown> | undefined {
-  try {
-    const raw = figma.root.getSharedPluginData(PROFILE_NAMESPACE, PROFILE_KEY)
+    const raw = figma.root.getSharedPluginData(PROFILE_NAMESPACE, SCALES_KEY)
     if (raw === '') return undefined
     const parsed = JSON.parse(raw)
-    return typeof parsed === 'object' && parsed !== null ? parsed : undefined
+    if (typeof parsed !== 'object' || parsed === null) return undefined
+    const scales: Record<string, string> = {}
+    for (const [key, role] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof role === 'string') scales[key] = role
+    }
+    return scales
   } catch {
     return undefined
   }
+}
+
+/** scans the file's variables into scale-group candidates for the UI —
+ *  every proper prefix of a variable name is a candidate group */
+async function scanScaleGroups(): Promise<{ collection: string; path: string }[]> {
+  const collections = await figma.variables.getLocalVariableCollectionsAsync()
+  const namesById = new Map<string, string>()
+  for (const collection of collections) namesById.set(collection.id, collection.name)
+  const variables = await figma.variables.getLocalVariablesAsync()
+  const groups = new Set<string>()
+  for (const variable of variables) {
+    const collection = namesById.get(variable.variableCollectionId)
+    if (collection === undefined || collection.startsWith('$')) continue
+    const segments = variable.name.split('/')
+    for (let i = 1; i < segments.length; i++) {
+      groups.add(`${collection}\u0000${segments.slice(0, i).join('/')}`)
+    }
+  }
+  return [...groups]
+    .map(entry => {
+      const sep = entry.indexOf('\u0000')
+      return { collection: entry.slice(0, sep), path: entry.slice(sep + 1) }
+    })
+    .sort((a, b) => a.collection.localeCompare(b.collection) || a.path.localeCompare(b.path))
 }
 
 async function importTree(doc: ResolverDocument): Promise<{ count: number; failures: string[] }> {
