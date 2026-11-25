@@ -213,16 +213,26 @@ export function construct(schema: Record<string, unknown>, data: ConstructData):
       continue
     }
     const dot = path.indexOf('.')
-    const setName = dot === -1 ? path : path.slice(0, dot)
-    const set = ((doc.sets ?? {}) as Record<string, { sources?: unknown[] }>)[setName]
-    if (set === undefined || !Array.isArray(set.sources)) {
-      issues.push(`scales.${path}: set "${setName}" is not declared`)
+    const qualifier = dot === -1 ? path : path.slice(0, dot)
+    const rest = dot === -1 ? [] : path.slice(dot + 1).split('.')
+    const set = ((doc.sets ?? {}) as Record<string, { sources?: unknown[] }>)[qualifier]
+    const modifier = ((doc.modifiers ?? {}) as Record<string, { contexts?: Record<string, unknown[]> }>)[qualifier]
+    if (set !== undefined && Array.isArray(set.sources)) {
+      if (!resolveInSet(set.sources, rest)) {
+        issues.push(`scales.${path}: the path does not resolve in set "${qualifier}"`)
+      }
       continue
     }
-    const rest = dot === -1 ? [] : path.slice(dot + 1).split('.')
-    if (!resolveInSet(set.sources, rest)) {
-      issues.push(`scales.${path}: the path does not resolve in set "${setName}"`)
+    if (modifier !== undefined && modifier.contexts !== undefined) {
+      // a scale may live in a modifier — its group must resolve in at least
+      // one declared context (per-context factoring handles the rest)
+      const resolvesSomewhere = Object.values(modifier.contexts).some(sources => resolveInSet(sources ?? [], rest))
+      if (!resolvesSomewhere) {
+        issues.push(`scales.${path}: the path does not resolve in modifier "${qualifier}"`)
+      }
+      continue
     }
+    issues.push(`scales.${path}: "${qualifier}" is not a declared set or modifier`)
   }
 
   // ---- 3. resolve {role} placeholders → concrete scheme names ----

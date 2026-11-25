@@ -86,7 +86,7 @@ profile declares:
 | `roles?: string[]` | the role names the schema's `{role}` placeholders and family templates use |
 | `palette?: { set?, steps, alphaSteps?, variants? }` | palette generation: the scale steps (e.g. radix `1–12` + `a1–a12`), optional per-variant palettes (`["light","dark"]`); `set` names the set receiving the generated groups (default `palette`) |
 | `families?: [{ axis, modifier?, tokens }]` | data-driven family templates (chakra's per-role groups). `axis` must be `"role"` — families generate one token group per bound role into the modifier named by `modifier` (default `theme`); any other declared axis is a construct issue. `tokens[name][variant].$value` may contain `{scheme}`; the **variant key selects the context of the same name** (`light`/`dark`) |
-| `scales?: { path: role }` | semantic scale declarations: a set-qualified group path (`layout.spacing`) → its role. Closed role set: `spacing`, `radius`, `type`, `font`, `font-weight`. The construct validates that each path resolves in a declared set and the role is known (issues otherwise); targets map roles to their platform idiom (§4.2) — conformity by declaration, not by naming |
+| `scales?: { path: role }` | semantic scale declarations: a set- or modifier-qualified group path (`layout.spacing`, `density.spacing`) → its role. Closed role set: `spacing`, `radius`, `type`, `font`, `font-weight`. The construct validates that each path resolves in the declared set (or in a context of the declared modifier) and the role is known (issues otherwise); targets map roles to their platform idiom (§4.2, §4.3) — conformity by declaration, not by naming |
 
 The profile's vocabulary is **closed** (§0 rule 3): a new generation operation or a third input
 axis is a change to this spec, not schema-local logic.
@@ -312,6 +312,19 @@ references another modifier's layer becomes a function of that axis; everything 
 constant**:
 
 - Base tokens nest into namespaces by path (`Tokens.Color.Pink._50`).
+- **Scale groups** (a `$root` base with steps, format §6.2) render as a namespace carrying the
+  base as **`root`** followed by the steps — mirroring the document structure, figma's
+  group-path variable and CSS's `--spacing`; there is no case-distinct sibling leaf. When the
+  profile declares the scale (§1.1) and a step's value is an exact **integer multiple** of the
+  base, the step renders **base-relative** — `static let _2 = Tokens.Spacing.root * 2` /
+  `val _2 = Tokens.Spacing.root * 2` — the derivation the construct baked stays visible in the
+  platform's idiom, and the base is qualified by the same reference machinery as every other
+  reference (a step aliasing the base renders as that reference). Fractional factors
+  (radius × 0.6) and divergent steps (a designer's off-pattern edit) render as literals — the
+  value analysis gates the form; totality is never traded for idiom. The base precedes the
+  steps regardless of document order (kotlin's object initialization is order-sensitive). An
+  undeclared `$root` group keeps the structure but renders literals — idiom needs the
+  declaration.
 - Every axis nests modifier → context → tokens for **all** of its contexts
   (`Tokens.Scheme.Pink.primaryLight`, `Tokens.Scheme.Blue.primaryLight`); earlier axes also keep
   their flat default-context leaves (`Tokens.Scheme.primaryLight`) — the per-input defaults

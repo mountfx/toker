@@ -1,5 +1,6 @@
 import { isTokenNode, isAliasString, isColorAliasValue, isPointerRefValue, colorRefSegments, tokenRefSegments, type ColorAliasValue, type TokenValue } from '../token'
 import { isColorValue, type Color } from '../color'
+import { remToPx } from '../units'
 import { resolve, expandSources, type ResolverDocument, type TokenSource } from '../resolver-doc'
 import { modifierNamespace } from './naming'
 
@@ -20,6 +21,12 @@ export interface WalkEntry {
   resolvesThrough?: string
   /** the declared scale role of this token's group (profile `scales`, §1.1) */
   scale?: string
+  /** this step's exact integer multiple of its scale group's `$root` base —
+   *  set only for direct numeric steps of a declared scale whose base exists
+   *  and whose value is exactly N × base (N ≥ 1). The gate for base-relative
+   *  rendering: expression form natively, collapse in tailwind's terms.
+   *  Alias steps carry no factor — they already render as live references. */
+  scaleStep?: { factor: number; base: string }
 }
 
 export interface AxisEntries {
@@ -54,25 +61,26 @@ export const SCALE_ROLES = ['spacing', 'radius', 'type', 'font', 'font-weight'] 
  * round-tripped documents may legitimately carry scales for sets that were
  * renamed or removed.
  */
-function readScales(doc: ResolverDocument, setNames: string[], warnings: string[]): Map<string, string> {
+function readScales(doc: ResolverDocument, setNames: string[], modifierNames: string[], warnings: string[]): Map<string, string> {
   const out = new Map<string, string>()
   const profile = (doc.$extensions as Record<string, Record<string, unknown>> | undefined)?.['dev.toker'] as
     | { scales?: Record<string, unknown> }
     | undefined
   const scales = profile?.scales
   if (scales === undefined || typeof scales !== 'object') return out
+  const declared = new Set([...setNames, ...modifierNames])
   for (const [path, role] of Object.entries(scales)) {
     if (typeof role !== 'string' || !(SCALE_ROLES as readonly string[]).includes(role)) {
       warnings.push(`scales.${path}: unknown scale role ${JSON.stringify(role)} — ignored`)
       continue
     }
     const dot = path.indexOf('.')
-    const setName = dot === -1 ? path : path.slice(0, dot)
-    if (!setNames.includes(setName)) {
-      warnings.push(`scales.${path}: set "${setName}" is not declared in this document — ignored`)
+    const qualifier = dot === -1 ? path : path.slice(0, dot)
+    if (!declared.has(qualifier)) {
+      warnings.push(`scales.${path}: "${qualifier}" is not a declared set or modifier — ignored`)
       continue
     }
-    out.set(`${setName}|${dot === -1 ? '' : path.slice(dot + 1)}`, role)
+    out.set(`${qualifier}|${dot === -1 ? '' : path.slice(dot + 1)}`, role)
   }
   return out
 }
@@ -87,6 +95,54 @@ function scaleFor(scales: Map<string, string>, set: string, flat: string): strin
     if (flat === keyPath || flat.startsWith(`${keyPath}.`)) return role
   }
   return undefined
+}
+
+/**
+ * Attaches `scaleStep` to the numeric steps of declared scales: the exact
+ * integer multiple of the group's `$root` base. This is the base-relative
+ * rendering gate (§4.3) — the same two gates as the tailwind collapse
+ * (§4.2): the declaration selects the idiom, the value analysis decides
+ * what is actually arithmetic. Divergent steps (a designer's off-pattern
+ * edit) and fractional factors (radius × 0.6) carry no factor and render
+ * as literals — totality is never traded for idiom. Alias steps carry no
+ * factor either: they already render as live references.
+ */
+function factorScales(partitions: WalkEntry[][], scales: Map<string, string>): void {
+  const pxOf = (value: TokenValue): number | undefined => {
+    if (typeof value === 'number') return value
+    if (typeof value === 'object' && value !== null && 'unit' in value) {
+      const v = value as { value: number; unit: string }
+      return v.unit === 'rem' ? remToPx(v.value) : v.value
+    }
+    return undefined
+  }
+  for (const entries of partitions) {
+    const byFlat = new Map(entries.map(e => [e.flat.join('.'), e]))
+    for (const [key] of scales) {
+      const path = key.slice(key.indexOf('|') + 1)
+      if (path === '') continue // set-level declaration — no group, no base
+      const baseFlat = `${path}.$root`
+      const base = byFlat.get(baseFlat)
+      if (base === undefined) continue
+      // the base may itself alias another token (`$root: {grid.unit}`) —
+      // one level of chase keeps such scales factorable
+      let basePx = pxOf(base.value)
+      if (basePx === undefined && typeof base.value === 'string' && isAliasString(base.value)) {
+        const target = byFlat.get(base.value.slice(1, -1))
+        if (target !== undefined) basePx = pxOf(target.value)
+      }
+      if (basePx === undefined || basePx === 0) continue
+      for (const [flat, entry] of byFlat) {
+        if (!flat.startsWith(`${path}.`) || flat === baseFlat) continue
+        if (flat.slice(path.length + 1).includes('.')) continue // nested subgroup — direct steps only
+        const px = pxOf(entry.value)
+        if (px === undefined) continue
+        const factor = px / basePx
+        if (!Number.isInteger(factor) || factor < 1) continue
+        entry.scaleStep = { factor, base: baseFlat }
+      }
+    }
+  }
 }
 
 export function walkResolver(
@@ -140,7 +196,7 @@ export function walkResolver(
   const axes: AxisEntries[] = []
 
   // sets — the axis-independent layer
-  const scales = readScales(doc, setNames, warnings)
+  const scales = readScales(doc, setNames, modifierNames, warnings)
 
   for (const setName of setNames) {
     const set = sets[setName]
@@ -192,6 +248,10 @@ export function walkResolver(
     }
     axes.push({ name, default: axisDefault, modes: contextNames, byContext })
   }
+
+  // the scale factoring — per partition (the base layer, then each axis
+  // context), so a context's steps factor against that context's own base
+  factorScales([base, ...axes.flatMap(a => Object.values(a.byContext))], scales)
 
   return { base, axes, analysis, warnings }
 }
@@ -392,8 +452,7 @@ function analyzeAxisDependencies(
 }
 
 /** collects the flat paths of every token in a source group */
-function collectPaths(node: Record<string, unknown>, prefix: string[], into: Set<string>): void {
-  for (const [key, child] of Object.entries(node)) {
+function collectPaths(node: Record<string, unknown>, prefix: string[], into: Set<string>): void {  for (const [key, child] of Object.entries(node)) {
     // $root is a reserved token name (format §6.2) — its flat path includes it
     if (key.startsWith('$') && key !== '$root') continue
     const path = [...prefix, key]
@@ -450,6 +509,10 @@ function walkGroup(
     // $root segment (that is what aliases reference)
     if (key.startsWith('$') && key !== '$root') continue
     const isRootToken = key === '$root'
+    if (isRootToken && prefix.length === 0) {
+      ctx.warnings.push(`${ctx.set}: $root at the set root has no group path — skipped`)
+      continue
+    }
     const path = isRootToken ? [...prefix] : [...prefix, key]
     const flat = [...flatPrefix, key]
     const label = flat.join('.')

@@ -7,7 +7,7 @@ import type { ResolverDocument } from '@toker/core'
 
 /** bumps with every change — shows up in every figma notification so a stale
  * plugin session is immediately obvious */
-const BUILD = 'build-17'
+const BUILD = 'build-18'
 
 console.log('[toker]', BUILD, 'plugin code loaded')
 figma.showUI(__html__, { width: 420, height: 800 })

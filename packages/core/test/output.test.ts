@@ -154,7 +154,7 @@ describe('declared scales (profile §1.1)', () => {
     }) as Record<string, unknown>, data)
     expect(issues.some(i => i.includes('unknown scale role'))).toBe(true)
     expect(issues.some(i => i.includes('does not resolve in set'))).toBe(true)
-    expect(issues.some(i => i.includes('set "nosuch" is not declared'))).toBe(true)
+    expect(issues.some(i => i.includes('"nosuch" is not a declared set or modifier'))).toBe(true)
   })
 })
 
@@ -381,5 +381,85 @@ describe('degradation', () => {
       expect(result.files).toHaveLength(1)
       expect(result.warnings).toEqual([])
     }
+  })
+})
+
+describe('native scale rendering (§4.3 — structure from the document, idiom from the declaration)', () => {
+  const dim = (v: number, unit: 'px' | 'rem' = 'px') => ({ $type: 'dimension', $value: { value: v, unit } })
+  const scaleDoc = (spacingSource: Record<string, unknown>, scales?: Record<string, string>): ResolverDocument => ({
+    version: '2025.10',
+    sets: { layout: { sources: [spacingSource] } },
+    resolutionOrder: [{ $ref: '#/sets/layout' }],
+    ...(scales !== undefined ? { $extensions: { 'dev.toker': { scales } } } : {})
+  })
+
+  it('declared scale: base-relative steps, alias reference, divergent step stays literal — root first regardless of authoring order', () => {
+    // the steps are authored BEFORE the base (a figma round-trip can do this)
+    const doc = scaleDoc({
+      spacing: {
+        '3': dim(13), // diverges from the × 4 pattern — must stay literal
+        '2': dim(8),
+        _1: { $type: 'dimension', $value: '{spacing.$root}' },
+        $root: dim(4)
+      }
+    }, { 'layout.spacing': 'spacing' })
+    const swift = find('swiftui').render(doc).files[0]?.content ?? ''
+    const spacing = swift.slice(swift.indexOf('enum Spacing {'), swift.indexOf('}', swift.indexOf('enum Spacing {')))
+    const rootAt = spacing.indexOf('static let root = 4.0')
+    expect(rootAt).toBeGreaterThan(-1)
+    // root precedes every step — kotlin's object initialization is order-sensitive
+    expect(rootAt).toBeLessThan(spacing.indexOf('static let _2'))
+    expect(spacing).toContain('static let _2 = Tokens.Spacing.root * 2')
+    expect(spacing).toContain('static let _1 = Tokens.Spacing.root')
+    // the drift gate: 13 is not a multiple of 4 — the literal is the truth
+    expect(spacing).toContain('static let _3 = 13.0')
+    // the sibling leaf is gone — the base lives inside the namespace
+    expect(swift).not.toContain('static let spacing =')
+    const kt = find('kotlin').render(doc).files[0]?.content ?? ''
+    expect(kt).toContain('val _2 = Tokens.Spacing.root * 2')
+    expect(kt).toContain('val _3 = 13.0f')
+  })
+
+  it('an undeclared $root group keeps the structure but renders literals — idiom needs the declaration', () => {
+    const doc = scaleDoc({ spacing: { '2': dim(8), $root: dim(4) } })
+    const swift = find('swiftui').render(doc).files[0]?.content ?? ''
+    expect(swift).toContain('static let root = 4.0')
+    expect(swift).toContain('static let _2 = 8.0')
+  })
+
+  it('shadcn schema: spacing derives, radius keeps its fractional factors as literals', () => {
+    const schemes = Object.fromEntries(['pink', 'neutral'].map(n => [n, Array.from({ length: 11 }, (_, i) => '#' + (i + 1).toString(16).padStart(2, '0') + '4400')]))
+    const { document } = schemaTargets.find(t => t.name === 'shadcn')!.construct({ schemes, roles: { primary: 'pink', neutral: 'neutral', destructive: 'pink' } })
+    const swift = find('swiftui').render(document).files[0]?.content ?? ''
+    expect(swift).toContain('static let _2 = Tokens.Spacing.root * 2')
+    expect(swift).toContain('static let _64 = Tokens.Spacing.root * 64')
+    // radius: 0.6/1.4/1.8 factors are not integers — literals, and the
+    // exact-base step stays a live reference
+    expect(swift).toContain('static let sm = 6.0')
+    expect(swift).toContain('static let lg = Tokens.Radius.root')
+    const kt = find('kotlin').render(document).files[0]?.content ?? ''
+    expect(kt).toContain('val _2 = Tokens.Spacing.root * 2')
+  })
+
+  it('a context that redefines the scale factors against its own base', () => {
+    const doc: ResolverDocument = {
+      version: '2025.10',
+      sets: {},
+      modifiers: {
+        density: {
+          contexts: {
+            compact: [{ spacing: { $root: dim(2), '2': dim(4), '4': dim(8) } }],
+            regular: [{ spacing: { $root: dim(4), '2': dim(8), '4': dim(16) } }]
+          }
+        }
+      },
+      resolutionOrder: [{ $ref: '#/modifiers/density' }],
+      $extensions: { 'dev.toker': { scales: { 'density.spacing': 'spacing' } } }
+    }
+    const swift = find('swiftui').render(doc).files[0]?.content ?? ''
+    expect(swift).toContain('enum Compact {')
+    expect(swift).toContain('static let _2 = Tokens.Density.Compact.Spacing.root * 2')
+    expect(swift).toContain('static let _4 = Tokens.Density.Compact.Spacing.root * 4')
+    expect(swift).toContain('static let _4 = Tokens.Density.Regular.Spacing.root * 4')
   })
 })

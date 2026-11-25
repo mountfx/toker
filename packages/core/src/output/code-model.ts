@@ -15,6 +15,8 @@ import type { AxisEntries, WalkEntry } from './walk'
 export interface CodeLeaf {
   kind: 'leaf'
   path: string[]
+  /** the flat semantic path — what `{dot.path}` aliases reference */
+  flat: string
   value: string | number | boolean | object
   type: string
   /** this leaf's axis combination — context leaves only */
@@ -23,6 +25,8 @@ export interface CodeLeaf {
   dependsOn?: string[]
   /** the axis whose selection resolves this leaf's cross-axis reference */
   resolvesThrough?: string
+  /** this step's integer multiple of its scale group's base (§4.3) */
+  scaleStep?: { factor: number; base: string }
   id: { single: string }
 }
 
@@ -84,10 +88,12 @@ export function buildCodeModel(
     const leaf: CodeLeaf = {
       kind: 'leaf',
       path: entry.path,
+      flat,
       value: entry.value as string | number | boolean | object,
       type: entry.type,
       ...(entry.dependsOn !== undefined ? { dependsOn: entry.dependsOn } : {}),
       ...(entry.resolvesThrough !== undefined ? { resolvesThrough: entry.resolvesThrough } : {}),
+      ...(entry.scaleStep !== undefined ? { scaleStep: entry.scaleStep } : {}),
       ...(combination !== undefined ? { axisContext: combination } : {}),
       id: { single: '' }
     }
@@ -112,6 +118,14 @@ export function buildCodeModel(
     const modifierNs = ensureNamespace(root, modifierSegment, [modifierSegment])
     const contextNs = ensureNamespace(modifierNs, contextName, [modifierSegment, contextName])
     let ns = contextNs
+    if (entry.flat.join('.').endsWith('.$root')) {
+      // the scale group's base nests inside the group's namespace as `root` (§4.3)
+      for (let i = 1; i < entry.path.length; i++) {
+        ns = ensureNamespace(ns, entry.path[i], [...contextNs.path, entry.path[i]])
+      }
+      addLeaf(ns, { ...entry, path: [...entry.path.slice(1), 'root'] }, entry.flat.join('.'), { axis: axis.name, context: contextName }, combination)
+      return
+    }
     for (let i = 1; i < entry.path.length - 1; i++) {
       ns = ensureNamespace(ns, entry.path[i], [...contextNs.path, entry.path[i]])
     }
@@ -125,11 +139,23 @@ export function buildCodeModel(
     const axis = entry.contextOf !== undefined ? axes.find(a => a.name === entry.contextOf) : undefined
     if (axis === undefined || axis.name === axes[axes.length - 1]?.name) {
       if (axis === undefined) {
-        let ns = root
-        for (let i = 0; i < entry.path.length - 1; i++) {
-          ns = ensureNamespace(ns, entry.path[i], entry.path.slice(0, i + 1))
+        if (entry.flat.join('.').endsWith('.$root')) {
+          // a scale group's base nests INSIDE the group's namespace as `root`
+          // (§4.3) — mirroring the document structure, figma's group-path
+          // variable and CSS's `--spacing`; the walk's presentation path (the
+          // group's own) transforms here, at the code boundary
+          let ns = root
+          for (let i = 0; i < entry.path.length; i++) {
+            ns = ensureNamespace(ns, entry.path[i], entry.path.slice(0, i + 1))
+          }
+          addLeaf(ns, { ...entry, path: [...entry.path, 'root'] }, entry.flat.join('.'))
+        } else {
+          let ns = root
+          for (let i = 0; i < entry.path.length - 1; i++) {
+            ns = ensureNamespace(ns, entry.path[i], entry.path.slice(0, i + 1))
+          }
+          addLeaf(ns, entry, entry.flat.join('.'))
         }
-        addLeaf(ns, entry, entry.flat.join('.'))
       }
       continue
     }
@@ -155,6 +181,18 @@ export function buildCodeModel(
       }
     }
   }
+
+  // a scale group's base must precede the steps that reference it — kotlin's
+  // object initialization is order-sensitive; walk order follows the document,
+  // which may place the base after its steps (a figma round-trip can)
+  const hoistScaleBase = (ns: CodeNamespace): void => {
+    const baseIndex = ns.children.findIndex(c => c.kind === 'leaf' && c.flat.endsWith('.$root'))
+    if (baseIndex > 0) ns.children.unshift(...ns.children.splice(baseIndex, 1))
+    for (const child of ns.children) {
+      if (child.kind === 'namespace') hoistScaleBase(child)
+    }
+  }
+  hoistScaleBase(root)
 
   // claim identifiers depth-first, in insertion order
   const rootScope = createNameScope(warnings, 'Tokens')

@@ -195,7 +195,8 @@ function buildAxisEnums(
           dependsOn: entry.dependsOn,
           resolvesThrough: entry.resolvesThrough,
           from: combination,
-          scopeAxes: entry.dependsOn
+          scopeAxes: entry.dependsOn,
+          scaleStep: entry.scaleStep
         })
         if (expr === null) continue
         perCase.push({ case: cases[modeIndex], expr })
@@ -246,6 +247,8 @@ interface RefScope {
   from?: Record<string, string>
   /** alias of dependsOn — the forwarding scope */
   scopeAxes?: string[]
+  /** this step's integer multiple of its scale group's base (§4.3) */
+  scaleStep?: { factor: number; base: string }
 }
 
 function renderLeaf(
@@ -266,7 +269,8 @@ function renderLeaf(
     dependsOn: leaf.dependsOn,
     resolvesThrough: leaf.resolvesThrough,
     from: leaf.axisContext,
-    scopeAxes: leaf.dependsOn
+    scopeAxes: leaf.dependsOn,
+    scaleStep: leaf.scaleStep
   })
   if (expr === null) return
   if (leaf.dependsOn !== undefined && leaf.dependsOn.length > 0) {
@@ -313,11 +317,24 @@ function valueExpr(
   axisEnums: Map<string, AxisEnumBuild>,
   refs: RefScope
 ): string | null {
+  // a declared scale's integer-factor step renders base-relative — the
+  // derivation the document baked stays visible in the platform's idiom
+  // (`root * 2`), with the reference machinery qualifying the base exactly
+  // as it qualifies every other reference; no factor → the literal value
+  const numeric = (px: number): string => {
+    if (refs.scaleStep === undefined) return language.number(px, ctx.warnings, ctx.label)
+    const baseId = resolveRefId(model, refs.scaleStep.base, ctx.warnings, ctx.label, refs.from)
+    if (baseId === undefined) {
+      ctx.warnings.push(`${ctx.label}: scale base "${refs.scaleStep?.base}" does not resolve — rendering the literal value`)
+      return language.number(px, ctx.warnings, ctx.label)
+    }
+    return refs.scaleStep.factor === 1 ? baseId : `${baseId} * ${refs.scaleStep.factor}`
+  }
   if (typeof value === 'object' && value !== null && 'unit' in value) {
     // native code has no rem concept — the spec equates px with dp/pt, so
     // rem converts to its px equivalent; px passes through verbatim
     const v = value as { value: number; unit: string }
-    return language.number(v.unit === 'rem' ? remToPx(v.value) : v.value, ctx.warnings, ctx.label)
+    return numeric(v.unit === 'rem' ? remToPx(v.value) : v.value)
   }
   if (typeof value === 'string') {
     if (isAliasString(value)) {
@@ -336,7 +353,7 @@ function valueExpr(
     }
     return language.string(value)
   }
-  if (typeof value === 'number') return language.number(value, ctx.warnings, ctx.label)
+  if (typeof value === 'number') return numeric(value)
   if (typeof value === 'boolean') return String(value)
   if (isColorAliasValue(value)) {
     const segments = colorRefSegments(value.components.$ref)

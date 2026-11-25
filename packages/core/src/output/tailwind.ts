@@ -192,7 +192,8 @@ export const tailwindTarget: OutputTarget = {
         }
         for (const node of numbered) {
           const px = node.px ?? pxByName.get(node.name)
-          const consistent = px !== undefined && (node.n === 0 ? px === 0 : Math.abs(px / node.n - d) < 1e-9)
+          const n = node.n ?? 0
+          const consistent = px !== undefined && (n === 0 ? px === 0 : Math.abs(px / n - d) < 1e-9)
           if (consistent) spacingOmit.add(node.entry)
         }
       }

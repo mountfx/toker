@@ -1723,33 +1723,33 @@ object Tokens {
       val _950 = androidx.compose.ui.graphics.Color(0xFF0B4400)
     }
   }
-  val radius = 10.0f
   object Radius {
+    val root = 10.0f
     val none = 0.0f
     val sm = 6.0f
     val md = 8.0f
-    val lg = Tokens.radius
+    val lg = Tokens.Radius.root
     val xl = 14.0f
     val _2xl = 18.0f
     val _3xl = 22.0f
     val _4xl = 26.0f
   }
   object Spacing {
+    val root = 4.0f
     val _0 = 0.0f
-    val _1 = Tokens.spacing
-    val _2 = 8.0f
-    val _3 = 12.0f
-    val _4 = 16.0f
-    val _6 = 24.0f
-    val _8 = 32.0f
-    val _12 = 48.0f
-    val _16 = 64.0f
-    val _24 = 96.0f
-    val _32 = 128.0f
-    val _48 = 192.0f
-    val _64 = 256.0f
+    val _1 = Tokens.Spacing.root
+    val _2 = Tokens.Spacing.root * 2
+    val _3 = Tokens.Spacing.root * 3
+    val _4 = Tokens.Spacing.root * 4
+    val _6 = Tokens.Spacing.root * 6
+    val _8 = Tokens.Spacing.root * 8
+    val _12 = Tokens.Spacing.root * 12
+    val _16 = Tokens.Spacing.root * 16
+    val _24 = Tokens.Spacing.root * 24
+    val _32 = Tokens.Spacing.root * 32
+    val _48 = Tokens.Spacing.root * 48
+    val _64 = Tokens.Spacing.root * 64
   }
-  val spacing = 4.0f
   object BorderWidth {
     val border = 1.0f
   }
@@ -1894,33 +1894,33 @@ enum Tokens {
       static let _950 = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
     }
   }
-  static let radius = 10.0
   enum Radius {
+    static let root = 10.0
     static let none = 0.0
     static let sm = 6.0
     static let md = 8.0
-    static let lg = Tokens.radius
+    static let lg = Tokens.Radius.root
     static let xl = 14.0
     static let _2xl = 18.0
     static let _3xl = 22.0
     static let _4xl = 26.0
   }
   enum Spacing {
+    static let root = 4.0
     static let _0 = 0.0
-    static let _1 = Tokens.spacing
-    static let _2 = 8.0
-    static let _3 = 12.0
-    static let _4 = 16.0
-    static let _6 = 24.0
-    static let _8 = 32.0
-    static let _12 = 48.0
-    static let _16 = 64.0
-    static let _24 = 96.0
-    static let _32 = 128.0
-    static let _48 = 192.0
-    static let _64 = 256.0
+    static let _1 = Tokens.Spacing.root
+    static let _2 = Tokens.Spacing.root * 2
+    static let _3 = Tokens.Spacing.root * 3
+    static let _4 = Tokens.Spacing.root * 4
+    static let _6 = Tokens.Spacing.root * 6
+    static let _8 = Tokens.Spacing.root * 8
+    static let _12 = Tokens.Spacing.root * 12
+    static let _16 = Tokens.Spacing.root * 16
+    static let _24 = Tokens.Spacing.root * 24
+    static let _32 = Tokens.Spacing.root * 32
+    static let _48 = Tokens.Spacing.root * 48
+    static let _64 = Tokens.Spacing.root * 64
   }
-  static let spacing = 4.0
   enum BorderWidth {
     static let border = 1.0
   }
@@ -2063,33 +2063,33 @@ object Tokens {
       val _950 = androidx.compose.ui.graphics.Color(0xFF0B4400)
     }
   }
-  val radius = 10.0f
   object Radius {
+    val root = 10.0f
     val none = 0.0f
     val sm = 6.0f
     val md = 8.0f
-    val lg = Tokens.radius
+    val lg = Tokens.Radius.root
     val xl = 14.0f
     val _2xl = 18.0f
     val _3xl = 22.0f
     val _4xl = 26.0f
   }
   object Spacing {
+    val root = 4.0f
     val _0 = 0.0f
-    val _1 = Tokens.spacing
-    val _2 = 8.0f
-    val _3 = 12.0f
-    val _4 = 16.0f
-    val _6 = 24.0f
-    val _8 = 32.0f
-    val _12 = 48.0f
-    val _16 = 64.0f
-    val _24 = 96.0f
-    val _32 = 128.0f
-    val _48 = 192.0f
-    val _64 = 256.0f
+    val _1 = Tokens.Spacing.root
+    val _2 = Tokens.Spacing.root * 2
+    val _3 = Tokens.Spacing.root * 3
+    val _4 = Tokens.Spacing.root * 4
+    val _6 = Tokens.Spacing.root * 6
+    val _8 = Tokens.Spacing.root * 8
+    val _12 = Tokens.Spacing.root * 12
+    val _16 = Tokens.Spacing.root * 16
+    val _24 = Tokens.Spacing.root * 24
+    val _32 = Tokens.Spacing.root * 32
+    val _48 = Tokens.Spacing.root * 48
+    val _64 = Tokens.Spacing.root * 64
   }
-  val spacing = 4.0f
   object BorderWidth {
     val border = 1.0f
   }
@@ -2475,33 +2475,33 @@ enum Tokens {
       static let _950 = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
     }
   }
-  static let radius = 10.0
   enum Radius {
+    static let root = 10.0
     static let none = 0.0
     static let sm = 6.0
     static let md = 8.0
-    static let lg = Tokens.radius
+    static let lg = Tokens.Radius.root
     static let xl = 14.0
     static let _2xl = 18.0
     static let _3xl = 22.0
     static let _4xl = 26.0
   }
   enum Spacing {
+    static let root = 4.0
     static let _0 = 0.0
-    static let _1 = Tokens.spacing
-    static let _2 = 8.0
-    static let _3 = 12.0
-    static let _4 = 16.0
-    static let _6 = 24.0
-    static let _8 = 32.0
-    static let _12 = 48.0
-    static let _16 = 64.0
-    static let _24 = 96.0
-    static let _32 = 128.0
-    static let _48 = 192.0
-    static let _64 = 256.0
+    static let _1 = Tokens.Spacing.root
+    static let _2 = Tokens.Spacing.root * 2
+    static let _3 = Tokens.Spacing.root * 3
+    static let _4 = Tokens.Spacing.root * 4
+    static let _6 = Tokens.Spacing.root * 6
+    static let _8 = Tokens.Spacing.root * 8
+    static let _12 = Tokens.Spacing.root * 12
+    static let _16 = Tokens.Spacing.root * 16
+    static let _24 = Tokens.Spacing.root * 24
+    static let _32 = Tokens.Spacing.root * 32
+    static let _48 = Tokens.Spacing.root * 48
+    static let _64 = Tokens.Spacing.root * 64
   }
-  static let spacing = 4.0
   enum BorderWidth {
     static let border = 1.0
   }
