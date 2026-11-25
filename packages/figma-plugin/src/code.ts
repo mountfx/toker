@@ -1,13 +1,13 @@
 import type { Color } from '@toker/core'
-import { isColorValue, outputTargets, schemaTargets, type ConstructData } from '@toker/core'
+import { isColorValue, outputTargets, schemaTargets, validateResolverDocument, type ConstructData } from '@toker/core'
 import { isAliasValue, isComposedValue, type FigmaAliasValue, type FigmaCollection, type FigmaOutput, type FigmaValue, type FigmaVariable, type FigmaVarType } from './figma-types'
 import { exportResolverDoc, type ExportStats } from './export'
-import { planImport, serializeDescription, type ImportValue } from './import'
+import { planImport, type ImportValue } from './import'
 import type { ResolverDocument } from '@toker/core'
 
 /** bumps with every change — shows up in every figma notification so a stale
  * plugin session is immediately obvious */
-const BUILD = 'build-8'
+const BUILD = 'build-17'
 
 console.log('[toker]', BUILD, 'plugin code loaded')
 figma.showUI(__html__, { width: 420, height: 800 })
@@ -61,8 +61,8 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
         return
       }
       const extracted = await exportSchema()
-      const { document: resolverDoc, warnings: exportWarnings, stats } = exportResolverDoc(extracted.figmaOutput)
-      const rendered = outputTarget.render(resolverDoc as never)
+      const { document: resolverDoc, warnings: exportWarnings, stats } = exportResolverDoc(extracted.figmaOutput, restoreProfile())
+      const rendered = outputTarget.render(resolverDoc)
       figma.ui.postMessage({
         type: 'export-result',
         target: outputTarget.name,
@@ -71,7 +71,15 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
         stats
       })
     } else if (msg?.type === 'import') {
-      const { count, failures } = await importTree(msg.tree as ResolverDocument)
+      // the import gate — an invalid document must never reach the wipe
+      const issues = validateResolverDocument(msg.tree)
+      if (issues.length > 0) {
+        figma.notify(`toker ${BUILD}: import rejected — not a valid resolver document`)
+        figma.ui.postMessage({ type: 'error', message: ['not a valid resolver document:', ...issues].join('\n') })
+        return
+      }
+      const { count, failures } = await importTree(msg.tree)
+      storeProfile(msg.tree)
       figma.notify(`toker ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
       figma.ui.postMessage({ type: 'done', count, warnings: failures })
     } else if (msg?.type === 'generate') {
@@ -91,7 +99,15 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
         figma.ui.postMessage({ type: 'error', message: 'generation produced an empty document' })
         return
       }
+      // same gate as import — never import a structurally invalid document
+      const structuralIssues = validateResolverDocument(resolvedDoc)
+      if (structuralIssues.length > 0) {
+        figma.notify(`toker ${BUILD}: generation failed — invalid document`)
+        figma.ui.postMessage({ type: 'error', message: structuralIssues.join('\n') })
+        return
+      }
       const { count, failures } = await importTree(resolvedDoc as unknown as ResolverDocument)
+      storeProfile(resolvedDoc as unknown as ResolverDocument)
       figma.notify(`toker ${BUILD}: imported ${count} variables${failures.length ? ' — ' + failures.length + ' ISSUES' : ''}`)
       figma.ui.postMessage({ type: 'done', count, warnings: failures })
     }
@@ -176,6 +192,34 @@ async function toValue(raw: unknown): Promise<FigmaValue> {
   throw new Error(`unsupported value type: ${JSON.stringify(raw)}`)
 }
 
+/** the shared-plugin-data channel the profile rides across the figma
+ *  round-trip (§5.2) — set on import, read on export */
+const PROFILE_NAMESPACE = 'dev.toker'
+const PROFILE_KEY = 'profile'
+
+/** stores the imported document's profile for the export to restore */
+function storeProfile(doc: ResolverDocument): void {
+  const profile = (doc.$extensions as Record<string, unknown> | undefined)?.['dev.toker']
+  if (profile === undefined) return
+  try {
+    figma.root.setSharedPluginData(PROFILE_NAMESPACE, PROFILE_KEY, JSON.stringify(profile))
+  } catch (e) {
+    figma.notify(`toker ${BUILD}: profile persistence failed — ${String(e).slice(0, 80)}`)
+  }
+}
+
+/** restores the profile stored by a previous import, if any */
+function restoreProfile(): Record<string, unknown> | undefined {
+  try {
+    const raw = figma.root.getSharedPluginData(PROFILE_NAMESPACE, PROFILE_KEY)
+    if (raw === '') return undefined
+    const parsed = JSON.parse(raw)
+    return typeof parsed === 'object' && parsed !== null ? parsed : undefined
+  } catch {
+    return undefined
+  }
+}
+
 async function importTree(doc: ResolverDocument): Promise<{ count: number; failures: string[] }> {
   const plan = planImport(doc)
   // the import plan's diagnostics (cyclic refs, dropped alpha refs, mode
@@ -204,10 +248,11 @@ async function importTree(doc: ResolverDocument): Promise<{ count: number; failu
     for (const planned of c.variables) {
       const variable = figma.variables.createVariable(planned.name, collection, planned.type)
       varMap.set(`${c.name}/${planned.name}`, variable)
-      const prov = (planned as { provenance?: Record<string, unknown> }).provenance
-      if (prov !== undefined || planned.description !== undefined) {
+      // the plan's description is final — provenance (toker: prefix) and the
+      // human text were serialized by the plan itself
+      if (planned.description !== undefined) {
         try {
-          variable.description = serializeDescription(prov ?? {}, planned.description)
+          variable.description = planned.description
         } catch (e) {
           failures.push(`${variable.name}: description — ${e instanceof Error ? e.message : String(e)}`)
         }

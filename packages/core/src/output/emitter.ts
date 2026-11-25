@@ -1,6 +1,7 @@
 import { isColorValue, type Color } from '../color'
 import { remToPx } from '../units'
-import { isAliasString } from '../token'
+import { isAliasString, isColorAliasValue, colorRefSegments } from '../token'
+import { camelName, createNameScope, escapeKeyword, pascalName } from './naming'
 import {
   buildCodeModel,
   resolveRefId,
@@ -8,17 +9,21 @@ import {
   type CodeModel,
   type CodeNamespace
 } from './code-model'
-import type { RenderResult } from './types'
-import { walkResolver } from './walk'
+import type { OutputTarget, RenderResult } from './types'
+import { walkResolver, type Analysis, type AxisEntries, type WalkEntry } from './walk'
 import type { ResolverDocument } from '../resolver-doc'
 
 /**
  * The shared code emitter: renders a code model into namespace-nested source
  * for the language targets (SwiftUI, Kotlin). Everything the two languages
  * share — namespace walking, leaf rendering, alias resolution — lives here;
- * each language descriptor supplies only its concrete syntax. Documents carry
- * concrete values (the construct bakes derivations), so the emitter renders
- * literals and alias references — nothing else.
+ * each language descriptor supplies only its concrete syntax.
+ *
+ * The axis model: every modifier's contexts nest as namespaces, and a token
+ * whose value references another modifier's layer becomes a function of that
+ * axis (a generated per-axis enum resolves the reference) — the code-target
+ * analogue of the CSS cascade. Tokens without cross-axis references stay
+ * `static let`/`val`.
  */
 export interface CodeLanguage {
   name: string
@@ -30,7 +35,21 @@ export interface CodeLanguage {
   number(n: number, warnings: string[], label: string): string
   string(s: string): string
   color(c: Color): string
+  /** a referenced color (or accessor expression) with an alpha applied — the reference must survive */
+  colorWithAlpha(refExpr: string, alpha: number, warnings: string[], label: string): string
+  /** the declared return type for a generated token type */
+  returnType(type: string): string
+  /** a function declaration for an axis-dependent token */
+  funcDecl(name: string, params: { name: string; type: string; case: string }[], returnType: string, expr: string): string
+  /** the declared name of an axis selection case (swift camelCase, kotlin PascalCase) */
+  caseName(context: string): string
   valueDecl(name: string, expr: string): string
+  /** a per-axis enum: selection cases + one accessor per reachable token */
+  axisEnum(
+    name: string,
+    cases: string[],
+    accessors: { name: string; returnType: string; perCase: { case: string; expr: string }[] }[]
+  ): string
 }
 
 interface Ctx {
@@ -40,30 +59,161 @@ interface Ctx {
 
 export function renderCode(doc: ResolverDocument, language: CodeLanguage): RenderResult {
   const warnings: string[] = []
-  const { base, primary, warnings: walkWarnings } = walkResolver(doc, { bake: true })
+  const { base, axes, analysis, warnings: walkWarnings } = walkResolver(doc, { bake: true })
   warnings.push(...walkWarnings)
-  const model = buildCodeModel(
-    base,
-    primary !== null
-      ? { name: primary.name, contexts: primary.modes.map(mode => ({ name: mode, entries: primary.byContext[mode] ?? [] })) }
-      : { name: 'Default', contexts: [] },
-    warnings,
-    language.keywords
-  )
+  const model = buildCodeModel(base, axes, warnings, language.keywords)
+  const axisEnums = buildAxisEnums(base, axes, analysis, model, language, warnings)
+  // only axes that tokens actually depend on — directly or through an
+  // accessor's own signature — get their selection enum; a single-axis
+  // document has no cross-axis references and emits none
+  const depended = new Set<string>()
+  const collectDeps = (entries: WalkEntry[]): void => {
+    for (const entry of entries) entry.dependsOn?.forEach(d => depended.add(d))
+  }
+  collectDeps(base)
+  for (const axis of axes) {
+    for (const entries of Object.values(axis.byContext)) collectDeps(entries)
+  }
+  for (const axisEnum of axisEnums.values()) {
+    for (const accessor of axisEnum.accessors.values()) {
+      accessor.deps.forEach(d => depended.add(d))
+    }
+  }
+  for (const axisName of [...axisEnums.keys()]) {
+    if (!depended.has(axisName)) axisEnums.delete(axisName)
+  }
 
   const lines: string[] = []
   for (const child of model.root.children) {
     if (child.kind === 'namespace') {
-      renderNamespace(child, 1, lines, model, language, warnings)
+      renderNamespace(child, 1, lines, model, language, warnings, axisEnums)
     } else {
-      renderLeaf(child, '  ', model, language, warnings, lines)
+      renderLeaf(child, '  ', model, language, warnings, axisEnums, lines)
     }
   }
   let content = language.header
   if (lines.length > 0) {
     content += `\n${language.namespaceKind} Tokens {\n` + lines.join('\n') + '\n}\n'
   }
+  for (const axisEnum of axisEnums.values()) {
+    const decl = language.axisEnum(
+      axisEnum.name,
+      axisEnum.cases,
+      [...axisEnum.accessors.values()].map(a => ({
+        name: a.name,
+        returnType: a.returnType,
+        perCase: a.perCase.map(({ case: c, expr }) => ({ case: c, expr }))
+      }))
+    )
+    content += '\n' + decl + '\n'
+  }
   return { files: [{ name: language.filename, content }], warnings }
+}
+
+interface AxisEnumBuild {
+  name: string
+  paramName: string
+  defaultCase: string
+  cases: string[]
+  accessors: Map<string, { name: string; returnType: string; deps: string[]; perCase: { case: string; expr: string }[] }>
+}
+
+/**
+ * One enum per axis: the selection cases (the context names) and, for every
+ * path the axis OWNS (wins for at least one of its contexts), an accessor
+ * resolving to the winning entry's value under that case's combination —
+ * resolver §6 as code. The winner scan walks resolutionOrder from the end,
+ * so shadowed paths (a later axis defines them) never appear here.
+ */
+function buildAxisEnums(
+  base: WalkEntry[],
+  axes: AxisEntries[],
+  analysis: Analysis,
+  model: CodeModel,
+  language: CodeLanguage,
+  warnings: string[]
+): Map<string, AxisEnumBuild> {
+  const out = new Map<string, AxisEnumBuild>()
+  const orderIndex = new Map(axes.map((a, i) => [a.name, i]))
+  const sortByOrder = (axes0: Set<string>): string[] =>
+    [...axes0].sort((a, b) => (orderIndex.get(a) ?? Number.MAX_SAFE_INTEGER) - (orderIndex.get(b) ?? Number.MAX_SAFE_INTEGER))
+
+  // the entries per context — the default context's live in the base layer
+  const perContext = new Map<string, Map<string, Map<string, WalkEntry>>>()
+  for (const axis of axes) {
+    const contexts = new Map<string, Map<string, WalkEntry>>()
+    for (const mode of axis.modes) contexts.set(mode, new Map())
+    for (const entry of base) {
+      if (entry.contextOf === axis.name) contexts.get(axis.default)?.set(entry.flat.join('.'), entry)
+    }
+    for (const mode of axis.modes) {
+      for (const entry of axis.byContext[mode] ?? []) contexts.get(mode)?.set(entry.flat.join('.'), entry)
+    }
+    perContext.set(axis.name, contexts)
+  }
+
+  for (const axis of axes) {
+    const name = `${pascalName(axis.name)}Axis`
+    const paramName = camelName(axis.name)
+    const caseScope = createNameScope(warnings, name)
+    const cases = axis.modes.map(mode => caseScope.claim(escapeKeyword(language.caseName(mode), language.keywords), `${axis.name}/${mode}`))
+    const defaultCase = cases[axis.modes.indexOf(axis.default)] ?? cases[0]
+    const contexts = perContext.get(axis.name)!
+
+    const accessorScope = createNameScope(warnings, name)
+    const accessors = new Map<string, { name: string; returnType: string; deps: string[]; perCase: { case: string; expr: string }[] }>()
+    // the axis's own paths, in first-seen order across its contexts
+    const flats: string[] = []
+    const seen = new Set<string>()
+    for (const mode of axis.modes) {
+      for (const flat of contexts.get(mode)!.keys()) {
+        if (!seen.has(flat)) {
+          seen.add(flat)
+          flats.push(flat)
+        }
+      }
+    }
+    for (const flat of flats) {
+      const signature = new Set<string>()
+      const perCase: { case: string; expr: string }[] = []
+      let entryType: string | undefined
+      for (const [modeIndex, mode] of axis.modes.entries()) {
+        // the axis must OWN the path for this case — a later axis defining it
+        // shadows the accessor (that axis's enum carries the value)
+        if (analysis.winner(axis.name, mode, flat) !== axis.name) continue
+        const entry = contexts.get(mode)?.get(flat)
+        if (entry === undefined) continue
+        entryType ??= entry.type
+        const ctx: Ctx = { warnings, label: `${axis.name}/${mode}/${flat}` }
+        if (entry.dependsOn !== undefined && entry.dependsOn.length > 0) {
+          // cyclic layering — an upstream axis referencing a downstream one;
+          // the accessor pins the default combination and says so
+          ctx.warnings.push(`${ctx.label}: references axis ${entry.dependsOn.join(', ')} — cyclic layering; the accessor pins the default combination`)
+        }
+        const combination: Record<string, string> = { [axis.name]: mode }
+        const expr = valueExpr(entry.value, model, ctx, language, out, {
+          dependsOn: entry.dependsOn,
+          resolvesThrough: entry.resolvesThrough,
+          from: combination,
+          scopeAxes: entry.dependsOn
+        })
+        if (expr === null) continue
+        perCase.push({ case: cases[modeIndex], expr })
+        for (const dep of entry.dependsOn ?? []) signature.add(dep)
+      }
+      if (perCase.length !== axis.modes.length || entryType === undefined) {
+        // the path must be owned by EVERY context — a partially-defined path
+        // has inputs where it does not exist, and any emitted value would lie
+        warnings.push(`${axis.name}/${flat}: not defined in every context — no accessor emitted`)
+        continue
+      }
+      const accessorName = accessorScope.claim(camelName(flat), `${axis.name}/${flat}`)
+      accessors.set(flat, { name: accessorName, returnType: language.returnType(entryType), deps: sortByOrder(signature), perCase })
+    }
+
+    out.set(axis.name, { name, paramName, defaultCase: defaultCase ?? '', cases, accessors })
+  }
+  return out
 }
 
 function renderNamespace(
@@ -72,18 +222,30 @@ function renderNamespace(
   out: string[],
   model: CodeModel,
   language: CodeLanguage,
-  warnings: string[]
+  warnings: string[],
+  axisEnums: Map<string, AxisEnumBuild>
 ): void {
   const pad = '  '.repeat(depth)
   out.push(`${pad}${language.namespaceKind} ${ns.declared} {`)
   for (const child of ns.children) {
     if (child.kind === 'namespace') {
-      renderNamespace(child, depth + 1, out, model, language, warnings)
+      renderNamespace(child, depth + 1, out, model, language, warnings, axisEnums)
     } else {
-      renderLeaf(child, '  '.repeat(depth + 1), model, language, warnings, out)
+      renderLeaf(child, '  '.repeat(depth + 1), model, language, warnings, axisEnums, out)
     }
   }
   out.push(`${pad}}`)
+}
+
+interface RefScope {
+  /** the enclosing function's axes — their params are in scope for forwarding */
+  dependsOn?: string[]
+  /** the axis whose selection resolves this token's cross-axis reference */
+  resolvesThrough?: string
+  /** the axis combination for same-combination static resolution */
+  from?: Record<string, string>
+  /** alias of dependsOn — the forwarding scope */
+  scopeAxes?: string[]
 }
 
 function renderLeaf(
@@ -92,6 +254,7 @@ function renderLeaf(
   model: CodeModel,
   language: CodeLanguage,
   warnings: string[],
+  axisEnums: Map<string, AxisEnumBuild>,
   out: string[]
 ): void {
   const ctx: Ctx = {
@@ -99,8 +262,22 @@ function renderLeaf(
     label: leaf.path.join('.')
   }
   const name = lastName(leaf.id.single)
-  const expr = valueExpr(leaf.value, model, ctx, language)
-  if (expr !== null) out.push(`${pad}${language.valueDecl(name, expr)}`)
+  const expr = valueExpr(leaf.value, model, ctx, language, axisEnums, {
+    dependsOn: leaf.dependsOn,
+    resolvesThrough: leaf.resolvesThrough,
+    from: leaf.axisContext,
+    scopeAxes: leaf.dependsOn
+  })
+  if (expr === null) return
+  if (leaf.dependsOn !== undefined && leaf.dependsOn.length > 0) {
+    const params = leaf.dependsOn.map(axisName => {
+      const axisEnum = axisEnums.get(axisName)
+      return { name: axisEnum?.paramName ?? camelName(axisName), type: axisEnum?.name ?? `${pascalName(axisName)}Axis`, case: axisEnum?.defaultCase ?? '' }
+    })
+    out.push(`${pad}${language.funcDecl(name, params, language.returnType(leaf.type), expr)}`)
+  } else {
+    out.push(`${pad}${language.valueDecl(name, expr)}`)
+  }
 }
 
 function lastName(identifier: string): string {
@@ -108,7 +285,34 @@ function lastName(identifier: string): string {
   return dot === -1 ? identifier : identifier.slice(dot + 1)
 }
 
-function valueExpr(value: unknown, model: CodeModel, ctx: Ctx, language: CodeLanguage): string | null {
+/** the accessor-call expression for a reference through an axis, forwarding
+ *  the accessor's own axis dependencies from the enclosing scope (defaults
+ *  fill the rest) */
+function accessorCall(
+  axisEnum: AxisEnumBuild,
+  accessor: { name: string; deps: string[] },
+  scopeAxes: string[] | undefined,
+  axisEnums: Map<string, AxisEnumBuild>
+): string {
+  if (accessor.deps.length === 0) return `${axisEnum.paramName}.${accessor.name}`
+  const args = accessor.deps.map(dep => {
+    const depEnum = axisEnums.get(dep)
+    if (scopeAxes !== undefined && scopeAxes.includes(dep) && depEnum !== undefined) {
+      return depEnum.paramName
+    }
+    return `${depEnum?.name ?? `${pascalName(dep)}Axis`}.${depEnum?.defaultCase ?? ''}`
+  })
+  return `${axisEnum.paramName}.${accessor.name}(${args.join(', ')})`
+}
+
+function valueExpr(
+  value: unknown,
+  model: CodeModel,
+  ctx: Ctx,
+  language: CodeLanguage,
+  axisEnums: Map<string, AxisEnumBuild>,
+  refs: RefScope
+): string | null {
   if (typeof value === 'object' && value !== null && 'unit' in value) {
     // native code has no rem concept — the spec equates px with dp/pt, so
     // rem converts to its px equivalent; px passes through verbatim
@@ -117,13 +321,44 @@ function valueExpr(value: unknown, model: CodeModel, ctx: Ctx, language: CodeLan
   }
   if (typeof value === 'string') {
     if (isAliasString(value)) {
-      const id = resolveRefId(model, value.slice(1, -1), ctx.warnings, ctx.label)
+      const refPath = value.slice(1, -1)
+      // a reference into a switchable layer resolves through that axis's
+      // accessor — the code-target analogue of `var(--primary-light)`
+      if (refs.resolvesThrough !== undefined && refs.scopeAxes?.includes(refs.resolvesThrough)) {
+        const axisEnum = axisEnums.get(refs.resolvesThrough)
+        const accessor = axisEnum?.accessors.get(refPath)
+        if (axisEnum !== undefined && accessor !== undefined) {
+          return accessorCall(axisEnum, accessor, refs.scopeAxes, axisEnums)
+        }
+      }
+      const id = resolveRefId(model, refPath, ctx.warnings, ctx.label, refs.from)
       return id ?? null
     }
     return language.string(value)
   }
   if (typeof value === 'number') return language.number(value, ctx.warnings, ctx.label)
   if (typeof value === 'boolean') return String(value)
+  if (isColorAliasValue(value)) {
+    const segments = colorRefSegments(value.components.$ref)
+    if (segments === undefined || typeof value.alpha !== 'number') {
+      ctx.warnings.push(`${ctx.label}: composed color reference could not be resolved — skipped`)
+      return null
+    }
+    let refExpr: string | null = null
+    if (refs.resolvesThrough !== undefined && refs.scopeAxes?.includes(refs.resolvesThrough)) {
+      const axisEnum = axisEnums.get(refs.resolvesThrough)
+      const accessor = axisEnum?.accessors.get(segments.join('.'))
+      if (axisEnum !== undefined && accessor !== undefined) {
+        refExpr = accessorCall(axisEnum, accessor, refs.scopeAxes, axisEnums)
+      }
+    }
+    if (refExpr === null) {
+      refExpr = resolveRefId(model, segments.join('.'), ctx.warnings, ctx.label, refs.from) ?? null
+      if (refExpr === null) return null
+    }
+    if (value.alpha === 1) return refExpr
+    return language.colorWithAlpha(refExpr, value.alpha, ctx.warnings, ctx.label)
+  }
   if (isColorValue(value)) return language.color(value)
   ctx.warnings.push(`${ctx.label}: unsupported value — skipped`)
   return null

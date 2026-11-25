@@ -30,46 +30,112 @@
       "sources": [
         {
           "radius": {
-            "$type": "dimension",
-            "$value": {
-              "value": 0.625,
-              "unit": "rem"
+            "$root": {
+              "$type": "dimension",
+              "$value": {
+                "value": 0.625,
+                "unit": "rem"
+              }
+            },
+            "none": {
+              "$type": "dimension",
+              "$value": {
+                "value": 0,
+                "unit": "rem"
+              }
+            },
+            "sm": {
+              "$type": "dimension",
+              "$value": "{radius.$root} * 0.6"
+            },
+            "md": {
+              "$type": "dimension",
+              "$value": "{radius.$root} * 0.8"
+            },
+            "lg": {
+              "$type": "dimension",
+              "$value": "{radius.$root}"
+            },
+            "xl": {
+              "$type": "dimension",
+              "$value": "{radius.$root} * 1.4"
+            },
+            "2xl": {
+              "$type": "dimension",
+              "$value": "{radius.$root} * 1.8"
+            },
+            "3xl": {
+              "$type": "dimension",
+              "$value": "{radius.$root} * 2.2"
+            },
+            "4xl": {
+              "$type": "dimension",
+              "$value": "{radius.$root} * 2.6"
             }
           },
-          "radius-none": {
-            "$type": "dimension",
-            "$value": {
-              "value": 0,
-              "unit": "rem"
+          "spacing": {
+            "$root": {
+              "$type": "dimension",
+              "$value": {
+                "value": 0.25,
+                "unit": "rem"
+              }
+            },
+            "0": {
+              "$type": "dimension",
+              "$value": {
+                "value": 0,
+                "unit": "rem"
+              }
+            },
+            "1": {
+              "$type": "dimension",
+              "$value": "{spacing.$root}"
+            },
+            "2": {
+              "$type": "dimension",
+              "$value": "{spacing.$root} * 2"
+            },
+            "3": {
+              "$type": "dimension",
+              "$value": "{spacing.$root} * 3"
+            },
+            "4": {
+              "$type": "dimension",
+              "$value": "{spacing.$root} * 4"
+            },
+            "6": {
+              "$type": "dimension",
+              "$value": "{spacing.$root} * 6"
+            },
+            "8": {
+              "$type": "dimension",
+              "$value": "{spacing.$root} * 8"
+            },
+            "12": {
+              "$type": "dimension",
+              "$value": "{spacing.$root} * 12"
+            },
+            "16": {
+              "$type": "dimension",
+              "$value": "{spacing.$root} * 16"
+            },
+            "24": {
+              "$type": "dimension",
+              "$value": "{spacing.$root} * 24"
+            },
+            "32": {
+              "$type": "dimension",
+              "$value": "{spacing.$root} * 32"
+            },
+            "48": {
+              "$type": "dimension",
+              "$value": "{spacing.$root} * 48"
+            },
+            "64": {
+              "$type": "dimension",
+              "$value": "{spacing.$root} * 64"
             }
-          },
-          "radius-sm": {
-            "$type": "dimension",
-            "$value": "{radius} * 0.6"
-          },
-          "radius-md": {
-            "$type": "dimension",
-            "$value": "{radius} * 0.8"
-          },
-          "radius-lg": {
-            "$type": "dimension",
-            "$value": "{radius}"
-          },
-          "radius-xl": {
-            "$type": "dimension",
-            "$value": "{radius} * 1.4"
-          },
-          "radius-2xl": {
-            "$type": "dimension",
-            "$value": "{radius} * 1.8"
-          },
-          "radius-3xl": {
-            "$type": "dimension",
-            "$value": "{radius} * 2.2"
-          },
-          "radius-4xl": {
-            "$type": "dimension",
-            "$value": "{radius} * 2.6"
           },
           "border-width": {
             "border": {
@@ -86,10 +152,6 @@
     "typography": {
       "sources": [
         {
-          "font": {
-            "$type": "fontFamily",
-            "$value": "Inter, ui-sans-serif, system-ui, sans-serif"
-          },
           "font-weight": {
             "normal": {
               "$type": "fontWeight",
@@ -103,6 +165,10 @@
               "$type": "fontWeight",
               "$value": 600
             }
+          },
+          "font-sans": {
+            "$type": "fontFamily",
+            "$value": "Inter, ui-sans-serif, system-ui, sans-serif"
           }
         }
       ]
@@ -429,6 +495,7 @@
         "destructive"
       ],
       "palette": {
+        "set": "palette",
         "steps": [
           50,
           100,
@@ -442,6 +509,12 @@
           900,
           950
         ]
+      },
+      "scales": {
+        "layout.spacing": "spacing",
+        "layout.radius": "radius",
+        "typography.font-weight": "font-weight",
+        "typography.font-sans": "font"
       }
     }
   }

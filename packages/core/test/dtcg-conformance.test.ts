@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import Ajv from 'ajv'
+import Ajv, { type ErrorObject } from 'ajv'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { schemaTargets, type ConstructData } from '../src/index'
+import { schemaTargets, validateResolverDocument, type ConstructData } from '../src/index'
 import type { ResolverDocument } from '../src/resolver-doc'
 
 /**
@@ -38,15 +38,35 @@ function s24(): string[] {
   return Array.from({ length: 24 }, (_, i) => `#${(i + 1).toString(16).padStart(2, '0')}4400`)
 }
 
-/** failures that are documented profile deviations, not conformance bugs */
-function documentedDeviations(errors: NonNullable<ReturnType<Ajv['validate']>> extends never ? never : any[]): any[] {
-  return (errors ?? []).filter(e => {
-    // profile value types ($type: string|boolean are not DTCG types yet)
-    if (e.keyword === 'enum' && e.instancePath.endsWith('/$type')) return false
-    return true
-  })
+/**
+ * The $root-reference waiver (the documented deviation, §1.1): the format
+ * spec's §6.2 sanctions `$root` paths in references ("{color.accent.$root}
+ * resolves to …") but the bundled schema's alias pattern predates it and
+ * excludes `$` from every segment. We follow the prose; the gate waives
+ * exactly this pattern — a $root reference is a live, exercised form, not a
+ * conformance bug.
+ */
+function isRootReferenceError(tree: unknown, error: ErrorObject): boolean {
+  if (error.keyword !== 'pattern' || !error.instancePath.endsWith('/$value')) return false
+  const value = error.instancePath
+    .split('/')
+    .filter(Boolean)
+    .reduce<unknown>((node, segment) => (typeof node === 'object' && node !== null ? (node as Record<string, unknown>)[segment] : undefined), tree)
+  return typeof value === 'string' && value.includes('$root')
 }
 
+function documentedDeviations(tree: unknown, errors: ErrorObject[] | null | undefined): ErrorObject[] {
+  // a $root-reference failure cascades to the token level (the alias string
+  // fails the value's oneOf, the token fails additionalProperties) — waive
+  // every error at or beneath a $root-reference alias's path
+  const rootRefPaths = (errors ?? [])
+    .filter(e => isRootReferenceError(tree, e))
+    .map(e => e.instancePath)
+  if (rootRefPaths.length === 0) return errors ?? []
+  return (errors ?? []).filter(e =>
+    !rootRefPaths.some(p => e.instancePath === p || e.instancePath.startsWith(`${p}/`))
+  )
+}
 const walkedFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap(name => {
     const full = join(dir, name)
@@ -73,11 +93,55 @@ describe('DTCG schema conformance (official format.json)', () => {
       }
       expect(trees.length, target.name).toBeGreaterThan(0)
       for (const [i, tree] of trees.entries()) {
-        const valid = validate(tree)
-        const realFailures = documentedDeviations(validate.errors)
-        expect(realFailures, `${target.name} tree[${i}]: ${JSON.stringify(realFailures.slice(0, 2))}`).toEqual([])
-        expect(valid, `${target.name} tree[${i}]`).toBe(true)
+        // zero non-waived failures: conformant, or failing only on the
+        // documented $root-reference deviation (§1.1 — the spec's prose
+        // sanctions what its schema lags)
+        expect(documentedDeviations(tree, validate.errors ?? []), `${target.name} tree[${i}]: ${realFailuresPreview(validate.errors)}`).toEqual([])
       }
+    }
+  })
+
+  it('the figma boundary value types (string/boolean) are not schema-conformant — the boundary warns, the gate does not waive', () => {
+    for (const tree of [{ s: { $type: 'string', $value: 'hello' } }, { b: { $type: 'boolean', $value: true } }]) {
+      expect(validate(tree), JSON.stringify(tree)).toBe(false)
+    }
+  })
+})
+
+function realFailuresPreview(errors: ErrorObject[] | null | undefined): string {
+  return (errors ?? []).slice(0, 2).map(e => `${e.instancePath}: ${e.message ?? ''}`).join('; ')
+}
+
+describe('DTCG resolver test-suite (vendored fixtures)', () => {
+  const resolverDir = join(VENDOR, 'test-suite/2025.10/resolver')
+  const manifest = JSON.parse(readFileSync(join(resolverDir, 'manifest.json'), 'utf8')) as {
+    tests: { type: string; input: string; features?: string[] }[]
+  }
+
+  const readFixture = (input: string): unknown => JSON.parse(readFileSync(join(resolverDir, input), 'utf8'))
+
+  it('positive fixtures validate — inline-form fixtures classify as unsupported', () => {
+    const positives = manifest.tests.filter(t => t.type === 'PositiveEvaluationTest')
+    expect(positives.length).toBeGreaterThan(5)
+    for (const test of positives) {
+      const issues = validateResolverDocument(readFixture(test.input))
+      if ((test.features ?? []).includes('inline')) {
+        // documented limitation: Toker declares sets/modifiers by name and
+        // references them — inline definitions must fail loudly, not silently
+        expect(issues.length, `${test.input}: expected the inline-unsupported issue`).toBeGreaterThan(0)
+        expect(issues.every(i => i.includes('inline sets/modifiers are not supported')), test.input).toBe(true)
+      } else {
+        expect(issues, test.input).toEqual([])
+      }
+    }
+  })
+
+  it('negative fixtures produce issues', () => {
+    const negatives = manifest.tests.filter(t => t.type === 'NegativeEvaluationTest')
+    expect(negatives.length).toBeGreaterThan(15)
+    for (const test of negatives) {
+      const issues = validateResolverDocument(readFixture(test.input))
+      expect(issues.length, `${test.input}: negative fixture passed validation`).toBeGreaterThan(0)
     }
   })
 })

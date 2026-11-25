@@ -437,6 +437,7 @@
         "neutral"
       ],
       "palette": {
+        "set": "palette",
         "steps": [
           50,
           100,

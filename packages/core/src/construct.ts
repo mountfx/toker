@@ -11,9 +11,10 @@
  * 3. Evaluate math expressions and color ops → concrete values
  * 4. The output is a resolver document with concrete values everywhere
  */
-import { hexToColor, mixOklab, adjustLightness, withAlpha, type Color, isColorValue } from './color'
+import { hexToColor, mixOklab, adjustLightness, withAlpha, isHexColor, type Color, isColorValue } from './color'
 import { Parser } from 'expr-eval'
 import { deepClone } from './clone'
+import { parseAlias } from './token'
 
 export interface ConstructData {
   schemes: Record<string, string[]>
@@ -25,106 +26,129 @@ export interface ConstructResult {
   issues: string[]
 }
 
-const HEX_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
 const PLACEHOLDER_RE = /\{([^{}.]+)\}/g
-const ALIAS_RE = /^\{[^{}]+\}$/
 
 export function construct(schema: Record<string, unknown>, data: ConstructData): ConstructResult {
   const issues: string[] = []
   const doc = deepClone(schema)
 
   const profile = readProfile(doc)
-  const steps = (profile.palette as { steps?: Array<string | number> } | undefined)?.steps ?? []
-  const stepKeys = steps.map(String)
+  const paletteProfile = profile.palette as
+    | { set?: string; steps?: Array<string | number>; alphaSteps?: Array<string | number>; variants?: string[] }
+    | undefined
+  const stepKeys = (paletteProfile?.steps ?? []).map(String)
 
-    // ---- 1. fill the palette set from project data ----
-    const sets = (doc.sets ?? {}) as Record<string, { sources?: unknown[] }>
-    if (sets.palette !== undefined) {
+  // ---- 1. fill the palette set from project data ----
+  const sets = (doc.sets ?? {}) as Record<string, { sources?: unknown[] }>
+  if (paletteProfile !== undefined) {
+    // the target set is schema-declared (default "palette") — the construct
+    // holds no opinion about document structure
+    const paletteSetName = paletteProfile.set ?? 'palette'
+    const paletteSet = sets[paletteSetName]
+    if (paletteSet === undefined) {
+      issues.push(`palette generation targets set "${paletteSetName}" — the schema declares no such set`)
+    } else {
       // the schema's declared sources (static tokens like Color.base) survive —
       // generated scheme groups append as later sources (later wins in deepMerge)
-      const staticSources = ((sets.palette.sources as Record<string, unknown>[] | undefined) ?? []).map(s => deepClone(s))
-    const alphaSteps = (profile.palette as { alphaSteps?: Array<string | number> } | undefined)?.alphaSteps ?? []
-    const variants = (profile.palette as { variants?: string[] } | undefined)?.variants
-    const allSteps = [...stepKeys, ...alphaSteps.map(String)]
-    const paletteTokens: Record<string, unknown> = {}
-    for (const [schemeName, palette] of Object.entries(data.schemes)) {
-      if (variants !== undefined && variants.length > 0) {
-        // per-variant palettes: the data supplies {variant: colors} per scheme
-        if (Array.isArray(palette) || typeof palette !== 'object' || palette === null) {
-          issues.push(`scheme "${schemeName}" must supply one palette per variant — {${variants.join(', ')}}`)
-          continue
-        }
-        for (const variant of variants) {
-          const values = (palette as Record<string, string[]>)[variant]
-          if (!values) {
-            issues.push(`scheme "${schemeName}" is missing the "${variant}" palette`)
+      const staticSources = ((paletteSet.sources as Record<string, unknown>[] | undefined) ?? []).map(s => deepClone(s))
+      const alphaSteps = (paletteProfile.alphaSteps ?? []).map(String)
+      const variants = paletteProfile.variants
+      const allSteps = [...stepKeys, ...alphaSteps]
+      const paletteTokens: Record<string, unknown> = {}
+      for (const [schemeName, palette] of Object.entries(data.schemes)) {
+        if (variants !== undefined && variants.length > 0) {
+          // per-variant palettes: the data supplies {variant: colors} per scheme
+          if (Array.isArray(palette) || typeof palette !== 'object' || palette === null) {
+            issues.push(`scheme "${schemeName}" must supply one palette per variant — {${variants.join(', ')}}`)
             continue
           }
-          if (values.length < allSteps.length) {
-            issues.push(`scheme "${schemeName}" (${variant}) has ${values.length} colors but the schema declares ${allSteps.length} steps`)
+          for (const variant of variants) {
+            const values = (palette as Record<string, string[]>)[variant]
+            if (!values) {
+              issues.push(`scheme "${schemeName}" is missing the "${variant}" palette`)
+              continue
+            }
+            if (values.length < allSteps.length) {
+              issues.push(`scheme "${schemeName}" (${variant}) has ${values.length} colors but the schema declares ${allSteps.length} steps`)
+            }
+            const group: Record<string, unknown> = {}
+            allSteps.forEach((step, i) => {
+              const hex = values[i]
+              if (hex === undefined || !isHexColor(hex)) return
+              group[step] = { $type: 'color', $value: hexToColor(hex) }
+            })
+            paletteTokens[`${schemeName}-${variant}`] = group
+          }
+        } else {
+          if (!Array.isArray(palette)) {
+            issues.push(`scheme "${schemeName}" must be an array of colors`)
+            continue
+          }
+          if (palette.length < allSteps.length) {
+            issues.push(`scheme "${schemeName}" has ${palette.length} colors but the schema declares ${allSteps.length} steps`)
           }
           const group: Record<string, unknown> = {}
           allSteps.forEach((step, i) => {
-            const hex = values[i]
-            if (hex === undefined || !HEX_RE.test(hex)) return
+            const hex = palette[i]
+            if (hex === undefined) return
+            if (!isHexColor(hex)) {
+              issues.push(`scheme "${schemeName}" step "${step}": not a 6/8-digit hex — ${JSON.stringify(hex)}`)
+              return
+            }
             group[step] = { $type: 'color', $value: hexToColor(hex) }
           })
-          paletteTokens[`${schemeName}-${variant}`] = group
+          paletteTokens[schemeName] = group
         }
-      } else {
-        if (!Array.isArray(palette)) {
-          issues.push(`scheme "${schemeName}" must be an array of colors`)
-          continue
-        }
-        if (palette.length < allSteps.length) {
-          issues.push(`scheme "${schemeName}" has ${palette.length} colors but the schema declares ${allSteps.length} steps`)
-        }
-        const group: Record<string, unknown> = {}
-        allSteps.forEach((step, i) => {
-          const hex = palette[i]
-          if (hex === undefined) return
-          if (!HEX_RE.test(hex)) {
-            issues.push(`scheme "${schemeName}" step "${step}": not a 6/8-digit hex — ${JSON.stringify(hex)}`)
-            return
-          }
-          group[step] = { $type: 'color', $value: hexToColor(hex) }
-        })
-        paletteTokens[schemeName] = group
       }
+      paletteSet.sources = [...staticSources, { Color: paletteTokens }]
     }
-    sets.palette.sources = [...staticSources, { Color: paletteTokens }]
   }
 
   // ---- 1b. generate role families into the theme modifier's contexts ----
   const families = profile.families as Array<{
     axis: string
+    modifier?: string
     tokens: Record<string, Record<string, { $value: string }>>
   }> | undefined
   if (families !== undefined) {
     const modifiers = (doc.modifiers ?? {}) as Record<string, { contexts?: Record<string, Record<string, unknown>[]> }>
     for (const family of families) {
-      const axisName = family.axis
+      // the declared axis must match what the construct generates — a
+      // schema declaring anything else must not silently get role families
+      if (family.axis !== 'role') {
+        issues.push(`family axis "${family.axis}" is not supported — families generate over role bindings (axis "role")`)
+        continue
+      }
+      // the target modifier is schema-declared (default "theme") — the
+      // variant key of a family token selects that modifier's context by name
+      const modifierName = family.modifier ?? 'theme'
+      const target = modifiers[modifierName]
+      if (target?.contexts === undefined) {
+        issues.push(`family generation targets modifier "${modifierName}" — the schema declares no such modifier with contexts`)
+        continue
+      }
       for (const [roleName, boundScheme] of Object.entries(data.roles)) {
-        const group: Record<string, unknown> = {}
         for (const [tokenName, variants] of Object.entries(family.tokens)) {
           for (const [variant, expr] of Object.entries(variants)) {
-            const resolved = (expr as { $value: string }).$value.replace(
-              /\{([^{}.]+)\}/g,
+            const resolved = expr.$value.replace(
+              PLACEHOLDER_RE,
               (_, name: string) => (name === 'scheme' ? boundScheme : name)
             )
-            const themeContext = variant === 'light' ? 'light' : 'dark'
-            const context = modifiers.theme?.contexts?.[themeContext]
-            if (context === undefined) continue
+            const context = target.contexts[variant]
+            if (context === undefined) {
+              issues.push(`family token "${tokenName}" (${variant}): the "${modifierName}" modifier has no "${variant}" context`)
+              continue
+            }
             // the family tokens go into the LAST source of the context
-            const target = context[context.length - 1] as Record<string, unknown>
-            if (target[roleName] === undefined) target[roleName] = {}
-            ;(target[roleName] as Record<string, unknown>)[tokenName] = {
+            const contextSource = context[context.length - 1] as Record<string, unknown>
+            if (contextSource[roleName] === undefined) contextSource[roleName] = {}
+            const value = isHexColor(resolved) ? hexToColor(resolved) : resolved
+            ;(contextSource[roleName] as Record<string, unknown>)[tokenName] = {
               $type: 'color',
-              $value: resolved.startsWith('#') ? hexToColor(resolved) : resolved
+              $value: value
             }
           }
         }
-        void group
       }
     }
   }
@@ -157,11 +181,54 @@ export function construct(schema: Record<string, unknown>, data: ConstructData):
       }
     }
   }
+  // a modifier is a mode switch — the resolver spec requires at least two
+  // contexts; a single-context expansion cannot be imported or resolved
+  for (const [modName, modifier] of Object.entries(modifiers)) {
+    const count = Object.keys(modifier.contexts).length
+    if (count < 2) {
+      issues.push(`modifier "${modName}" has ${count} context${count === 1 ? '' : 's'} — a modifier must offer at least two contexts (DTCG resolver); add more data values or drop the modifier`)
+    }
+  }
+
+  // ---- 2b. validate the profile's scales declaration (§1.1) ----
+  const scales = (profile.scales as Record<string, unknown> | undefined) ?? {}
+  const SCALE_ROLES = new Set(['spacing', 'radius', 'type', 'font', 'font-weight'])
+  const resolveInSet = (sources: unknown[], segments: string[]): boolean => {
+    let nodes = sources as Record<string, unknown>[]
+    for (const segment of segments) {
+      const next: Record<string, unknown>[] = []
+      for (const node of nodes) {
+        const child = node[segment]
+        if (child === undefined || typeof child !== 'object' || Array.isArray(child)) continue
+        next.push(child as Record<string, unknown>)
+      }
+      if (next.length === 0) return false
+      nodes = next
+    }
+    return true
+  }
+  for (const [path, role] of Object.entries(scales)) {
+    if (typeof role !== 'string' || !SCALE_ROLES.has(role)) {
+      issues.push(`scales.${path}: unknown scale role ${JSON.stringify(role)} — expected one of ${[...SCALE_ROLES].join(', ')}`)
+      continue
+    }
+    const dot = path.indexOf('.')
+    const setName = dot === -1 ? path : path.slice(0, dot)
+    const set = ((doc.sets ?? {}) as Record<string, { sources?: unknown[] }>)[setName]
+    if (set === undefined || !Array.isArray(set.sources)) {
+      issues.push(`scales.${path}: set "${setName}" is not declared`)
+      continue
+    }
+    const rest = dot === -1 ? [] : path.slice(dot + 1).split('.')
+    if (!resolveInSet(set.sources, rest)) {
+      issues.push(`scales.${path}: the path does not resolve in set "${setName}"`)
+    }
+  }
 
   // ---- 3. resolve {role} placeholders → concrete scheme names ----
   resolveRoles(doc, data.roles, issues)
 
-  // ---- 3. evaluate derivations (math + color ops) across the whole document ----
+  // ---- 4. evaluate derivations (math + color ops) across the whole document ----
   // build a semantic-path index for reference resolution — aliases reference
   // the RESOLVED flat structure, so tokens index by their bare source path
   const refIndex = new Map<string, unknown>()
@@ -181,17 +248,18 @@ export function construct(schema: Record<string, unknown>, data: ConstructData):
 
 interface Ctx { doc: Record<string, unknown>; issues: string[]; refIndex: Map<string, unknown> }
 
-/** indexes tokens by their semantic path (set name → groups → token name) */
+/** collects the flat paths of every token in a source group, for the
+ *  derivation reference index — $root tokens included (format §6.2) */
 function indexTokens(node: Record<string, unknown>, path: string[], index: Map<string, unknown>): void {
-  if ('$value' in node) {
-    index.set(path.join('.'), node.$value)
-    return
-  }
   for (const [key, value] of Object.entries(node)) {
-    if (key.startsWith('$')) continue
-    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-      indexTokens(value as Record<string, unknown>, [...path, key], index)
+    if (key.startsWith('$') && key !== '$root') continue
+    const token = value as Record<string, unknown>
+    if (typeof token !== 'object' || token === null) continue
+    if ('$value' in token) {
+      index.set([...path, key].join('.'), token.$value)
+      continue
     }
+    indexTokens(token, [...path, key], index)
   }
 }
 
@@ -274,7 +342,8 @@ function resolveRolesInner(node: Record<string, unknown>, bindings: Record<strin
     })
   }
   for (const [key, value] of Object.entries(node)) {
-    if (key.startsWith('$') || key === 'description') continue
+    // $root is a reserved token name (format §6.2) — its subtree resolves too
+    if ((key.startsWith('$') && key !== '$root') || key === 'description') continue
     if (Array.isArray(value)) {
       for (const item of value) {
         if (typeof item === 'object' && item !== null) {
@@ -293,10 +362,10 @@ function walkAndEvaluate(node: Record<string, unknown>, ctx: Ctx, path: string):
   // evaluate $value derivations on token objects (math and color ops);
   // plain hex strings normalize to DTCG color objects
   if (typeof node.$value === 'string') {
-    if (!ALIAS_RE.test(node.$value) && node.$value.includes('{')) {
+    if (parseAlias(node.$value) === undefined && node.$value.includes('{')) {
       const result = evalMath(node.$value, ctx, path)
       if (result !== undefined) node.$value = result
-    } else if (HEX_RE.test(node.$value)) {
+    } else if (isHexColor(node.$value)) {
       node.$value = hexToColor(node.$value)
     }
   } else if (typeof node.$value === 'object' && node.$value !== null && '$op' in (node.$value as Record<string, unknown>)) {
@@ -305,7 +374,8 @@ function walkAndEvaluate(node: Record<string, unknown>, ctx: Ctx, path: string):
     if (result !== undefined) node.$value = result
   }
   for (const [key, value] of Object.entries(node)) {
-    if (key.startsWith('$') || key === 'description') continue
+    // $root is a reserved token name (format §6.2) — its subtree evaluates too
+    if ((key.startsWith('$') && key !== '$root') || key === 'description') continue
     const childPath = path ? `${path}.${key}` : key
     if (Array.isArray(value)) {
       for (let i = 0; i < value.length; i++) {
@@ -319,23 +389,22 @@ function walkAndEvaluate(node: Record<string, unknown>, ctx: Ctx, path: string):
   }
 }
 
-function isTokenWithPrimitiveValue(obj: Record<string, unknown>): boolean {
-  return '$value' in obj && (typeof obj.$value === 'string' || typeof obj.$value === 'number' || typeof obj.$value === 'boolean')
-}
-
 function evalMath(expr: string, ctx: Ctx, label: string): unknown {
+  let failed = false
   const resolved = expr.replace(/\{([^{}]+)\}/g, (_, ref: string) => {
     const value = ctx.refIndex.get(ref)
     if (value === undefined) {
       ctx.issues.push(`${label}: reference "{${ref}}" does not resolve`)
-      return 'NaN'
+      failed = true
+      return '0'
     }
     if (typeof value === 'number') return String(value)
     if (typeof value === 'object' && value !== null && 'value' in value) return String((value as { value: number }).value)
     ctx.issues.push(`${label}: reference "{${ref}}" does not resolve to a number`)
-    return 'NaN'
+    failed = true
+    return '0'
   })
-  if (resolved.includes('NaN')) return undefined
+  if (failed) return undefined
 
   try {
     const result = new Parser().evaluate(resolved)
@@ -343,7 +412,7 @@ function evalMath(expr: string, ctx: Ctx, label: string): unknown {
       ctx.issues.push(`${label}: expression does not evaluate to a finite number`)
       return undefined
     }
-    const unit = inferUnit(expr, ctx.refIndex)
+    const unit = inferUnit(expr, ctx, label)
     return unit !== undefined ? { value: result, unit } : result
   } catch (e) {
     ctx.issues.push(`${label}: expression error — ${e instanceof Error ? e.message : String(e)}`)
@@ -351,37 +420,19 @@ function evalMath(expr: string, ctx: Ctx, label: string): unknown {
   }
 }
 
-let _parser: { new (): { evaluate(expr: string): number } } | undefined
-function requireExprEval(): { new (): { evaluate(expr: string): number } } {
-  if (_parser === undefined) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const mod = require('expr-eval') as { Parser: { new (): { evaluate(expr: string): number } } }
-    _parser = mod.Parser
-  }
-  return _parser
-}
-
-function inferUnit(expr: string, refIndex: Map<string, unknown>): string | undefined {
+function inferUnit(expr: string, ctx: Ctx, label: string): string | undefined {
+  const units = new Set<string>()
   for (const match of expr.matchAll(/\{([^{}]+)\}/g)) {
-    const value = refIndex.get(match[1])
+    const value = ctx.refIndex.get(match[1])
     if (typeof value === 'object' && value !== null && 'unit' in value) {
-      return (value as { unit: string }).unit
+      units.add(String((value as { unit: unknown }).unit))
     }
   }
-  return undefined
-}
-
-function resolveRef(doc: Record<string, unknown>, path: string): unknown {
-  let current: unknown = doc
-  for (const segment of path.split('.')) {
-    if (typeof current !== 'object' || current === null) return undefined
-    current = (current as Record<string, unknown>)[segment]
-    if (current === undefined) return undefined
+  if (units.size > 1) {
+    ctx.issues.push(`${label}: expression mixes units (${[...units].join(', ')}) — no unit inferred`)
+    return undefined
   }
-  if (typeof current === 'object' && current !== null && '$value' in current) {
-    return (current as { $value: unknown }).$value
-  }
-  return current
+  return units.values().next().value
 }
 
 // ---- color op evaluation ----

@@ -27,8 +27,7 @@
     "vitest": "^2.1.8"
   },
   "dependencies": {
-    "expr-eval": "^2.0.2",
-    "zod": "^4.6.7"
+    "expr-eval": "^2.0.2"
   },
   "description": "Toker core \u2014 DTCG 2025.10 resolver documents, construct, resolution, output targets"
 }

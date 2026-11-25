@@ -39,6 +39,11 @@ export function pascalName(s: string): string {
   return out
 }
 
+/** the presentation namespace for a modifier name: "my-theme" → "MyTheme" */
+export function modifierNamespace(name: string): string {
+  return name.split(/[-_.]/).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join('')
+}
+
 export const SWIFT_KEYWORDS = new Set([
   'associatedtype', 'class', 'deinit', 'enum', 'extension', 'fileprivate', 'func', 'import', 'init',
   'inout', 'internal', 'let', 'open', 'operator', 'private', 'protocol', 'public', 'static',

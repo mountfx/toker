@@ -68,9 +68,16 @@ export function isPointerRefValue(v: unknown): v is PointerRefValue {
   return typeof v === 'object' && v !== null && '$ref' in v
 }
 
+/** the alias-value syntax has one home: parses a `{dot.path}` string to its path */
+export function parseAlias(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined
+  const trimmed = v.trim()
+  return /^\{[^{}]+\}$/.test(trimmed) ? trimmed.slice(1, -1) : undefined
+}
+
 /** a `{dot.path}` alias string — alias-value syntax, one home */
 export function isAliasString(v: unknown): boolean {
-  return typeof v === 'string' && /^\{[^{}]+\}$/.test(v.trim())
+  return parseAlias(v) !== undefined
 }
 
 export interface TokenExtensions {

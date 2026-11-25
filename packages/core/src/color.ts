@@ -27,6 +27,11 @@ export function isHex(v: unknown): v is string {
   return typeof v === 'string' && HEX_RE.test(v)
 }
 
+/** the DTCG-representable hex form — exactly 6 or 8 digits; 3-digit shorthand is CSS-only */
+export function isHexColor(v: unknown): v is string {
+  return typeof v === 'string' && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(v)
+}
+
 function componentHex(c: number): string {
   return Math.round(Math.min(1, Math.max(0, c)) * 255)
     .toString(16)

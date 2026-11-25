@@ -1,4 +1,5 @@
-import { EXT_KEY, extOf, isColorValue, isHex, remToPx, type Color, type ResolverDocument, type TokenValue } from '@toker/core'
+import { EXT_KEY, extOf, expandSources, isColorValue, remToPx, type Color, type ResolverDocument, type TokenValue } from '@toker/core'
+import { serializeDescription, parseDescription } from './descriptions'
 import type { FigmaVarType } from './figma-types'
 
 /**
@@ -38,7 +39,7 @@ export function planImport(doc: ResolverDocument): ImportPlan {
       warnings.push(`${setName}: collection descriptions are not supported by figma variables — dropped`)
     }
     const variables: ImportedVariable[] = []
-    for (const source of set.sources) {
+    for (const source of expandSources(set.sources, doc, warnings, new Set([`#/sets/${setName}`]))) {
       walkSource(source, [], setName, 'Default', variables, warnings)
     }
     collections.push({ name: setName, modes: ['Default'], variables })
@@ -56,7 +57,7 @@ export function planImport(doc: ResolverDocument): ImportPlan {
     const variables: ImportedVariable[] = []
     const byName = new Map<string, ImportedVariable>()
     for (const [contextKey, sources] of Object.entries(modifier.contexts)) {
-      for (const source of sources) {
+      for (const source of expandSources(sources, doc, warnings, new Set([`#/modifiers/${modName}`]))) {
         const contextVars: ImportedVariable[] = []
         walkSource(source, [], modName, contextKey, contextVars, warnings)
         for (const v of contextVars) {
@@ -87,11 +88,15 @@ export function planImport(doc: ResolverDocument): ImportPlan {
       flatIndex.set(key, { collection: collection.name, name: variable.name })
     }
   }
+  const resolvePath = (path: string): { collection: string; name: string } | undefined =>
+    // a $root group's base variable is named after the group path — the
+    // document alias {radius.$root} resolves to that variable
+    flatIndex.get(path) ?? (path.endsWith('/$root') ? flatIndex.get(path.slice(0, -'/$root'.length)) : undefined)
   for (const collection of collections) {
     for (const variable of collection.variables) {
       for (const value of Object.values(variable.values)) {
         if (value.kind !== 'alias') continue
-        const target = flatIndex.get(value.path)
+        const target = resolvePath(value.path)
         if (target === undefined) {
           warnings.push(`${collection.name}/${variable.name}: alias "${value.path}" does not resolve to a planned variable — left as a path`)
           continue
@@ -120,11 +125,18 @@ function walkSource(
   warnings: string[]
 ): void {
   for (const [key, value] of Object.entries(source)) {
-    if (key.startsWith('$')) continue
-    const name = [...prefix, key].join('/')
+    // $root is a reserved token name (format §6.2) — the group's base value;
+    // its figma variable is named after the group path itself
+    if (key.startsWith('$') && key !== '$root') continue
+    const isRootToken = key === '$root'
+    const name = isRootToken ? prefix.join('/') : [...prefix, key].join('/')
+    if (isRootToken && name === '') {
+      warnings.push(`${collectionName}: $root at the set root has no group path — skipped`)
+      continue
+    }
     const label = `${collectionName}/${name}`
     if (isTokenNode(value)) {
-      out.push(tokenToVariable(key, value as Record<string, unknown>, prefix, modeName, warnings, label))
+      out.push(tokenToVariable(name, value as Record<string, unknown>, modeName, warnings, label))
     } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
       // group-level $type inheritance is not representable — figma variables
       // type per variable, so inherited tokens type by their value's shape
@@ -144,21 +156,31 @@ function isTokenNode(v: unknown): v is Record<string, unknown> {
 const UNREPRESENTABLE_TYPES = new Set(['composite', 'border', 'shadow', 'gradient', 'transition', 'strokeStyle', 'typography'])
 
 function tokenToVariable(
-  key: string,
+  name: string,
   token: Record<string, unknown>,
-  prefix: string[],
   modeName: string,
   warnings: string[],
   label: string
 ): ImportedVariable {
-  const name = [...prefix, key].join('/')
   const declaredType = String(token.$type ?? 'string')
   if (UNREPRESENTABLE_TYPES.has(declaredType)) {
     warnings.push(`${label}: $type "${declaredType}" is not representable in figma variables — exported as a string`)
   }
   const type = treeTypeToFigma(declaredType)
   const value = toImportValue(token.$value, extOf(token), warnings, label)
-  const description = typeof token.$description === 'string' ? token.$description : undefined
+  // provenance rides the description (§5.2): whatever the token's own
+  // description carried — plus the unit, which figma cannot store for a
+  // dimension (rem is written as its px equivalent, px verbatim)
+  const parsed = parseDescription(typeof token.$description === 'string' ? token.$description : undefined)
+  const provenance: Record<string, unknown> = { ...parsed.provenance }
+  const dimensionValue = token.$value as { unit?: unknown }
+  if (declaredType === 'dimension' && typeof dimensionValue === 'object' && dimensionValue !== null && 'unit' in dimensionValue) {
+    provenance.unit = dimensionValue.unit
+  }
+  const description =
+    Object.keys(provenance).length > 0 || parsed.description !== undefined
+      ? serializeDescription(provenance, parsed.description)
+      : undefined
   return { name, type, values: { [modeName]: value }, ...(description !== undefined ? { description } : {}) }
 }
 
@@ -237,6 +259,3 @@ function treeTypeToFigma(type: string): FigmaVarType {
     default: return 'STRING'
   }
 }
-
-// re-export for code.ts
-export { serializeDescription, parseDescription } from './export'

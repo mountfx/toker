@@ -1,4 +1,4 @@
-import { SWIFT_KEYWORDS } from './naming'
+import { SWIFT_KEYWORDS, camelName } from './naming'
 import { renderCode, type CodeLanguage } from './emitter'
 import type { OutputTarget, RenderResult } from './types'
 import type { ResolverDocument } from '../resolver-doc'
@@ -47,8 +47,49 @@ const swift: CodeLanguage = {
     if ((c.alpha ?? 1) < 1) parts.push(`opacity: ${frac(c.alpha!)}`)
     return `SwiftUI.Color(${parts.join(', ')})`
   },
+  colorWithAlpha(refExpr: string, alpha: number, warnings: string[], label: string): string {
+    return `${refExpr}.opacity(${this.number(alpha, warnings, label)})`
+  },
+  returnType(type: string): string {
+    switch (type) {
+      case 'color': return 'SwiftUI.Color'
+      case 'number': case 'dimension': return 'Double'
+      case 'boolean': return 'Bool'
+      default: return 'String'
+    }
+  },
+  funcDecl(name: string, params: { name: string; type: string; case: string }[], returnType: string, expr: string): string {
+    const args = params.map(p => `_ ${p.name}: ${p.type} = .${p.case}`).join(', ')
+    return `static func ${name}(${args}) -> ${returnType} { ${expr} }`
+  },
+  caseName(context: string): string {
+    return camelName(context)
+  },
   valueDecl(name: string, expr: string): string {
     return `static let ${name} = ${expr}`
+  },
+  axisEnum(
+    name: string,
+    cases: string[],
+    accessors: { name: string; returnType: string; perCase: { case: string; expr: string }[] }[]
+  ): string {
+    const lines = [
+      `enum ${name} {`,
+      ...cases.map(c => `  case ${c}`),
+      ''
+    ]
+    for (const [i, accessor] of accessors.entries()) {
+      if (i > 0) lines.push('')
+      lines.push(
+        `  var ${accessor.name}: ${accessor.returnType} {`,
+        '    switch self {',
+        ...accessor.perCase.map(({ case: c, expr }) => `    case .${c}: return ${expr}`),
+        '    }',
+        '  }'
+      )
+    }
+    lines.push('}')
+    return lines.join('\n')
   },
 }
 

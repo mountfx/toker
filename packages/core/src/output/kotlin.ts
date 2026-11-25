@@ -1,4 +1,4 @@
-import { KOTLIN_KEYWORDS } from './naming'
+import { KOTLIN_KEYWORDS, pascalName } from './naming'
 import { renderCode, type CodeLanguage } from './emitter'
 import type { OutputTarget, RenderResult } from './types'
 import type { ResolverDocument } from '../resolver-doc'
@@ -52,8 +52,48 @@ const kotlin: CodeLanguage = {
       byte(c.components[2]).toString(16).padStart(2, '0').toUpperCase()
     return `${COLOR}(${argb})`
   },
+  colorWithAlpha(refExpr: string, alpha: number, warnings: string[], label: string): string {
+    return `${refExpr}.copy(alpha = ${this.number(alpha, warnings, label)})`
+  },
+  returnType(type: string): string {
+    switch (type) {
+      case 'color': return COLOR
+      case 'number': case 'dimension': return 'Float'
+      case 'boolean': return 'Boolean'
+      default: return 'String'
+    }
+  },
+  funcDecl(name: string, params: { name: string; type: string; case: string }[], returnType: string, expr: string): string {
+    const args = params.map(p => `${p.name}: ${p.type} = ${p.type}.${p.case}`).join(', ')
+    return `fun ${name}(${args}): ${returnType} = ${expr}`
+  },
+  caseName(context: string): string {
+    return pascalName(context)
+  },
   valueDecl(name: string, expr: string): string {
     return `val ${name} = ${expr}`
+  },
+  axisEnum(
+    name: string,
+    cases: string[],
+    accessors: { name: string; returnType: string; perCase: { case: string; expr: string }[] }[]
+  ): string {
+    const lines = [
+      `enum class ${name} {`,
+      ...cases.map((c, i) => `  ${c}${i < cases.length - 1 ? ',' : ';'}`),
+      ''
+    ]
+    for (const [i, accessor] of accessors.entries()) {
+      if (i > 0) lines.push('')
+      lines.push(
+        `  val ${accessor.name}: ${accessor.returnType}`,
+        '    get() = when (this) {',
+        ...accessor.perCase.map(({ case: c, expr }) => `      ${name}.${c} -> ${expr}`),
+        '    }'
+      )
+    }
+    lines.push('}')
+    return lines.join('\n')
   },
 }
 

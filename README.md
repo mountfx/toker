@@ -12,13 +12,13 @@ Candidate Recommendations — the interchange is a DTCG resolver document, not a
 
 ```
 schema (authoring)                DTCG resolver document + data placeholders + dev.toker profile
-   │  construct(schema, data)     palette fill, context expansion, role binding, baking
-   ▼
-resolver document (interchange)   concrete values everywhere, aliases intact
-   │  resolve(document, input)    DTCG resolver §6 — one flat token structure per input
-   ▼
-   ├──► targets:  tokens.json · globals.css · Tokens.swift · Tokens.kt
-   └──► Toker Studio: figma collections ↔ modes ↔ variables (wipe-and-rebuild)
+   │  construct(schema, data)     the interpreter: palette fill, context expansion,
+   ▼                              role binding, family generation, baking
+resolver document (interchange)   concrete values everywhere, aliases intact — tokens.json
+   │
+   ├─ resolve(document, input)    DTCG resolver §6 — one flat token structure per input
+   ├─► targets:  globals.css · Tokens.swift · Tokens.kt · tokens.json (verbatim)
+   └─► Toker Studio: figma collections ↔ modes ↔ variables (pure plan, wipe-and-rebuild)
 ```
 
 ## Architecture
@@ -54,8 +54,8 @@ imported.
 | Target | File | Shape |
 | --- | --- | --- |
 | `json` | `tokens.json` | the resolver document verbatim + `$schema` stamp |
-| `tailwind` | `globals.css` | shadcn-style: flat names, oklch colors, `:root`/`.dark`, `@theme inline`, `@custom-variant dark`; set aliases stay live `var()` refs, context values bake |
-| `swiftui` | `Tokens.swift` | nested `enum`s, `static let` values; `rem` → px |
+| `tailwind` | `globals.css` | shadcn-style: flat names, oklch colors, `:root`/`.dark`, `@theme static` (declared scales + namespace tokens; an arithmetic spacing scale collapses to the `--spacing` multiplier), `@theme inline`, `@custom-variant dark`; every modifier renders as a cascade layer (default context at `:root`, others as class blocks), references stay live `var()`, composed colors render as `color-mix(in oklab, …)` |
+| `swiftui` | `Tokens.swift` | nested `enum`s; references stay live (cross-layer ones become axis functions — `primary(_ scheme: SchemeAxis = .pink)`), composed colors render as reference + `.opacity()`; `rem` → px |
 | `kotlin` | `Tokens.kt` | nested `object`s, `val`s, Compose `Color` fully qualified; `rem` → px |
 
 Units: the schema declares `rem` for scalable lengths and `px` for hairlines; CSS emits units
@@ -82,6 +82,6 @@ pnpm -r build     # tsup (core) + esbuild (studio)
 pnpm -r test      # vitest in both packages — includes the DTCG conformance gate
 ```
 
-Conformance: the official DTCG `format.json` schema and test-suite are vendored
-(`packages/core/vendor/dtcg/`, commit pinned) so every constructed document is gated against the
-real spec offline.
+Conformance: the official DTCG `format.json` schema and the test-suite (format and resolver
+suites) are vendored (`packages/core/vendor/dtcg/`, commit pinned) so every constructed document
+and the resolver validator are gated against the real spec offline.

@@ -12,21 +12,24 @@ import { deepClone } from './clone'
 
 export const RESOLVER_VERSION = '2025.10'
 
-/** inline DTCG tokens — a group object (the format spec's vocabulary) */
+/**
+ * inline DTCG tokens — a group object, or a bare `{ $ref: '#/sets/name' }`
+ * referencing a declared set (the resolver spec's source-level reference)
+ */
 export interface TokenSource {
   [name: string]: unknown
 }
 
 export interface ResolverSet {
   description?: string
-  /** inline DTCG token groups (we always inline — no file refs) */
+  /** inline DTCG token groups and/or set references (we always inline — no file refs) */
   sources: TokenSource[]
   $extensions?: Record<string, unknown>
 }
 
 export interface ResolverModifier {
   description?: string
-  /** context value name → inline DTCG token groups for that context */
+  /** context value name → inline DTCG token groups for that context (an empty array is valid) */
   contexts: Record<string, TokenSource[]>
   default?: string
   $extensions?: Record<string, unknown>
@@ -47,21 +50,36 @@ export interface ResolverDocument {
 
 /** minimal structural validation — the construct guarantees deeper invariants */
 export function isResolverDocument(v: unknown): v is ResolverDocument {
-  if (typeof v !== 'object' || v === null) return false
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false
   const doc = v as ResolverDocument
   return doc.version === RESOLVER_VERSION && Array.isArray(doc.resolutionOrder)
 }
 
+const ROOT_KEYS = new Set(['version', 'name', 'description', 'sets', 'modifiers', 'resolutionOrder'])
+const SET_KEYS = new Set(['description', 'sources'])
+const MODIFIER_KEYS = new Set(['description', 'contexts', 'default'])
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+
+const isSourceArray = (v: unknown, requireNonEmpty: boolean): boolean =>
+  Array.isArray(v) &&
+  (!requireNonEmpty || v.length > 0) &&
+  v.every(s => isPlainObject(s))
+
 /**
  * Structural validation of a resolver document, before construct or resolve.
- * The official DTCG format schema covers token trees, not resolver documents;
- * this checks the document-level invariants the construct and resolve rely
- * on. Returns human-readable issues — empty means valid.
+ * The official format schema covers token trees, not resolver documents;
+ * this checks the document-level invariants the official resolver test-suite
+ * pins (see the conformance gate): known properties only, at least two
+ * contexts per modifier, resolvable acyclic `$ref` sources, and a
+ * resolutionOrder of unique declared references. Returns human-readable
+ * issues — empty means valid.
  */
 export function validateResolverDocument(v: unknown): string[] {
   const issues: string[] = []
-  if (typeof v !== 'object' || v === null) return ['document must be an object']
-  const doc = v as ResolverDocument
+  if (!isPlainObject(v)) return ['document must be an object']
+  const doc = v as unknown as ResolverDocument
 
   if (doc.version !== RESOLVER_VERSION) {
     issues.push(`version must be "${RESOLVER_VERSION}", got ${JSON.stringify(doc.version)}`)
@@ -70,32 +88,47 @@ export function validateResolverDocument(v: unknown): string[] {
     issues.push('resolutionOrder must be an array')
     return issues
   }
-  const sets = doc.sets ?? {}
-  const modifiers = doc.modifiers ?? {}
-  if (doc.sets !== undefined && typeof doc.sets !== 'object') issues.push('sets must be an object')
-  if (doc.modifiers !== undefined && typeof doc.modifiers !== 'object') issues.push('modifiers must be an object')
+  if (doc.resolutionOrder.length === 0) issues.push('resolutionOrder must not be empty')
+  if (doc.sets !== undefined && !isPlainObject(doc.sets)) issues.push('sets must be an object')
+  if (doc.modifiers !== undefined && !isPlainObject(doc.modifiers)) issues.push('modifiers must be an object')
 
-  const isSources = (v: unknown): boolean =>
-    Array.isArray(v) && v.length > 0 && v.every(s => typeof s === 'object' && s !== null && !Array.isArray(s))
+  for (const key of Object.keys(doc)) {
+    if (!key.startsWith('$') && !ROOT_KEYS.has(key)) issues.push(`root: unknown property "${key}"`)
+  }
+
+  const sets = (doc.sets ?? {}) as Record<string, ResolverSet>
+  const modifiers = (doc.modifiers ?? {}) as Record<string, ResolverModifier>
 
   for (const [name, set] of Object.entries(sets)) {
-    if (!isSources((set as ResolverSet).sources)) {
+    for (const key of Object.keys(set)) {
+      if (!key.startsWith('$') && !SET_KEYS.has(key)) issues.push(`sets.${name}: unknown property "${key}"`)
+    }
+    if (!isSourceArray(set.sources, true)) {
       issues.push(`sets.${name}: sources must be a non-empty array of token objects`)
     }
   }
   for (const [name, modifier] of Object.entries(modifiers)) {
-    const contexts = (modifier as ResolverModifier).contexts
-    if (typeof contexts !== 'object' || contexts === null || Object.keys(contexts).length === 0) {
-      issues.push(`modifiers.${name}: contexts must be an object with at least one context`)
-    } else {
-      for (const [context, sources] of Object.entries(contexts)) {
-        if (!isSources(sources)) {
-          issues.push(`modifiers.${name}.contexts.${context}: sources must be a non-empty array of token objects`)
-        }
+    for (const key of Object.keys(modifier)) {
+      if (!key.startsWith('$') && !MODIFIER_KEYS.has(key)) issues.push(`modifiers.${name}: unknown property "${key}"`)
+    }
+    const contexts = modifier.contexts
+    if (typeof contexts !== 'object' || contexts === null) {
+      issues.push(`modifiers.${name}: contexts must be an object`)
+      continue
+    }
+    // the resolver spec requires at least two contexts — variation is the
+    // point of a modifier; a single context is a set. Empty context arrays
+    // ARE valid (a context may contribute no sources).
+    if (Object.keys(contexts).length < 2) {
+      issues.push(`modifiers.${name}: contexts must have at least two entries (a single context is a set, not a modifier)`)
+    }
+    for (const [context, sources] of Object.entries(contexts)) {
+      if (!isSourceArray(sources, false)) {
+        issues.push(`modifiers.${name}.contexts.${context}: sources must be an array of token objects`)
       }
     }
-    const def = (modifier as ResolverModifier).default
-    if (def !== undefined && (typeof contexts !== 'object' || contexts === null || !(def in contexts))) {
+    const def = modifier.default
+    if (def !== undefined && !(def in contexts)) {
       issues.push(`modifiers.${name}: default "${def}" is not a declared context`)
     }
   }
@@ -103,8 +136,15 @@ export function validateResolverDocument(v: unknown): string[] {
   for (const [i, item] of doc.resolutionOrder.entries()) {
     const ref = (item as ResolverOrderRef)?.$ref
     if (typeof ref !== 'string') {
-      issues.push(`resolutionOrder[${i}]: must be { $ref }`)
+      if (isPlainObject(item) && ('type' in item || 'sources' in item || 'contexts' in item)) {
+        issues.push(`resolutionOrder[${i}]: inline sets/modifiers are not supported — declare a named set/modifier and reference it with { $ref }`)
+      } else {
+        issues.push(`resolutionOrder[${i}]: must be { $ref }`)
+      }
       continue
+    }
+    if (doc.resolutionOrder.some((other, j) => j < i && (other as ResolverOrderRef)?.$ref === ref)) {
+      issues.push(`resolutionOrder[${i}]: "${ref}" appears more than once`)
     }
     if (ref.startsWith('#/sets/')) {
       if (!(ref.slice('#/sets/'.length) in sets)) {
@@ -118,7 +158,85 @@ export function validateResolverDocument(v: unknown): string[] {
       issues.push(`resolutionOrder[${i}]: "${ref}" must start with "#/sets/" or "#/modifiers/"`)
     }
   }
+
+  // source-level $refs must reference a declared set — never a modifier or
+  // the resolution order — and the reference graph must be acyclic
+  const edges = new Map<string, string[]>()
+  const checkSourceRefs = (label: string, from: string | undefined, sources: TokenSource[]): void => {
+    if (!Array.isArray(sources)) return
+    for (const source of sources) {
+      if (!isPlainObject(source) || !('$ref' in source)) continue
+      const ref = source.$ref
+      if (Object.keys(source).length !== 1 || typeof ref !== 'string') {
+        issues.push(`${label}: a $ref source must be exactly { $ref: "#/sets/…" }`)
+        continue
+      }
+      const match = /^#\/sets\/(.+)$/.exec(ref)
+      if (match === null || !(match[1] in sets)) {
+        issues.push(`${label}: "${ref}" must reference a declared set`)
+        continue
+      }
+      if (from !== undefined) {
+        edges.set(from, [...(edges.get(from) ?? []), match[1]])
+      }
+    }
+  }
+  for (const [name, set] of Object.entries(sets)) checkSourceRefs(`sets.${name}`, name, set.sources ?? [])
+  for (const [name, modifier] of Object.entries(modifiers)) {
+    for (const [context, sources] of Object.entries(modifier.contexts ?? {})) {
+      checkSourceRefs(`modifiers.${name}.contexts.${context}`, undefined, sources ?? [])
+    }
+  }
+  const state = new Map<string, 'visiting' | 'done'>()
+  const visit = (name: string, stack: string[]): void => {
+    if (state.get(name) === 'done') return
+    if (state.get(name) === 'visiting') {
+      issues.push(`sets: circular source references — ${[...stack, name].join(' → ')}`)
+      return
+    }
+    state.set(name, 'visiting')
+    for (const target of edges.get(name) ?? []) visit(target, [...stack, name])
+    state.set(name, 'done')
+  }
+  for (const name of Object.keys(sets)) visit(name, [])
+
   return issues
+}
+
+/**
+ * Expands source-level `$ref`s (a source may reference a declared set — the
+ * resolver spec's composition form) into the concrete token groups they
+ * stand for. Unresolvable or circular references warn and are skipped —
+ * never silently misinterpreted. `seen` seeds the origin so a set's own
+ * reference chain cannot re-enter it.
+ */
+export function expandSources(
+  sources: TokenSource[],
+  doc: ResolverDocument,
+  warnings: string[],
+  seen: ReadonlySet<string> = new Set()
+): TokenSource[] {
+  const out: TokenSource[] = []
+  for (const source of sources) {
+    if (!isPlainObject(source)) continue
+    const ref = source.$ref
+    if (Object.keys(source).length === 1 && typeof ref === 'string') {
+      const setName = ref.startsWith('#/sets/') ? ref.slice('#/sets/'.length) : undefined
+      const set = setName !== undefined ? doc.sets?.[setName] : undefined
+      if (set === undefined) {
+        warnings.push(`source reference "${ref}" does not resolve to a declared set — skipped`)
+        continue
+      }
+      if (seen.has(ref)) {
+        warnings.push(`circular source reference "${ref}" — skipped`)
+        continue
+      }
+      out.push(...expandSources(set.sources, doc, warnings, new Set([...seen, ref])))
+      continue
+    }
+    out.push(source)
+  }
+  return out
 }
 
 /**
@@ -161,7 +279,7 @@ export function resolve(
         warnings.push(`resolution order references unknown set "${setName}"`)
         continue
       }
-      flattenSources(set.sources, flat)
+      flattenSources(set.sources, ref, doc, warnings, flat)
     } else if (ref.startsWith('#/modifiers/')) {
       const modName = ref.slice('#/modifiers/'.length)
       const modifier = doc.modifiers?.[modName]
@@ -176,7 +294,7 @@ export function resolve(
         warnings.push(`modifier "${modName}" has no context "${inputValue}"`)
         continue
       }
-      flattenSources(contextSources, flat)
+      flattenSources(contextSources, ref, doc, warnings, flat)
     }
   }
 
@@ -186,8 +304,14 @@ export function resolve(
   return { tokens: flat, warnings }
 }
 
-function flattenSources(sources: TokenSource[], into: Record<string, unknown>): void {
-  for (const source of sources) {
+function flattenSources(
+  sources: TokenSource[],
+  origin: string,
+  doc: ResolverDocument,
+  warnings: string[],
+  into: Record<string, unknown>
+): void {
+  for (const source of expandSources(sources, doc, warnings, new Set([origin]))) {
     deepMerge(into, source)
   }
 }
@@ -195,7 +319,9 @@ function flattenSources(sources: TokenSource[], into: Record<string, unknown>): 
 function deepMerge(into: Record<string, unknown>, from: Record<string, unknown>): void {
   for (const [key, value] of Object.entries(from)) {
     if (key.startsWith('$')) {
-      into[key] = value
+      // $root is a reserved TOKEN name (format §6.2) — it merges as a token
+      // at its group path; other $-keys are properties
+      into[key] = typeof value === 'object' && value !== null ? deepClone(value) : value
       continue
     }
     if (typeof value === 'object' && value !== null && !Array.isArray(value) &&
@@ -220,8 +346,9 @@ function resolveAliases(
   seen: Set<string> = new Set()
 ): void {
   for (const [key, value] of Object.entries(node)) {
-    // $value is where aliases live — never skip it; other $-keys are metadata
-    if (key.startsWith('$') && key !== '$value') continue
+    // $value is where aliases live — never skip it; $root is a token (its
+    // subtree carries aliases); other $-keys are metadata
+    if (key.startsWith('$') && key !== '$value' && key !== '$root') continue
     if (typeof value === 'string' && ALIAS_RE.test(value)) {
       const path = value.slice(1, -1)
       if (seen.has(path)) {

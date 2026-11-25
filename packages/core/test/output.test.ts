@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { outputTargets } from '../src/index'
+import { construct, outputTargets, schemaTargets } from '../src/index'
 import type { ResolverDocument } from '../src/resolver-doc'
 
 function find(name: string) {
@@ -55,7 +55,7 @@ describe('registry', () => {
 describe('json target', () => {
   it('passes the resolver document through verbatim with the format stamp', () => {
     const result = find('json').render(DOC)
-    const stamped = { $schema: 'https://designtokens.org/tr/2025.10/format/', ...DOC }
+    const stamped = { $schema: 'https://www.designtokens.org/schemas/2025.10/resolver.json', ...DOC }
     expect(result.files[0]?.content).toBe(JSON.stringify(stamped, null, 2) + '\n')
   })
 })
@@ -75,10 +75,12 @@ describe('tailwind target', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order)
   })
 
-  it('uses flat shadcn-style names with oklch values', () => {
+  it('uses flat shadcn-style names with live references into the palette', () => {
     expect(css).toContain('  --radius: 0.625rem;')
-    expect(css).toContain('  --background: oklch(1 0 0);')
-    expect(css).toContain('  --foreground: oklch(0 0 0);')
+    // theme values reference the palette instead of hardcoding it — the
+    // palette lives in @theme static under its tailwind-native name
+    expect(css).toContain('  --background: var(--color-base-white);')
+    expect(css).toContain('  --foreground: var(--color-base-black);')
   })
 
   it('emits declared units verbatim — rem scales, px hairlines do not', () => {
@@ -86,30 +88,73 @@ describe('tailwind target', () => {
   })
 
   it('keeps semantic group names — only type-family and modifier namespaces strip', () => {
-    expect(css).toContain('  --spacing-4: 1rem;')
-    expect(css).toContain('  --base-white: oklch(1 0 0);')
-    expect(css).toContain('  --background: oklch(1 0 0);')
+    // the spacing scale collapses to the multiplier (p-4 = calc(--spacing × 4) = 1rem)
+    expect(css).toContain('  --spacing: 0.25rem;')
+    // the palette lives in @theme static under its tailwind-native name
+    expect(css).toContain('  --color-base-white: oklch(1 0 0);')
+    expect(css).toContain('  --background: var(--color-base-white);')
   })
 
-  it('keeps semantic group names — only type-family and modifier namespaces strip', () => {
-    expect(css).toContain('  --base-white: oklch(1 0 0);')
-    expect(css).toContain('  --background: oklch(1 0 0);')
-  })
-
-  it('bakes the dark context into .dark', () => {
-    const dark = css.slice(css.indexOf('.dark {'))
-    expect(dark).toContain('  --background: oklch(0 0 0);')
-    expect(dark).toContain('  --foreground: oklch(1 0 0);')
+  it('bakes the dark context into .dark as references into the palette', () => {
+    const dark = css.slice(css.lastIndexOf('.dark {'))
+    expect(dark).toContain('  --background: var(--color-base-black);')
+    expect(dark).toContain('  --foreground: var(--color-base-white);')
   })
 
   it('maps color tokens into the tailwind namespace, once per token', () => {
+    // semantic colors lift via @theme inline; the palette itself IS a theme
+    // variable (@theme static)
     expect(css).toContain('  --color-background: var(--background);')
-    expect(css).toContain('  --color-base-white: var(--base-white);')
     expect(css.match(/--color-background:/g)).toHaveLength(1)
   })
 
   it('renders base-token references as live vars', () => {
     expect(css).toContain('  --radius-lg: var(--radius);')
+  })
+})
+
+describe('declared scales (profile §1.1)', () => {
+  /**
+   * Conformity by declaration: a scale role declared on ANY group gets the
+   * target's idiom — the multiplier collapse, the @theme static membership,
+   * the px interpretation — regardless of the group's name. Undeclared
+   * groups stay 1:1.
+   */
+  const data = { schemes: { pink: ['#ff0000'] }, roles: { primary: 'pink' } }
+  const gapSchema = (scales: Record<string, string>) => ({
+    version: '2025.10',
+    sets: { layout: { sources: [{ gap: { '0': { $type: 'number', $value: 0 }, '1': { $type: 'number', $value: 4 }, '2': { $type: 'number', $value: 8 } } }] } },
+    resolutionOrder: [{ $ref: '#/sets/layout' }],
+    $extensions: { 'dev.toker': { scales } }
+  })
+
+  it('a declared spacing scale collapses to the multiplier and joins @theme static', () => {
+    const { document, issues } = construct(gapSchema({ 'layout.gap': 'spacing' }) as Record<string, unknown>, data)
+    expect(issues).toEqual([])
+    const css = outputTargets.find(t => t.name === 'tailwind')!.render(document).files[0]?.content ?? ''
+    // the step names carry the multipliers — the declared scale collapses
+    expect(css).toContain('@theme static {\n  --spacing: 4px;')
+    expect(css).not.toContain('--gap-')
+  })
+
+  it('the same shape undeclared stays 1:1 (raw, unitless)', () => {
+    const undeclared = gapSchema({})
+    delete (undeclared.$extensions as Record<string, unknown>).scales
+    const { document } = construct(undeclared as Record<string, unknown>, data)
+    const css = outputTargets.find(t => t.name === 'tailwind')!.render(document).files[0]?.content ?? ''
+    expect(css).toContain('  --gap-0: 0;')
+    expect(css).toContain('  --gap-1: 4;')
+  })
+
+  it('rejects unknown roles, unresolved paths and undeclared sets at construct time', () => {
+    const { issues } = construct(gapSchema({
+      'layout.gap': 'container',
+      'layout.missing': 'spacing',
+      'nosuch.gap': 'spacing'
+    }) as Record<string, unknown>, data)
+    expect(issues.some(i => i.includes('unknown scale role'))).toBe(true)
+    expect(issues.some(i => i.includes('does not resolve in set'))).toBe(true)
+    expect(issues.some(i => i.includes('set "nosuch" is not declared'))).toBe(true)
   })
 })
 
@@ -123,16 +168,17 @@ describe('swiftui target', () => {
     expect(swift).toContain('static let white = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)')
     expect(swift).toContain('enum Theme {')
     expect(swift).toContain('enum Light {')
-    expect(swift).toContain('static let background = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)')
+    // context values reference the palette instead of hardcoding it
+    expect(swift).toContain('static let background = Tokens.Color.Base.white')
   })
 
   it('resolves base references to identifiers', () => {
     expect(swift).toContain('static let radiusLg = Tokens.radius')
   })
 
-  it('bakes the dark context', () => {
+  it('bakes the dark context as references into the palette', () => {
     const dark = swift.slice(swift.indexOf('enum Dark {'))
-    expect(dark).toContain('static let background = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)')
+    expect(dark).toContain('static let background = Tokens.Color.Base.black')
   })
 })
 
@@ -149,6 +195,159 @@ describe('kotlin target', () => {
 
   it('resolves base references to identifiers', () => {
     expect(kt).toContain('val radiusLg = Tokens.radius')
+  })
+})
+
+describe('two-axis documents (shadcn-scheme)', () => {
+  const schemes = Object.fromEntries(['pink', 'blue'].map(n => [n, Array.from({ length: 11 }, (_, i) => `#${(i + 1).toString(16).padStart(2, '0')}4400`)]))
+  const { document } = schemaTargets.find(t => t.name === 'shadcn-scheme')!.construct({
+    schemes,
+    roles: { primary: 'pink', neutral: 'blue', destructive: 'blue' }
+  })
+
+  it('css: every axis is a cascade layer — scheme classes override, theme classes switch', () => {
+    const css = find('tailwind').render(document).files[0]?.content ?? ''
+    const selectors = [...css.matchAll(/^(:root|\.[a-z0-9-]+) \{/gm)].map(m => m[1])
+    expect(selectors).toEqual([':root', '.blue', '.dark'])
+    // the scheme layer defines globally (default) and overrides per scheme …
+    expect(css).toContain('  --primary-light: var(--color-pink-600);')
+    expect(css).toContain('.blue {\n  --primary-light: var(--color-blue-600);')
+    // … and the theme layer references the scheme layer, so switching the
+    // scheme re-points every semantic token that flows through it
+    expect(css).toContain('  --primary: var(--primary-light);')
+    const dark = css.slice(css.lastIndexOf('.dark {'))
+    expect(dark).toContain('  --primary: var(--primary-dark);')
+  })
+
+  it('swift: scheme-dependent tokens become axis functions; independent ones stay static', () => {
+    const swift = find('swiftui').render(document).files[0]?.content ?? ''
+    const light = swift.slice(swift.indexOf('enum Light {'), swift.indexOf('enum Dark {'))
+    expect(light).toContain('static let background = Tokens.Color.Base.white')
+    expect(light).toContain('static func primary(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.primaryLight }')
+    const dark = swift.slice(swift.indexOf('enum Dark {'))
+    expect(dark).toContain('static func primary(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.primaryDark }')
+    // the selection enum resolves the reference per scheme
+    expect(swift).toContain('enum SchemeAxis {')
+    expect(swift).toContain('case .blue: return Tokens.Color.Blue._600')
+  })
+
+  it('kotlin mirrors the shape with pascal-case entries', () => {
+    const kt = find('kotlin').render(document).files[0]?.content ?? ''
+    expect(kt).toContain('fun primary(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.primaryLight')
+    expect(kt).toContain('SchemeAxis.Blue -> Tokens.Color.Blue._600')
+  })
+})
+
+describe('three-axis documents (the resolution chain, reconstructed)', () => {
+  /**
+   * brand → season → mode: each layer references the one below it
+   * (`mode.cta → {tint} → {accent} → palette`), so the dependency closure
+   * gives cta BOTH upstream axes and the generated call chains them —
+   * resolver §6 as code, in its totality.
+   */
+  const color = (components: [number, number, number]) => ({ $type: 'color', $value: { colorSpace: 'srgb', components } })
+  const doc: ResolverDocument = {
+    version: '2025.10',
+    sets: { palette: { sources: [{ Color: { A: color([1, 0, 0]), B: color([0, 1, 0]) } }] } },
+    modifiers: {
+      brand: { contexts: { a: [{ accent: { $type: 'color', $value: '{Color.A}' } }], b: [{ accent: { $type: 'color', $value: '{Color.B}' } }] } },
+      season: { contexts: { summer: [{ tint: { $type: 'color', $value: '{accent}' } }], winter: [{ tint: { $type: 'color', $value: '{accent}' } }] } },
+      mode: { contexts: { light: [{ cta: { $type: 'color', $value: '{tint}' } }], dark: [{ cta: { $type: 'color', $value: '{tint}' } }] } }
+    },
+    resolutionOrder: [
+      { $ref: '#/sets/palette' },
+      { $ref: '#/modifiers/brand' },
+      { $ref: '#/modifiers/season' },
+      { $ref: '#/modifiers/mode' }
+    ]
+  }
+
+  it('css: three cascade layers, composed without cartesian selectors', () => {
+    const css = find('tailwind').render(doc).files[0]?.content ?? ''
+    const selectors = [...css.matchAll(/^(:root|\.[a-z0-9-]+) \{/gm)].map(m => m[1])
+    expect(selectors).toEqual([':root', '.b', '.winter', '.dark'])
+    // the chain: --cta → var(--tint) → var(--accent) → the palette, which
+    // lives in @theme static under its tailwind-native name
+    expect(css).toContain('  --color-a: oklch(0.628 0.258 29.234);')
+    expect(css).toContain('  --accent: var(--color-a);')
+    expect(css).toContain('  --tint: var(--accent);')
+    expect(css).toContain('  --cta: var(--tint);')
+    const b = css.slice(css.indexOf('.b {'), css.indexOf('.winter {'))
+    expect(b).toContain('  --accent: var(--color-b);')
+  })
+
+  it('swift: the call chain forwards its axis dependencies — season.tint(brand)', () => {
+    const swift = find('swiftui').render(doc).files[0]?.content ?? ''
+    // the middle layer takes the axis below it
+    expect(swift).toContain('static func tint(_ brand: BrandAxis = .a) -> SwiftUI.Color { brand.accent }')
+    // the top layer's dependency closure covers BOTH upstream axes, and the
+    // body forwards season's own brand parameter down the chain
+    expect(swift).toContain('static func cta(_ brand: BrandAxis = .a, _ season: SeasonAxis = .summer) -> SwiftUI.Color { season.tint(brand) }')
+    // both selection enums exist; the leaf axis has no dependents and emits none
+    expect(swift).toContain('enum BrandAxis {')
+    expect(swift).toContain('enum SeasonAxis {')
+    expect(swift).not.toContain('ModeAxis')
+  })
+
+  it('kotlin mirrors the chain', () => {
+    const kt = find('kotlin').render(doc).files[0]?.content ?? ''
+    expect(kt).toContain('fun tint(brand: BrandAxis = BrandAxis.A): androidx.compose.ui.graphics.Color = brand.accent')
+    expect(kt).toContain('fun cta(brand: BrandAxis = BrandAxis.A, season: SeasonAxis = SeasonAxis.Summer): androidx.compose.ui.graphics.Color = season.tint(brand)')
+  })
+})
+
+describe('composed §7.3 colors', () => {
+  /**
+   * A composed color (aliased components + alpha — what figma's composed
+   * colors export as) keeps its color reference when the referenced color is
+   * a base token — only the alpha resolves to a number. Unresolvable
+   * references warn; targets skip what the walk could not resolve.
+   */
+  const doc: ResolverDocument = {
+    version: '2025.10',
+    sets: {
+      palette: { sources: [{ Color: { pink: { '500': { $type: 'color', $value: { colorSpace: 'srgb', components: [1, 0, 0] } } } } }] },
+      opacity: { sources: [{ half: { $type: 'number', $value: 50 } }] }
+    },
+    modifiers: {
+      theme: {
+        contexts: {
+          light: [
+            {
+              backdrop: { $type: 'color', $value: { colorSpace: 'srgb', components: { $ref: '#/Color/pink/500/$value/components' }, alpha: 0.5 } },
+              wash: { $type: 'color', $value: { colorSpace: 'srgb', components: { $ref: '#/Color/pink/500/$value/components' }, alpha: { $ref: '#/half/$value' } } },
+              broken: { $type: 'color', $value: { colorSpace: 'srgb', components: { $ref: '#/Color/missing/$value/components' }, alpha: 0.5 } }
+            }
+          ],
+          dark: [{ backdrop: { $type: 'color', $value: { colorSpace: 'srgb', components: { $ref: '#/Color/pink/500/$value/components' }, alpha: 0.25 } } }]
+        }
+      }
+    },
+    resolutionOrder: [{ $ref: '#/sets/palette' }, { $ref: '#/sets/opacity' }, { $ref: '#/modifiers/theme' }]
+  }
+
+  it('tailwind renders reference + alpha (color-mix), the aliased alpha resolves to its percent', () => {
+    const result = find('tailwind').render(doc)
+    expect(result.files[0]?.content).toContain('--backdrop: color-mix(in oklab, var(--color-pink-500) 50%, transparent);')
+    // an aliased alpha holds figma's percentage — 50 means 50%
+    expect(result.files[0]?.content).toContain('--wash: color-mix(in oklab, var(--color-pink-500) 50%, transparent);')
+    // the unresolvable reference warns — never NaN, never silent
+    expect(result.warnings.some(w => w.includes('does not resolve'))).toBe(true)
+  })
+
+  it('swiftui renders the reference with .opacity() instead of deconstructing the color', () => {
+    const result = find('swiftui').render(doc)
+    const light = result.files[0]!.content.slice(result.files[0]!.content.indexOf('enum Light {'))
+    expect(light).toContain('static let backdrop = Tokens.Color.Pink._500.opacity(0.5)')
+    expect(light).toContain('static let wash = Tokens.Color.Pink._500.opacity(0.5)')
+    expect(light).not.toContain('NaN')
+  })
+
+  it('kotlin renders the reference with .copy(alpha =) and the ARGB fallback only off-base', () => {
+    const result = find('kotlin').render(doc)
+    const light = result.files[0]!.content.slice(result.files[0]!.content.indexOf('object Light {'))
+    expect(light).toContain('val backdrop = Tokens.Color.Pink._500.copy(alpha = 0.5f)')
+    expect(light).not.toContain('NaN')
   })
 })
 

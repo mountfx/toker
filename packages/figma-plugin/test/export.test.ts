@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { exportResolverDoc, parseDescription, serializeDescription } from '../src/export'
+import { exportResolverDoc } from '../src/export'
+import { parseDescription, serializeDescription } from '../src/descriptions'
 import type { FigmaCollection, FigmaOutput, FigmaVariable } from '../src/figma-types'
 
 const colorVar = (name: string, values: FigmaVariable['values'], description?: string): FigmaVariable => ({
@@ -33,7 +34,9 @@ describe('exportResolverDoc', () => {
       $type: 'color',
       $value: { colorSpace: 'srgb', components: [1, 1, 1], hex: '#ffffff' }
     })
-    expect(tokens.fg).toEqual({ $type: 'color', $value: '{Color.bg}' })
+    // the document's flat path is the variable name — figma's collection
+    // qualifier is not part of it (it re-attaches on import)
+    expect(tokens.fg).toEqual({ $type: 'color', $value: '{bg}' })
   })
 
   it('multi-mode collections become modifiers keyed by mode names', () => {
@@ -78,13 +81,13 @@ describe('exportResolverDoc', () => {
     const tokens = document.sets!.Color.sources[0] as Record<string, any>
     expect(tokens.faded.$value).toEqual({
       colorSpace: 'srgb',
-      components: { $ref: '#/Color/base/$value/components' },
+      components: { $ref: '#/base/$value/components' },
       alpha: 0.5
     })
     expect(tokens.wash.$value).toEqual({
       colorSpace: 'srgb',
-      components: { $ref: '#/Color/base/$value/components' },
-      alpha: { $ref: '#/Opacity/half/$value' }
+      components: { $ref: '#/base/$value/components' },
+      alpha: { $ref: '#/half/$value' }
     })
   })
 
@@ -174,6 +177,182 @@ describe('exportResolverDoc', () => {
     }
     const { document } = exportResolverDoc(output)
     expect(Object.keys(document.sets ?? {})).toEqual(['Color'])
+  })
+
+  it('synthesizes $root when a variable name is the parent of other variables (format §6.2)', () => {
+    const px = (name: string, value: number): FigmaVariable => ({
+      name, type: 'FLOAT', values: { Default: value }, description: 'toker: {"unit":"px"}'
+    })
+    const output: FigmaOutput = {
+      collections: [{
+        name: 'Layout',
+        modes: ['Default'],
+        hiddenFromPublishing: false,
+        variables: [
+          px('radius', 10),
+          px('radius/none', 0),
+          px('radius/sm', 6)
+        ]
+      }]
+    }
+    const { document, warnings } = exportResolverDoc(output)
+    expect(warnings).toEqual([])
+    // the base variable becomes the group's $root token; the steps nest beside it
+    const tokens = document.sets!.Layout.sources[0] as Record<string, any>
+    expect(tokens.radius.$root).toEqual({
+      $type: 'dimension', $value: { value: 10, unit: 'px' },
+      $description: 'toker: {"unit":"px"}'
+    })
+    expect(tokens.radius.none).toEqual({
+      $type: 'dimension', $value: { value: 0, unit: 'px' },
+      $description: 'toker: {"unit":"px"}'
+    })
+    expect(tokens.radius.sm).toEqual({
+      $type: 'dimension', $value: { value: 6, unit: 'px' },
+      $description: 'toker: {"unit":"px"}'
+    })
+  })
+
+  it('synthesizes $root regardless of variable order (group first, base later)', () => {
+    const px = (name: string, value: number): FigmaVariable => ({
+      name, type: 'FLOAT', values: { Default: value }, description: 'toker: {"unit":"px"}'
+    })
+    const output: FigmaOutput = {
+      collections: [{
+        name: 'Layout',
+        modes: ['Default'],
+        hiddenFromPublishing: false,
+        variables: [
+          px('radius/none', 0),
+          px('radius', 10),
+          px('button', 10)
+        ]
+      }]
+    }
+    // `button` aliases the group path — it must re-target the $root form
+    output.collections[0].variables[2].values.Default = { $alias: 'Layout/radius' }
+    const { document, warnings } = exportResolverDoc(output)
+    expect(warnings).toEqual([])
+    const tokens = document.sets!.Layout.sources[0] as Record<string, any>
+    expect(tokens.radius.$root).toEqual({
+      $type: 'dimension', $value: { value: 10, unit: 'px' },
+      $description: 'toker: {"unit":"px"}'
+    })
+    expect(tokens.radius.none).toEqual({
+      $type: 'dimension', $value: { value: 0, unit: 'px' },
+      $description: 'toker: {"unit":"px"}'
+    })
+    // an alias pointing at the group path re-targets the $root form
+    expect(tokens.button.$value).toBe('{radius.$root}')
+  })
+
+  it('warns on figma STRING/BOOLEAN variables — no DTCG equivalent, the export is knowingly non-conformant', () => {
+    const output: FigmaOutput = {
+      collections: [{
+        name: 'Meta',
+        modes: ['Default'],
+        hiddenFromPublishing: false,
+        variables: [
+          { name: 'label', type: 'STRING', values: { Default: 'hello' } } as FigmaVariable,
+          { name: 'flag', type: 'BOOLEAN', values: { Default: true } } as FigmaVariable
+        ]
+      }]
+    }
+    const { document, warnings } = exportResolverDoc(output)
+    expect(warnings.filter(w => w.includes('not a DTCG format type'))).toHaveLength(2)
+    const tokens = document.sets!.Meta.sources[0] as Record<string, any>
+    expect(tokens.label.$type).toBe('string')
+    expect(tokens.flag.$type).toBe('boolean')
+  })
+
+  it('warns when a baked opacity alias has per-mode values (first mode wins)', () => {
+    const output: FigmaOutput = {
+      collections: [
+        {
+          name: 'Color',
+          modes: ['Default'],
+          hiddenFromPublishing: false,
+          variables: [colorVar('tint', { Default: { color: '#ff0000', opacity: { $alias: 'Opacity/level' } } })]
+        },
+        {
+          name: 'Opacity',
+          modes: ['Light', 'Dark'],
+          hiddenFromPublishing: false,
+          variables: [{ name: 'level', type: 'FLOAT', values: { Light: 50, Dark: 80 } } as FigmaVariable]
+        }
+      ]
+    }
+    const { warnings } = exportResolverDoc(output)
+    expect(warnings.some(w => w.includes('per-mode values — the first mode\'s value is baked'))).toBe(true)
+  })
+
+  it('strips the collection qualifier even when it differs from the token path root', () => {
+    const output: FigmaOutput = {
+      collections: [{
+        name: 'Palette',
+        modes: ['Default'],
+        hiddenFromPublishing: false,
+        variables: [
+          colorVar('Color/base/white', { Default: '#ffffff' }),
+          colorVar('fg', { Default: { $alias: 'Palette/Color/base/white' } })
+        ]
+      }]
+    }
+    const { document, warnings } = exportResolverDoc(output)
+    expect(warnings).toEqual([])
+    const tokens = document.sets!.Palette.sources[0] as Record<string, any>
+    expect(tokens.fg.$value).toBe('{Color.base.white}')
+  })
+
+  it('warns when a stripped flat path is ambiguous across collections', () => {
+    const output: FigmaOutput = {
+      collections: [
+        {
+          name: 'BrandA',
+          modes: ['Default'],
+          hiddenFromPublishing: false,
+          variables: [colorVar('accent', { Default: '#ff0000' })]
+        },
+        {
+          name: 'BrandB',
+          modes: ['Default'],
+          hiddenFromPublishing: false,
+          variables: [colorVar('accent', { Default: '#00ff00' })]
+        },
+        {
+          name: 'Theme',
+          modes: ['Default'],
+          hiddenFromPublishing: false,
+          variables: [colorVar('cta', { Default: { $alias: 'BrandB/accent' } })]
+        }
+      ]
+    }
+    const { warnings } = exportResolverDoc(output)
+    expect(warnings.some(w => w.includes('flat path "accent" exists in 2 collections'))).toBe(true)
+  })
+
+  it('restores dimension units from the toker: provenance — rem re-divides by PX_PER_REM', () => {
+    const output: FigmaOutput = {
+      collections: [{
+        name: 'Layout',
+        modes: ['Default'],
+        hiddenFromPublishing: false,
+        variables: [
+          { name: 'radius', type: 'FLOAT', values: { Default: 10 }, description: 'toker: {"unit":"rem"}' } as FigmaVariable,
+          { name: 'border', type: 'FLOAT', values: { Default: 1 }, description: 'toker: {"unit":"px"}' } as FigmaVariable,
+          { name: 'count', type: 'FLOAT', values: { Default: 4 } } as FigmaVariable
+        ]
+      }]
+    }
+    const { document, warnings } = exportResolverDoc(output)
+    expect(warnings).toEqual([])
+    const tokens = document.sets!.Layout.sources[0] as Record<string, any>
+    expect(tokens.radius.$type).toBe('dimension')
+    expect(tokens.radius.$value).toEqual({ value: 0.625, unit: 'rem' })
+    expect(tokens.border.$value).toEqual({ value: 1, unit: 'px' })
+    // no provenance — a plain number stays a number
+    expect(tokens.count.$type).toBe('number')
+    expect(tokens.count.$value).toBe(4)
   })
 })
 

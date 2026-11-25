@@ -30,6 +30,25 @@ format and targets; `@toker/studio` is the figma plugin (all figma knowledge liv
    verbatim; figma/native convert at their boundary.
 8. **Spec and code move together.** When they disagree, one of them is a bug — fix both in the
    same change.
+9. **Three pure functions, one interchange.** `construct(schema, data)` → the resolver document
+   (that is what `tokens.json` is); `resolve(document, input)` → flat tokens per input, derived
+   and never stored as the interchange; `render(document)` → outputs — a pure function of the
+   document alone, no schema, no data at render time (`docs/format.md` §0).
+10. **The construct is an interpreter.** The schema declares the generation operations (a
+    closed vocabulary — a new one is a spec §1.1 change) and their targets (`palette.set`,
+    `families[].modifier`); the data supplies values from the closed input model (`schemes`,
+    `roles`). No structural hardcoding, no schema-local code.
+11. **Targets interpret conventions, never require them.** Naming conventions may be read from
+    the document; schemas never reference output syntax. Dynamic switching = modifier contexts
+    (resolve time); static fuel = role bindings (construct time) — both DTCG-native.
+12. **Figma is a pure plan plus an imperative executor** — `planImport` (pure, unit-tested) and
+    the plugin's wipe-and-rebuild; the only bidirectional target, lossy by documented design
+    with warnings at the boundary.
+13. **Every modifier is an axis; the output reconstructs the resolution chain in its totality**
+    (`docs/format.md` §4). References survive rendering — CSS cascade layers, code identifier
+    references and axis-parameterized functions with the transitive dependency closure as the
+    signature. An axis reaches a token only through the layer it switches; shadowed and
+    partially-defined paths warn, never silently misresolve.
 
 ## Module map
 
@@ -40,7 +59,7 @@ format and targets; `@toker/studio` is the figma plugin (all figma knowledge liv
 | `core/src/token.ts` | value shapes (`TokenNode`, alias strings, §7.3 composed refs), `EXT_KEY` (`dev.toker`) |
 | `core/src/units.ts` | `PX_PER_REM`, `remToPx`, `pxToRem` — the only unit conversions |
 | `core/src/clone.ts` | `deepClone` — the sandbox-safe cloning mechanism |
-| `core/src/output/walk.ts` | resolver document → renderable entries (sets keep aliases; contexts bake) |
+| `core/src/output/walk.ts` | resolver document → renderable entries + the axis-dependency analysis (references survive; shadowed paths warn) |
 | `core/src/output/tailwind.ts` · `code-model.ts` · `emitter.ts` · `swiftui.ts` · `kotlin.ts` · `json.ts` | the output targets |
 | `core/src/targets.ts` | the 5 schema-target contracts (`shadcn`, `shadcn-scheme`, `nuxt-ui`, `chakra`, `radix`) |
 | `studio/src/import.ts` | resolver document → figma plan (flat-path alias index, composed → alias+alpha) |
@@ -51,8 +70,10 @@ format and targets; `@toker/studio` is the figma plugin (all figma knowledge liv
 
 - `pnpm -r test` — vitest in both packages. Everything must stay green.
 - **Conformance gate** (`core/test/dtcg-conformance.test.ts`): constructed documents validate
-  against the vendored official `format.json`; the vendored test-suite fixtures gate the schema
-  itself. Documented deviations live in the test, not in ad-hoc skips.
+  against the vendored official `format.json` with exactly one documented waiver (the `$root`
+  reference path — the format spec's §6.2 prose sanctions what its bundled alias pattern lags;
+  `docs/format.md` §3.3/§6); the vendored format and resolver test-suite fixtures gate both the
+  schema itself and the resolver-document validator.
 - **Plugin fixture gate** (`studio/test/dtcg-conformance.test.ts`): every DTCG fixture classifies
   through the import pipeline — positives accepted, unsupported flagged.
 - **Goldens** (`core/test/__snapshots__/`): byte-identical swift/kotlin output. If a change

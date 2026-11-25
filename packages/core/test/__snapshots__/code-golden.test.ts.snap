@@ -64,421 +64,421 @@ object Tokens {
   }
   object Theme {
     object Light {
-      val bg = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val bgSubtle = androidx.compose.ui.graphics.Color(0xFF014400)
-      val bgMuted = androidx.compose.ui.graphics.Color(0xFF024400)
-      val bgEmphasized = androidx.compose.ui.graphics.Color(0xFF034400)
-      val bgInverted = androidx.compose.ui.graphics.Color(0xFF000000)
-      val bgPanel = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val bgError = androidx.compose.ui.graphics.Color(0xFF014400)
-      val bgWarning = androidx.compose.ui.graphics.Color(0xFF014400)
-      val bgSuccess = androidx.compose.ui.graphics.Color(0xFF014400)
-      val bgInfo = androidx.compose.ui.graphics.Color(0xFF014400)
-      val fg = androidx.compose.ui.graphics.Color(0xFF000000)
-      val fgMuted = androidx.compose.ui.graphics.Color(0xFF074400)
-      val fgSubtle = androidx.compose.ui.graphics.Color(0xFF054400)
-      val fgInverted = androidx.compose.ui.graphics.Color(0xFF014400)
-      val fgError = androidx.compose.ui.graphics.Color(0xFF064400)
-      val fgWarning = androidx.compose.ui.graphics.Color(0xFF074400)
-      val fgSuccess = androidx.compose.ui.graphics.Color(0xFF074400)
-      val fgInfo = androidx.compose.ui.graphics.Color(0xFF074400)
-      val border = androidx.compose.ui.graphics.Color(0xFF034400)
-      val borderMuted = androidx.compose.ui.graphics.Color(0xFF024400)
-      val borderSubtle = androidx.compose.ui.graphics.Color(0xFF014400)
-      val borderEmphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-      val borderInverted = androidx.compose.ui.graphics.Color(0xFF094400)
-      val borderError = androidx.compose.ui.graphics.Color(0xFF064400)
-      val borderWarning = androidx.compose.ui.graphics.Color(0xFF064400)
-      val borderSuccess = androidx.compose.ui.graphics.Color(0xFF064400)
-      val borderInfo = androidx.compose.ui.graphics.Color(0xFF064400)
+      val bg = Tokens.Color.Base.white
+      val bgSubtle = Tokens.Color.Neutral._50
+      val bgMuted = Tokens.Color.Neutral._100
+      val bgEmphasized = Tokens.Color.Neutral._200
+      val bgInverted = Tokens.Color.Base.black
+      val bgPanel = Tokens.Color.Base.white
+      val bgError = Tokens.Color.Red._50
+      val bgWarning = Tokens.Color.Red._50
+      val bgSuccess = Tokens.Color.Pink._50
+      val bgInfo = Tokens.Color.Neutral._50
+      val fg = Tokens.Color.Base.black
+      val fgMuted = Tokens.Color.Neutral._600
+      val fgSubtle = Tokens.Color.Neutral._400
+      val fgInverted = Tokens.Color.Neutral._50
+      val fgError = Tokens.Color.Red._500
+      val fgWarning = Tokens.Color.Red._600
+      val fgSuccess = Tokens.Color.Pink._600
+      val fgInfo = Tokens.Color.Neutral._600
+      val border = Tokens.Color.Neutral._200
+      val borderMuted = Tokens.Color.Neutral._100
+      val borderSubtle = Tokens.Color.Neutral._50
+      val borderEmphasized = Tokens.Color.Neutral._300
+      val borderInverted = Tokens.Color.Neutral._800
+      val borderError = Tokens.Color.Red._500
+      val borderWarning = Tokens.Color.Red._500
+      val borderSuccess = Tokens.Color.Pink._500
+      val borderInfo = Tokens.Color.Neutral._500
       object Primary {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Pink._100
+        val muted = Tokens.Color.Pink._200
+        val emphasized = Tokens.Color.Pink._300
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._700
+        val border = Tokens.Color.Pink._500
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.white
       }
       object Neutral {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Neutral._100
+        val muted = Tokens.Color.Neutral._200
+        val emphasized = Tokens.Color.Neutral._300
+        val focusRing = Tokens.Color.Neutral._500
+        val fg = Tokens.Color.Neutral._700
+        val border = Tokens.Color.Neutral._500
+        val solid = Tokens.Color.Neutral._600
+        val contrast = Tokens.Color.Base.white
       }
       object Destructive {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Pink._100
+        val muted = Tokens.Color.Pink._200
+        val emphasized = Tokens.Color.Pink._300
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._700
+        val border = Tokens.Color.Pink._500
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.white
       }
       object Accent {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Crimson._100
+        val muted = Tokens.Color.Crimson._200
+        val emphasized = Tokens.Color.Crimson._300
+        val focusRing = Tokens.Color.Crimson._500
+        val fg = Tokens.Color.Crimson._700
+        val border = Tokens.Color.Crimson._500
+        val solid = Tokens.Color.Crimson._600
+        val contrast = Tokens.Color.Base.white
       }
       object Gray {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Neutral._100
+        val muted = Tokens.Color.Neutral._200
+        val emphasized = Tokens.Color.Neutral._300
+        val focusRing = Tokens.Color.Neutral._500
+        val fg = Tokens.Color.Neutral._700
+        val border = Tokens.Color.Neutral._500
+        val solid = Tokens.Color.Neutral._600
+        val contrast = Tokens.Color.Base.white
       }
       object Error {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Red._100
+        val muted = Tokens.Color.Red._200
+        val emphasized = Tokens.Color.Red._300
+        val focusRing = Tokens.Color.Red._500
+        val fg = Tokens.Color.Red._700
+        val border = Tokens.Color.Red._500
+        val solid = Tokens.Color.Red._600
+        val contrast = Tokens.Color.Base.white
       }
       object Warning {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Red._100
+        val muted = Tokens.Color.Red._200
+        val emphasized = Tokens.Color.Red._300
+        val focusRing = Tokens.Color.Red._500
+        val fg = Tokens.Color.Red._700
+        val border = Tokens.Color.Red._500
+        val solid = Tokens.Color.Red._600
+        val contrast = Tokens.Color.Base.white
       }
       object Success {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Pink._100
+        val muted = Tokens.Color.Pink._200
+        val emphasized = Tokens.Color.Pink._300
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._700
+        val border = Tokens.Color.Pink._500
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.white
       }
       object Info {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Neutral._100
+        val muted = Tokens.Color.Neutral._200
+        val emphasized = Tokens.Color.Neutral._300
+        val focusRing = Tokens.Color.Neutral._500
+        val fg = Tokens.Color.Neutral._700
+        val border = Tokens.Color.Neutral._500
+        val solid = Tokens.Color.Neutral._600
+        val contrast = Tokens.Color.Base.white
       }
       object Red {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Red._100
+        val muted = Tokens.Color.Red._200
+        val emphasized = Tokens.Color.Red._300
+        val focusRing = Tokens.Color.Red._500
+        val fg = Tokens.Color.Red._700
+        val border = Tokens.Color.Red._500
+        val solid = Tokens.Color.Red._600
+        val contrast = Tokens.Color.Base.white
       }
       object Orange {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Pink._100
+        val muted = Tokens.Color.Pink._200
+        val emphasized = Tokens.Color.Pink._300
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._700
+        val border = Tokens.Color.Pink._500
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.white
       }
       object Green {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Neutral._100
+        val muted = Tokens.Color.Neutral._200
+        val emphasized = Tokens.Color.Neutral._300
+        val focusRing = Tokens.Color.Neutral._500
+        val fg = Tokens.Color.Neutral._700
+        val border = Tokens.Color.Neutral._500
+        val solid = Tokens.Color.Neutral._600
+        val contrast = Tokens.Color.Base.white
       }
       object Blue {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Pink._100
+        val muted = Tokens.Color.Pink._200
+        val emphasized = Tokens.Color.Pink._300
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._700
+        val border = Tokens.Color.Pink._500
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.white
       }
       object Yellow {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Red._100
+        val muted = Tokens.Color.Red._200
+        val emphasized = Tokens.Color.Red._300
+        val focusRing = Tokens.Color.Red._500
+        val fg = Tokens.Color.Red._700
+        val border = Tokens.Color.Red._500
+        val solid = Tokens.Color.Red._600
+        val contrast = Tokens.Color.Base.white
       }
       object Teal {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Neutral._100
+        val muted = Tokens.Color.Neutral._200
+        val emphasized = Tokens.Color.Neutral._300
+        val focusRing = Tokens.Color.Neutral._500
+        val fg = Tokens.Color.Neutral._700
+        val border = Tokens.Color.Neutral._500
+        val solid = Tokens.Color.Neutral._600
+        val contrast = Tokens.Color.Base.white
       }
       object Purple {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Pink._100
+        val muted = Tokens.Color.Pink._200
+        val emphasized = Tokens.Color.Pink._300
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._700
+        val border = Tokens.Color.Pink._500
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.white
       }
       object Pink {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Pink._100
+        val muted = Tokens.Color.Pink._200
+        val emphasized = Tokens.Color.Pink._300
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._700
+        val border = Tokens.Color.Pink._500
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.white
       }
       object Cyan {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF024400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF034400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF044400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF084400)
-        val border = androidx.compose.ui.graphics.Color(0xFF064400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val subtle = Tokens.Color.Neutral._100
+        val muted = Tokens.Color.Neutral._200
+        val emphasized = Tokens.Color.Neutral._300
+        val focusRing = Tokens.Color.Neutral._500
+        val fg = Tokens.Color.Neutral._700
+        val border = Tokens.Color.Neutral._500
+        val solid = Tokens.Color.Neutral._600
+        val contrast = Tokens.Color.Base.white
       }
     }
     object Dark {
-      val bg = androidx.compose.ui.graphics.Color(0xFF000000)
-      val bgSubtle = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val bgMuted = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val bgEmphasized = androidx.compose.ui.graphics.Color(0xFF094400)
-      val bgInverted = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val bgPanel = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val bgError = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val bgWarning = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val bgSuccess = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val bgInfo = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val fg = androidx.compose.ui.graphics.Color(0xFF014400)
-      val fgMuted = androidx.compose.ui.graphics.Color(0xFF054400)
-      val fgSubtle = androidx.compose.ui.graphics.Color(0xFF064400)
-      val fgInverted = androidx.compose.ui.graphics.Color(0xFF000000)
-      val fgError = androidx.compose.ui.graphics.Color(0xFF054400)
-      val fgWarning = androidx.compose.ui.graphics.Color(0xFF044400)
-      val fgSuccess = androidx.compose.ui.graphics.Color(0xFF044400)
-      val fgInfo = androidx.compose.ui.graphics.Color(0xFF044400)
-      val border = androidx.compose.ui.graphics.Color(0xFF094400)
-      val borderMuted = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val borderSubtle = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val borderEmphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-      val borderInverted = androidx.compose.ui.graphics.Color(0xFF034400)
-      val borderError = androidx.compose.ui.graphics.Color(0xFF054400)
-      val borderWarning = androidx.compose.ui.graphics.Color(0xFF054400)
-      val borderSuccess = androidx.compose.ui.graphics.Color(0xFF054400)
-      val borderInfo = androidx.compose.ui.graphics.Color(0xFF054400)
+      val bg = Tokens.Color.Base.black
+      val bgSubtle = Tokens.Color.Neutral._950
+      val bgMuted = Tokens.Color.Neutral._900
+      val bgEmphasized = Tokens.Color.Neutral._800
+      val bgInverted = Tokens.Color.Base.white
+      val bgPanel = Tokens.Color.Neutral._950
+      val bgError = Tokens.Color.Red._950
+      val bgWarning = Tokens.Color.Red._950
+      val bgSuccess = Tokens.Color.Pink._950
+      val bgInfo = Tokens.Color.Neutral._950
+      val fg = Tokens.Color.Neutral._50
+      val fgMuted = Tokens.Color.Neutral._400
+      val fgSubtle = Tokens.Color.Neutral._500
+      val fgInverted = Tokens.Color.Base.black
+      val fgError = Tokens.Color.Red._400
+      val fgWarning = Tokens.Color.Red._300
+      val fgSuccess = Tokens.Color.Pink._300
+      val fgInfo = Tokens.Color.Neutral._300
+      val border = Tokens.Color.Neutral._800
+      val borderMuted = Tokens.Color.Neutral._900
+      val borderSubtle = Tokens.Color.Neutral._950
+      val borderEmphasized = Tokens.Color.Neutral._700
+      val borderInverted = Tokens.Color.Neutral._200
+      val borderError = Tokens.Color.Red._400
+      val borderWarning = Tokens.Color.Red._400
+      val borderSuccess = Tokens.Color.Pink._400
+      val borderInfo = Tokens.Color.Neutral._400
       object Primary {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Pink._900
+        val muted = Tokens.Color.Pink._800
+        val emphasized = Tokens.Color.Pink._700
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._300
+        val border = Tokens.Color.Pink._400
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.black
       }
       object Neutral {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Neutral._900
+        val muted = Tokens.Color.Neutral._800
+        val emphasized = Tokens.Color.Neutral._700
+        val focusRing = Tokens.Color.Neutral._500
+        val fg = Tokens.Color.Neutral._300
+        val border = Tokens.Color.Neutral._400
+        val solid = Tokens.Color.Neutral._600
+        val contrast = Tokens.Color.Base.black
       }
       object Destructive {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Pink._900
+        val muted = Tokens.Color.Pink._800
+        val emphasized = Tokens.Color.Pink._700
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._300
+        val border = Tokens.Color.Pink._400
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.black
       }
       object Accent {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Crimson._900
+        val muted = Tokens.Color.Crimson._800
+        val emphasized = Tokens.Color.Crimson._700
+        val focusRing = Tokens.Color.Crimson._500
+        val fg = Tokens.Color.Crimson._300
+        val border = Tokens.Color.Crimson._400
+        val solid = Tokens.Color.Crimson._600
+        val contrast = Tokens.Color.Base.black
       }
       object Gray {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Neutral._900
+        val muted = Tokens.Color.Neutral._800
+        val emphasized = Tokens.Color.Neutral._700
+        val focusRing = Tokens.Color.Neutral._500
+        val fg = Tokens.Color.Neutral._300
+        val border = Tokens.Color.Neutral._400
+        val solid = Tokens.Color.Neutral._600
+        val contrast = Tokens.Color.Base.black
       }
       object Error {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Red._900
+        val muted = Tokens.Color.Red._800
+        val emphasized = Tokens.Color.Red._700
+        val focusRing = Tokens.Color.Red._500
+        val fg = Tokens.Color.Red._300
+        val border = Tokens.Color.Red._400
+        val solid = Tokens.Color.Red._600
+        val contrast = Tokens.Color.Base.black
       }
       object Warning {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Red._900
+        val muted = Tokens.Color.Red._800
+        val emphasized = Tokens.Color.Red._700
+        val focusRing = Tokens.Color.Red._500
+        val fg = Tokens.Color.Red._300
+        val border = Tokens.Color.Red._400
+        val solid = Tokens.Color.Red._600
+        val contrast = Tokens.Color.Base.black
       }
       object Success {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Pink._900
+        val muted = Tokens.Color.Pink._800
+        val emphasized = Tokens.Color.Pink._700
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._300
+        val border = Tokens.Color.Pink._400
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.black
       }
       object Info {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Neutral._900
+        val muted = Tokens.Color.Neutral._800
+        val emphasized = Tokens.Color.Neutral._700
+        val focusRing = Tokens.Color.Neutral._500
+        val fg = Tokens.Color.Neutral._300
+        val border = Tokens.Color.Neutral._400
+        val solid = Tokens.Color.Neutral._600
+        val contrast = Tokens.Color.Base.black
       }
       object Red {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Red._900
+        val muted = Tokens.Color.Red._800
+        val emphasized = Tokens.Color.Red._700
+        val focusRing = Tokens.Color.Red._500
+        val fg = Tokens.Color.Red._300
+        val border = Tokens.Color.Red._400
+        val solid = Tokens.Color.Red._600
+        val contrast = Tokens.Color.Base.black
       }
       object Orange {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Pink._900
+        val muted = Tokens.Color.Pink._800
+        val emphasized = Tokens.Color.Pink._700
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._300
+        val border = Tokens.Color.Pink._400
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.black
       }
       object Green {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Neutral._900
+        val muted = Tokens.Color.Neutral._800
+        val emphasized = Tokens.Color.Neutral._700
+        val focusRing = Tokens.Color.Neutral._500
+        val fg = Tokens.Color.Neutral._300
+        val border = Tokens.Color.Neutral._400
+        val solid = Tokens.Color.Neutral._600
+        val contrast = Tokens.Color.Base.black
       }
       object Blue {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Pink._900
+        val muted = Tokens.Color.Pink._800
+        val emphasized = Tokens.Color.Pink._700
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._300
+        val border = Tokens.Color.Pink._400
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.black
       }
       object Yellow {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Red._900
+        val muted = Tokens.Color.Red._800
+        val emphasized = Tokens.Color.Red._700
+        val focusRing = Tokens.Color.Red._500
+        val fg = Tokens.Color.Red._300
+        val border = Tokens.Color.Red._400
+        val solid = Tokens.Color.Red._600
+        val contrast = Tokens.Color.Base.black
       }
       object Teal {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Neutral._900
+        val muted = Tokens.Color.Neutral._800
+        val emphasized = Tokens.Color.Neutral._700
+        val focusRing = Tokens.Color.Neutral._500
+        val fg = Tokens.Color.Neutral._300
+        val border = Tokens.Color.Neutral._400
+        val solid = Tokens.Color.Neutral._600
+        val contrast = Tokens.Color.Base.black
       }
       object Purple {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Pink._900
+        val muted = Tokens.Color.Pink._800
+        val emphasized = Tokens.Color.Pink._700
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._300
+        val border = Tokens.Color.Pink._400
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.black
       }
       object Pink {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Pink._900
+        val muted = Tokens.Color.Pink._800
+        val emphasized = Tokens.Color.Pink._700
+        val focusRing = Tokens.Color.Pink._500
+        val fg = Tokens.Color.Pink._300
+        val border = Tokens.Color.Pink._400
+        val solid = Tokens.Color.Pink._600
+        val contrast = Tokens.Color.Base.black
       }
       object Cyan {
-        val subtle = androidx.compose.ui.graphics.Color(0xFF0A4400)
-        val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-        val emphasized = androidx.compose.ui.graphics.Color(0xFF084400)
-        val focusRing = androidx.compose.ui.graphics.Color(0xFF064400)
-        val fg = androidx.compose.ui.graphics.Color(0xFF044400)
-        val border = androidx.compose.ui.graphics.Color(0xFF054400)
-        val solid = androidx.compose.ui.graphics.Color(0xFF074400)
-        val contrast = androidx.compose.ui.graphics.Color(0xFF000000)
+        val subtle = Tokens.Color.Neutral._900
+        val muted = Tokens.Color.Neutral._800
+        val emphasized = Tokens.Color.Neutral._700
+        val focusRing = Tokens.Color.Neutral._500
+        val fg = Tokens.Color.Neutral._300
+        val border = Tokens.Color.Neutral._400
+        val solid = Tokens.Color.Neutral._600
+        val contrast = Tokens.Color.Base.black
       }
     }
   }
@@ -552,421 +552,421 @@ enum Tokens {
   }
   enum Theme {
     enum Light {
-      static let bg = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let bgSubtle = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let bgMuted = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let bgEmphasized = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let bgInverted = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
-      static let bgPanel = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let bgError = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let bgWarning = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let bgSuccess = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let bgInfo = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let fg = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
-      static let fgMuted = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-      static let fgSubtle = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let fgInverted = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let fgError = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let fgWarning = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-      static let fgSuccess = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-      static let fgInfo = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-      static let border = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let borderMuted = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let borderSubtle = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let borderEmphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-      static let borderInverted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let borderError = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let borderWarning = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let borderSuccess = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let borderInfo = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
+      static let bg = Tokens.Color.Base.white
+      static let bgSubtle = Tokens.Color.Neutral._50
+      static let bgMuted = Tokens.Color.Neutral._100
+      static let bgEmphasized = Tokens.Color.Neutral._200
+      static let bgInverted = Tokens.Color.Base.black
+      static let bgPanel = Tokens.Color.Base.white
+      static let bgError = Tokens.Color.Red._50
+      static let bgWarning = Tokens.Color.Red._50
+      static let bgSuccess = Tokens.Color.Pink._50
+      static let bgInfo = Tokens.Color.Neutral._50
+      static let fg = Tokens.Color.Base.black
+      static let fgMuted = Tokens.Color.Neutral._600
+      static let fgSubtle = Tokens.Color.Neutral._400
+      static let fgInverted = Tokens.Color.Neutral._50
+      static let fgError = Tokens.Color.Red._500
+      static let fgWarning = Tokens.Color.Red._600
+      static let fgSuccess = Tokens.Color.Pink._600
+      static let fgInfo = Tokens.Color.Neutral._600
+      static let border = Tokens.Color.Neutral._200
+      static let borderMuted = Tokens.Color.Neutral._100
+      static let borderSubtle = Tokens.Color.Neutral._50
+      static let borderEmphasized = Tokens.Color.Neutral._300
+      static let borderInverted = Tokens.Color.Neutral._800
+      static let borderError = Tokens.Color.Red._500
+      static let borderWarning = Tokens.Color.Red._500
+      static let borderSuccess = Tokens.Color.Pink._500
+      static let borderInfo = Tokens.Color.Neutral._500
       enum Primary {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Pink._100
+        static let muted = Tokens.Color.Pink._200
+        static let emphasized = Tokens.Color.Pink._300
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._700
+        static let border = Tokens.Color.Pink._500
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Neutral {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Neutral._100
+        static let muted = Tokens.Color.Neutral._200
+        static let emphasized = Tokens.Color.Neutral._300
+        static let focusRing = Tokens.Color.Neutral._500
+        static let fg = Tokens.Color.Neutral._700
+        static let border = Tokens.Color.Neutral._500
+        static let solid = Tokens.Color.Neutral._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Destructive {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Pink._100
+        static let muted = Tokens.Color.Pink._200
+        static let emphasized = Tokens.Color.Pink._300
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._700
+        static let border = Tokens.Color.Pink._500
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Accent {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Crimson._100
+        static let muted = Tokens.Color.Crimson._200
+        static let emphasized = Tokens.Color.Crimson._300
+        static let focusRing = Tokens.Color.Crimson._500
+        static let fg = Tokens.Color.Crimson._700
+        static let border = Tokens.Color.Crimson._500
+        static let solid = Tokens.Color.Crimson._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Gray {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Neutral._100
+        static let muted = Tokens.Color.Neutral._200
+        static let emphasized = Tokens.Color.Neutral._300
+        static let focusRing = Tokens.Color.Neutral._500
+        static let fg = Tokens.Color.Neutral._700
+        static let border = Tokens.Color.Neutral._500
+        static let solid = Tokens.Color.Neutral._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Error {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Red._100
+        static let muted = Tokens.Color.Red._200
+        static let emphasized = Tokens.Color.Red._300
+        static let focusRing = Tokens.Color.Red._500
+        static let fg = Tokens.Color.Red._700
+        static let border = Tokens.Color.Red._500
+        static let solid = Tokens.Color.Red._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Warning {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Red._100
+        static let muted = Tokens.Color.Red._200
+        static let emphasized = Tokens.Color.Red._300
+        static let focusRing = Tokens.Color.Red._500
+        static let fg = Tokens.Color.Red._700
+        static let border = Tokens.Color.Red._500
+        static let solid = Tokens.Color.Red._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Success {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Pink._100
+        static let muted = Tokens.Color.Pink._200
+        static let emphasized = Tokens.Color.Pink._300
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._700
+        static let border = Tokens.Color.Pink._500
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Info {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Neutral._100
+        static let muted = Tokens.Color.Neutral._200
+        static let emphasized = Tokens.Color.Neutral._300
+        static let focusRing = Tokens.Color.Neutral._500
+        static let fg = Tokens.Color.Neutral._700
+        static let border = Tokens.Color.Neutral._500
+        static let solid = Tokens.Color.Neutral._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Red {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Red._100
+        static let muted = Tokens.Color.Red._200
+        static let emphasized = Tokens.Color.Red._300
+        static let focusRing = Tokens.Color.Red._500
+        static let fg = Tokens.Color.Red._700
+        static let border = Tokens.Color.Red._500
+        static let solid = Tokens.Color.Red._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Orange {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Pink._100
+        static let muted = Tokens.Color.Pink._200
+        static let emphasized = Tokens.Color.Pink._300
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._700
+        static let border = Tokens.Color.Pink._500
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Green {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Neutral._100
+        static let muted = Tokens.Color.Neutral._200
+        static let emphasized = Tokens.Color.Neutral._300
+        static let focusRing = Tokens.Color.Neutral._500
+        static let fg = Tokens.Color.Neutral._700
+        static let border = Tokens.Color.Neutral._500
+        static let solid = Tokens.Color.Neutral._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Blue {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Pink._100
+        static let muted = Tokens.Color.Pink._200
+        static let emphasized = Tokens.Color.Pink._300
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._700
+        static let border = Tokens.Color.Pink._500
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Yellow {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Red._100
+        static let muted = Tokens.Color.Red._200
+        static let emphasized = Tokens.Color.Red._300
+        static let focusRing = Tokens.Color.Red._500
+        static let fg = Tokens.Color.Red._700
+        static let border = Tokens.Color.Red._500
+        static let solid = Tokens.Color.Red._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Teal {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Neutral._100
+        static let muted = Tokens.Color.Neutral._200
+        static let emphasized = Tokens.Color.Neutral._300
+        static let focusRing = Tokens.Color.Neutral._500
+        static let fg = Tokens.Color.Neutral._700
+        static let border = Tokens.Color.Neutral._500
+        static let solid = Tokens.Color.Neutral._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Purple {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Pink._100
+        static let muted = Tokens.Color.Pink._200
+        static let emphasized = Tokens.Color.Pink._300
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._700
+        static let border = Tokens.Color.Pink._500
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Pink {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Pink._100
+        static let muted = Tokens.Color.Pink._200
+        static let emphasized = Tokens.Color.Pink._300
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._700
+        static let border = Tokens.Color.Pink._500
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.white
       }
       enum Cyan {
-        static let subtle = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+        static let subtle = Tokens.Color.Neutral._100
+        static let muted = Tokens.Color.Neutral._200
+        static let emphasized = Tokens.Color.Neutral._300
+        static let focusRing = Tokens.Color.Neutral._500
+        static let fg = Tokens.Color.Neutral._700
+        static let border = Tokens.Color.Neutral._500
+        static let solid = Tokens.Color.Neutral._600
+        static let contrast = Tokens.Color.Base.white
       }
     }
     enum Dark {
-      static let bg = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
-      static let bgSubtle = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let bgMuted = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let bgEmphasized = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let bgInverted = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let bgPanel = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let bgError = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let bgWarning = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let bgSuccess = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let bgInfo = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let fg = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let fgMuted = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let fgSubtle = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let fgInverted = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
-      static let fgError = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let fgWarning = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-      static let fgSuccess = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-      static let fgInfo = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-      static let border = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let borderMuted = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let borderSubtle = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let borderEmphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let borderInverted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let borderError = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let borderWarning = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let borderSuccess = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let borderInfo = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
+      static let bg = Tokens.Color.Base.black
+      static let bgSubtle = Tokens.Color.Neutral._950
+      static let bgMuted = Tokens.Color.Neutral._900
+      static let bgEmphasized = Tokens.Color.Neutral._800
+      static let bgInverted = Tokens.Color.Base.white
+      static let bgPanel = Tokens.Color.Neutral._950
+      static let bgError = Tokens.Color.Red._950
+      static let bgWarning = Tokens.Color.Red._950
+      static let bgSuccess = Tokens.Color.Pink._950
+      static let bgInfo = Tokens.Color.Neutral._950
+      static let fg = Tokens.Color.Neutral._50
+      static let fgMuted = Tokens.Color.Neutral._400
+      static let fgSubtle = Tokens.Color.Neutral._500
+      static let fgInverted = Tokens.Color.Base.black
+      static let fgError = Tokens.Color.Red._400
+      static let fgWarning = Tokens.Color.Red._300
+      static let fgSuccess = Tokens.Color.Pink._300
+      static let fgInfo = Tokens.Color.Neutral._300
+      static let border = Tokens.Color.Neutral._800
+      static let borderMuted = Tokens.Color.Neutral._900
+      static let borderSubtle = Tokens.Color.Neutral._950
+      static let borderEmphasized = Tokens.Color.Neutral._700
+      static let borderInverted = Tokens.Color.Neutral._200
+      static let borderError = Tokens.Color.Red._400
+      static let borderWarning = Tokens.Color.Red._400
+      static let borderSuccess = Tokens.Color.Pink._400
+      static let borderInfo = Tokens.Color.Neutral._400
       enum Primary {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Pink._900
+        static let muted = Tokens.Color.Pink._800
+        static let emphasized = Tokens.Color.Pink._700
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._300
+        static let border = Tokens.Color.Pink._400
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Neutral {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Neutral._900
+        static let muted = Tokens.Color.Neutral._800
+        static let emphasized = Tokens.Color.Neutral._700
+        static let focusRing = Tokens.Color.Neutral._500
+        static let fg = Tokens.Color.Neutral._300
+        static let border = Tokens.Color.Neutral._400
+        static let solid = Tokens.Color.Neutral._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Destructive {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Pink._900
+        static let muted = Tokens.Color.Pink._800
+        static let emphasized = Tokens.Color.Pink._700
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._300
+        static let border = Tokens.Color.Pink._400
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Accent {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Crimson._900
+        static let muted = Tokens.Color.Crimson._800
+        static let emphasized = Tokens.Color.Crimson._700
+        static let focusRing = Tokens.Color.Crimson._500
+        static let fg = Tokens.Color.Crimson._300
+        static let border = Tokens.Color.Crimson._400
+        static let solid = Tokens.Color.Crimson._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Gray {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Neutral._900
+        static let muted = Tokens.Color.Neutral._800
+        static let emphasized = Tokens.Color.Neutral._700
+        static let focusRing = Tokens.Color.Neutral._500
+        static let fg = Tokens.Color.Neutral._300
+        static let border = Tokens.Color.Neutral._400
+        static let solid = Tokens.Color.Neutral._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Error {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Red._900
+        static let muted = Tokens.Color.Red._800
+        static let emphasized = Tokens.Color.Red._700
+        static let focusRing = Tokens.Color.Red._500
+        static let fg = Tokens.Color.Red._300
+        static let border = Tokens.Color.Red._400
+        static let solid = Tokens.Color.Red._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Warning {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Red._900
+        static let muted = Tokens.Color.Red._800
+        static let emphasized = Tokens.Color.Red._700
+        static let focusRing = Tokens.Color.Red._500
+        static let fg = Tokens.Color.Red._300
+        static let border = Tokens.Color.Red._400
+        static let solid = Tokens.Color.Red._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Success {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Pink._900
+        static let muted = Tokens.Color.Pink._800
+        static let emphasized = Tokens.Color.Pink._700
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._300
+        static let border = Tokens.Color.Pink._400
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Info {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Neutral._900
+        static let muted = Tokens.Color.Neutral._800
+        static let emphasized = Tokens.Color.Neutral._700
+        static let focusRing = Tokens.Color.Neutral._500
+        static let fg = Tokens.Color.Neutral._300
+        static let border = Tokens.Color.Neutral._400
+        static let solid = Tokens.Color.Neutral._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Red {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Red._900
+        static let muted = Tokens.Color.Red._800
+        static let emphasized = Tokens.Color.Red._700
+        static let focusRing = Tokens.Color.Red._500
+        static let fg = Tokens.Color.Red._300
+        static let border = Tokens.Color.Red._400
+        static let solid = Tokens.Color.Red._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Orange {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Pink._900
+        static let muted = Tokens.Color.Pink._800
+        static let emphasized = Tokens.Color.Pink._700
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._300
+        static let border = Tokens.Color.Pink._400
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Green {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Neutral._900
+        static let muted = Tokens.Color.Neutral._800
+        static let emphasized = Tokens.Color.Neutral._700
+        static let focusRing = Tokens.Color.Neutral._500
+        static let fg = Tokens.Color.Neutral._300
+        static let border = Tokens.Color.Neutral._400
+        static let solid = Tokens.Color.Neutral._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Blue {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Pink._900
+        static let muted = Tokens.Color.Pink._800
+        static let emphasized = Tokens.Color.Pink._700
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._300
+        static let border = Tokens.Color.Pink._400
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Yellow {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Red._900
+        static let muted = Tokens.Color.Red._800
+        static let emphasized = Tokens.Color.Red._700
+        static let focusRing = Tokens.Color.Red._500
+        static let fg = Tokens.Color.Red._300
+        static let border = Tokens.Color.Red._400
+        static let solid = Tokens.Color.Red._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Teal {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Neutral._900
+        static let muted = Tokens.Color.Neutral._800
+        static let emphasized = Tokens.Color.Neutral._700
+        static let focusRing = Tokens.Color.Neutral._500
+        static let fg = Tokens.Color.Neutral._300
+        static let border = Tokens.Color.Neutral._400
+        static let solid = Tokens.Color.Neutral._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Purple {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Pink._900
+        static let muted = Tokens.Color.Pink._800
+        static let emphasized = Tokens.Color.Pink._700
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._300
+        static let border = Tokens.Color.Pink._400
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Pink {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Pink._900
+        static let muted = Tokens.Color.Pink._800
+        static let emphasized = Tokens.Color.Pink._700
+        static let focusRing = Tokens.Color.Pink._500
+        static let fg = Tokens.Color.Pink._300
+        static let border = Tokens.Color.Pink._400
+        static let solid = Tokens.Color.Pink._600
+        static let contrast = Tokens.Color.Base.black
       }
       enum Cyan {
-        static let subtle = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-        static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-        static let emphasized = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-        static let focusRing = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-        static let fg = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-        static let border = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-        static let solid = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-        static let contrast = SwiftUI.Color(red: 0.0, green: 0.0, blue: 0.0)
+        static let subtle = Tokens.Color.Neutral._900
+        static let muted = Tokens.Color.Neutral._800
+        static let emphasized = Tokens.Color.Neutral._700
+        static let focusRing = Tokens.Color.Neutral._500
+        static let fg = Tokens.Color.Neutral._300
+        static let border = Tokens.Color.Neutral._400
+        static let solid = Tokens.Color.Neutral._600
+        static let contrast = Tokens.Color.Base.black
       }
     }
   }
@@ -1042,92 +1042,92 @@ object Tokens {
   val fontMono = "JetBrains Mono, monospace"
   object Theme {
     object Light {
-      val primary = androidx.compose.ui.graphics.Color(0xFF064400)
-      val primaryDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val secondary = androidx.compose.ui.graphics.Color(0xFF064400)
-      val secondaryDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val success = androidx.compose.ui.graphics.Color(0xFF064400)
-      val successDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val info = androidx.compose.ui.graphics.Color(0xFF064400)
-      val infoDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val warning = androidx.compose.ui.graphics.Color(0xFF064400)
-      val warningDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val error = androidx.compose.ui.graphics.Color(0xFF064400)
-      val errorDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val bg = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val bgDark = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val bgMuted = androidx.compose.ui.graphics.Color(0xFF014400)
-      val bgMutedDark = androidx.compose.ui.graphics.Color(0xFF094400)
-      val bgElevated = androidx.compose.ui.graphics.Color(0xFF024400)
-      val bgElevatedDark = androidx.compose.ui.graphics.Color(0xFF094400)
-      val bgAccented = androidx.compose.ui.graphics.Color(0xFF034400)
-      val bgAccentedDark = androidx.compose.ui.graphics.Color(0xFF084400)
-      val bgInverted = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val bgInvertedDark = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val text = androidx.compose.ui.graphics.Color(0xFF084400)
-      val textDark = androidx.compose.ui.graphics.Color(0xFF034400)
-      val textMuted = androidx.compose.ui.graphics.Color(0xFF064400)
-      val textMutedDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val textDimmed = androidx.compose.ui.graphics.Color(0xFF054400)
-      val textDimmedDark = androidx.compose.ui.graphics.Color(0xFF064400)
-      val textToned = androidx.compose.ui.graphics.Color(0xFF074400)
-      val textTonedDark = androidx.compose.ui.graphics.Color(0xFF044400)
-      val textHighlighted = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val textHighlightedDark = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val textInverted = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val textInvertedDark = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val border = androidx.compose.ui.graphics.Color(0xFF034400)
-      val borderDark = androidx.compose.ui.graphics.Color(0xFF094400)
-      val borderMuted = androidx.compose.ui.graphics.Color(0xFF034400)
-      val borderMutedDark = androidx.compose.ui.graphics.Color(0xFF084400)
-      val borderAccented = androidx.compose.ui.graphics.Color(0xFF044400)
-      val borderAccentedDark = androidx.compose.ui.graphics.Color(0xFF084400)
-      val borderInverted = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val borderInvertedDark = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+      val primary = Tokens.Color.Pink._500
+      val primaryDark = Tokens.Color.Pink._400
+      val secondary = Tokens.Color.Neutral._500
+      val secondaryDark = Tokens.Color.Neutral._400
+      val success = Tokens.Color.Pink._500
+      val successDark = Tokens.Color.Pink._400
+      val info = Tokens.Color.Neutral._500
+      val infoDark = Tokens.Color.Neutral._400
+      val warning = Tokens.Color.Red._500
+      val warningDark = Tokens.Color.Red._400
+      val error = Tokens.Color.Red._500
+      val errorDark = Tokens.Color.Red._400
+      val bg = Tokens.Color.Base.white
+      val bgDark = Tokens.Color.Neutral._900
+      val bgMuted = Tokens.Color.Neutral._50
+      val bgMutedDark = Tokens.Color.Neutral._800
+      val bgElevated = Tokens.Color.Neutral._100
+      val bgElevatedDark = Tokens.Color.Neutral._800
+      val bgAccented = Tokens.Color.Neutral._200
+      val bgAccentedDark = Tokens.Color.Neutral._700
+      val bgInverted = Tokens.Color.Neutral._900
+      val bgInvertedDark = Tokens.Color.Base.white
+      val text = Tokens.Color.Neutral._700
+      val textDark = Tokens.Color.Neutral._200
+      val textMuted = Tokens.Color.Neutral._500
+      val textMutedDark = Tokens.Color.Neutral._400
+      val textDimmed = Tokens.Color.Neutral._400
+      val textDimmedDark = Tokens.Color.Neutral._500
+      val textToned = Tokens.Color.Neutral._600
+      val textTonedDark = Tokens.Color.Neutral._300
+      val textHighlighted = Tokens.Color.Neutral._900
+      val textHighlightedDark = Tokens.Color.Base.white
+      val textInverted = Tokens.Color.Base.white
+      val textInvertedDark = Tokens.Color.Neutral._900
+      val border = Tokens.Color.Neutral._200
+      val borderDark = Tokens.Color.Neutral._800
+      val borderMuted = Tokens.Color.Neutral._200
+      val borderMutedDark = Tokens.Color.Neutral._700
+      val borderAccented = Tokens.Color.Neutral._300
+      val borderAccentedDark = Tokens.Color.Neutral._700
+      val borderInverted = Tokens.Color.Neutral._900
+      val borderInvertedDark = Tokens.Color.Base.white
     }
     object Dark {
-      val primary = androidx.compose.ui.graphics.Color(0xFF064400)
-      val primaryDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val secondary = androidx.compose.ui.graphics.Color(0xFF064400)
-      val secondaryDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val success = androidx.compose.ui.graphics.Color(0xFF064400)
-      val successDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val info = androidx.compose.ui.graphics.Color(0xFF064400)
-      val infoDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val warning = androidx.compose.ui.graphics.Color(0xFF064400)
-      val warningDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val error = androidx.compose.ui.graphics.Color(0xFF064400)
-      val errorDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val bg = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val bgDark = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val bgMuted = androidx.compose.ui.graphics.Color(0xFF094400)
-      val bgMutedDark = androidx.compose.ui.graphics.Color(0xFF094400)
-      val bgElevated = androidx.compose.ui.graphics.Color(0xFF094400)
-      val bgElevatedDark = androidx.compose.ui.graphics.Color(0xFF094400)
-      val bgAccented = androidx.compose.ui.graphics.Color(0xFF084400)
-      val bgAccentedDark = androidx.compose.ui.graphics.Color(0xFF084400)
-      val bgInverted = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val bgInvertedDark = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val text = androidx.compose.ui.graphics.Color(0xFF034400)
-      val textDark = androidx.compose.ui.graphics.Color(0xFF034400)
-      val textMuted = androidx.compose.ui.graphics.Color(0xFF054400)
-      val textMutedDark = androidx.compose.ui.graphics.Color(0xFF054400)
-      val textDimmed = androidx.compose.ui.graphics.Color(0xFF064400)
-      val textDimmedDark = androidx.compose.ui.graphics.Color(0xFF064400)
-      val textToned = androidx.compose.ui.graphics.Color(0xFF044400)
-      val textTonedDark = androidx.compose.ui.graphics.Color(0xFF044400)
-      val textHighlighted = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val textHighlightedDark = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val textInverted = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val textInvertedDark = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val border = androidx.compose.ui.graphics.Color(0xFF094400)
-      val borderDark = androidx.compose.ui.graphics.Color(0xFF094400)
-      val borderMuted = androidx.compose.ui.graphics.Color(0xFF084400)
-      val borderMutedDark = androidx.compose.ui.graphics.Color(0xFF084400)
-      val borderAccented = androidx.compose.ui.graphics.Color(0xFF084400)
-      val borderAccentedDark = androidx.compose.ui.graphics.Color(0xFF084400)
-      val borderInverted = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val borderInvertedDark = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+      val primary = Tokens.Color.Pink._500
+      val primaryDark = Tokens.Color.Pink._400
+      val secondary = Tokens.Color.Neutral._500
+      val secondaryDark = Tokens.Color.Neutral._400
+      val success = Tokens.Color.Pink._500
+      val successDark = Tokens.Color.Pink._400
+      val info = Tokens.Color.Neutral._500
+      val infoDark = Tokens.Color.Neutral._400
+      val warning = Tokens.Color.Red._500
+      val warningDark = Tokens.Color.Red._400
+      val error = Tokens.Color.Red._500
+      val errorDark = Tokens.Color.Red._400
+      val bg = Tokens.Color.Neutral._900
+      val bgDark = Tokens.Color.Neutral._900
+      val bgMuted = Tokens.Color.Neutral._800
+      val bgMutedDark = Tokens.Color.Neutral._800
+      val bgElevated = Tokens.Color.Neutral._800
+      val bgElevatedDark = Tokens.Color.Neutral._800
+      val bgAccented = Tokens.Color.Neutral._700
+      val bgAccentedDark = Tokens.Color.Neutral._700
+      val bgInverted = Tokens.Color.Base.white
+      val bgInvertedDark = Tokens.Color.Base.white
+      val text = Tokens.Color.Neutral._200
+      val textDark = Tokens.Color.Neutral._200
+      val textMuted = Tokens.Color.Neutral._400
+      val textMutedDark = Tokens.Color.Neutral._400
+      val textDimmed = Tokens.Color.Neutral._500
+      val textDimmedDark = Tokens.Color.Neutral._500
+      val textToned = Tokens.Color.Neutral._300
+      val textTonedDark = Tokens.Color.Neutral._300
+      val textHighlighted = Tokens.Color.Base.white
+      val textHighlightedDark = Tokens.Color.Base.white
+      val textInverted = Tokens.Color.Neutral._900
+      val textInvertedDark = Tokens.Color.Neutral._900
+      val border = Tokens.Color.Neutral._800
+      val borderDark = Tokens.Color.Neutral._800
+      val borderMuted = Tokens.Color.Neutral._700
+      val borderMutedDark = Tokens.Color.Neutral._700
+      val borderAccented = Tokens.Color.Neutral._700
+      val borderAccentedDark = Tokens.Color.Neutral._700
+      val borderInverted = Tokens.Color.Base.white
+      val borderInvertedDark = Tokens.Color.Base.white
     }
   }
 }
@@ -1204,92 +1204,92 @@ enum Tokens {
   static let fontMono = "JetBrains Mono, monospace"
   enum Theme {
     enum Light {
-      static let primary = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let primaryDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let secondary = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let secondaryDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let success = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let successDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let info = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let infoDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let warning = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let warningDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let error = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let errorDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let bg = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let bgDark = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let bgMuted = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let bgMutedDark = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let bgElevated = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let bgElevatedDark = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let bgAccented = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let bgAccentedDark = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let bgInverted = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let bgInvertedDark = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let text = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let textDark = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let textMuted = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let textMutedDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let textDimmed = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let textDimmedDark = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let textToned = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-      static let textTonedDark = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-      static let textHighlighted = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let textHighlightedDark = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let textInverted = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let textInvertedDark = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let border = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let borderDark = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let borderMuted = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let borderMutedDark = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let borderAccented = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-      static let borderAccentedDark = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let borderInverted = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let borderInvertedDark = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+      static let primary = Tokens.Color.Pink._500
+      static let primaryDark = Tokens.Color.Pink._400
+      static let secondary = Tokens.Color.Neutral._500
+      static let secondaryDark = Tokens.Color.Neutral._400
+      static let success = Tokens.Color.Pink._500
+      static let successDark = Tokens.Color.Pink._400
+      static let info = Tokens.Color.Neutral._500
+      static let infoDark = Tokens.Color.Neutral._400
+      static let warning = Tokens.Color.Red._500
+      static let warningDark = Tokens.Color.Red._400
+      static let error = Tokens.Color.Red._500
+      static let errorDark = Tokens.Color.Red._400
+      static let bg = Tokens.Color.Base.white
+      static let bgDark = Tokens.Color.Neutral._900
+      static let bgMuted = Tokens.Color.Neutral._50
+      static let bgMutedDark = Tokens.Color.Neutral._800
+      static let bgElevated = Tokens.Color.Neutral._100
+      static let bgElevatedDark = Tokens.Color.Neutral._800
+      static let bgAccented = Tokens.Color.Neutral._200
+      static let bgAccentedDark = Tokens.Color.Neutral._700
+      static let bgInverted = Tokens.Color.Neutral._900
+      static let bgInvertedDark = Tokens.Color.Base.white
+      static let text = Tokens.Color.Neutral._700
+      static let textDark = Tokens.Color.Neutral._200
+      static let textMuted = Tokens.Color.Neutral._500
+      static let textMutedDark = Tokens.Color.Neutral._400
+      static let textDimmed = Tokens.Color.Neutral._400
+      static let textDimmedDark = Tokens.Color.Neutral._500
+      static let textToned = Tokens.Color.Neutral._600
+      static let textTonedDark = Tokens.Color.Neutral._300
+      static let textHighlighted = Tokens.Color.Neutral._900
+      static let textHighlightedDark = Tokens.Color.Base.white
+      static let textInverted = Tokens.Color.Base.white
+      static let textInvertedDark = Tokens.Color.Neutral._900
+      static let border = Tokens.Color.Neutral._200
+      static let borderDark = Tokens.Color.Neutral._800
+      static let borderMuted = Tokens.Color.Neutral._200
+      static let borderMutedDark = Tokens.Color.Neutral._700
+      static let borderAccented = Tokens.Color.Neutral._300
+      static let borderAccentedDark = Tokens.Color.Neutral._700
+      static let borderInverted = Tokens.Color.Neutral._900
+      static let borderInvertedDark = Tokens.Color.Base.white
     }
     enum Dark {
-      static let primary = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let primaryDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let secondary = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let secondaryDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let success = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let successDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let info = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let infoDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let warning = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let warningDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let error = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let errorDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let bg = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let bgDark = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let bgMuted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let bgMutedDark = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let bgElevated = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let bgElevatedDark = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let bgAccented = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let bgAccentedDark = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let bgInverted = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let bgInvertedDark = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let text = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let textDark = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let textMuted = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let textMutedDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let textDimmed = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let textDimmedDark = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let textToned = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-      static let textTonedDark = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-      static let textHighlighted = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let textHighlightedDark = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let textInverted = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let textInvertedDark = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let border = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let borderDark = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let borderMuted = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let borderMutedDark = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let borderAccented = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let borderAccentedDark = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let borderInverted = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let borderInvertedDark = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
+      static let primary = Tokens.Color.Pink._500
+      static let primaryDark = Tokens.Color.Pink._400
+      static let secondary = Tokens.Color.Neutral._500
+      static let secondaryDark = Tokens.Color.Neutral._400
+      static let success = Tokens.Color.Pink._500
+      static let successDark = Tokens.Color.Pink._400
+      static let info = Tokens.Color.Neutral._500
+      static let infoDark = Tokens.Color.Neutral._400
+      static let warning = Tokens.Color.Red._500
+      static let warningDark = Tokens.Color.Red._400
+      static let error = Tokens.Color.Red._500
+      static let errorDark = Tokens.Color.Red._400
+      static let bg = Tokens.Color.Neutral._900
+      static let bgDark = Tokens.Color.Neutral._900
+      static let bgMuted = Tokens.Color.Neutral._800
+      static let bgMutedDark = Tokens.Color.Neutral._800
+      static let bgElevated = Tokens.Color.Neutral._800
+      static let bgElevatedDark = Tokens.Color.Neutral._800
+      static let bgAccented = Tokens.Color.Neutral._700
+      static let bgAccentedDark = Tokens.Color.Neutral._700
+      static let bgInverted = Tokens.Color.Base.white
+      static let bgInvertedDark = Tokens.Color.Base.white
+      static let text = Tokens.Color.Neutral._200
+      static let textDark = Tokens.Color.Neutral._200
+      static let textMuted = Tokens.Color.Neutral._400
+      static let textMutedDark = Tokens.Color.Neutral._400
+      static let textDimmed = Tokens.Color.Neutral._500
+      static let textDimmedDark = Tokens.Color.Neutral._500
+      static let textToned = Tokens.Color.Neutral._300
+      static let textTonedDark = Tokens.Color.Neutral._300
+      static let textHighlighted = Tokens.Color.Base.white
+      static let textHighlightedDark = Tokens.Color.Base.white
+      static let textInverted = Tokens.Color.Neutral._900
+      static let textInvertedDark = Tokens.Color.Neutral._900
+      static let border = Tokens.Color.Neutral._800
+      static let borderDark = Tokens.Color.Neutral._800
+      static let borderMuted = Tokens.Color.Neutral._700
+      static let borderMutedDark = Tokens.Color.Neutral._700
+      static let borderAccented = Tokens.Color.Neutral._700
+      static let borderAccentedDark = Tokens.Color.Neutral._700
+      static let borderInverted = Tokens.Color.Base.white
+      static let borderInvertedDark = Tokens.Color.Base.white
     }
   }
 }
@@ -1411,66 +1411,66 @@ object Tokens {
   }
   object Theme {
     object Light {
-      val accent1 = androidx.compose.ui.graphics.Color(0xFF014400)
-      val accent2 = androidx.compose.ui.graphics.Color(0xFF024400)
-      val accent3 = androidx.compose.ui.graphics.Color(0xFF034400)
-      val accent4 = androidx.compose.ui.graphics.Color(0xFF044400)
-      val accent5 = androidx.compose.ui.graphics.Color(0xFF054400)
-      val accent6 = androidx.compose.ui.graphics.Color(0xFF064400)
-      val accent7 = androidx.compose.ui.graphics.Color(0xFF074400)
-      val accent8 = androidx.compose.ui.graphics.Color(0xFF084400)
-      val accent9 = androidx.compose.ui.graphics.Color(0xFF094400)
-      val accent10 = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val accent11 = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val accent12 = androidx.compose.ui.graphics.Color(0xFF0C4400)
-      val gray1 = androidx.compose.ui.graphics.Color(0xFF014400)
-      val gray2 = androidx.compose.ui.graphics.Color(0xFF024400)
-      val gray3 = androidx.compose.ui.graphics.Color(0xFF034400)
-      val gray4 = androidx.compose.ui.graphics.Color(0xFF044400)
-      val gray5 = androidx.compose.ui.graphics.Color(0xFF054400)
-      val gray6 = androidx.compose.ui.graphics.Color(0xFF064400)
-      val gray7 = androidx.compose.ui.graphics.Color(0xFF074400)
-      val gray8 = androidx.compose.ui.graphics.Color(0xFF084400)
-      val gray9 = androidx.compose.ui.graphics.Color(0xFF094400)
-      val gray10 = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val gray11 = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val gray12 = androidx.compose.ui.graphics.Color(0xFF0C4400)
-      val bg = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val panelSolid = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val panelTranslucent = androidx.compose.ui.graphics.Color(0xFF0E4400)
-      val surface = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val overlay = androidx.compose.ui.graphics.Color(0xFF124400)
+      val accent1 = Tokens.Color.CrimsonLight._1
+      val accent2 = Tokens.Color.CrimsonLight._2
+      val accent3 = Tokens.Color.CrimsonLight._3
+      val accent4 = Tokens.Color.CrimsonLight._4
+      val accent5 = Tokens.Color.CrimsonLight._5
+      val accent6 = Tokens.Color.CrimsonLight._6
+      val accent7 = Tokens.Color.CrimsonLight._7
+      val accent8 = Tokens.Color.CrimsonLight._8
+      val accent9 = Tokens.Color.CrimsonLight._9
+      val accent10 = Tokens.Color.CrimsonLight._10
+      val accent11 = Tokens.Color.CrimsonLight._11
+      val accent12 = Tokens.Color.CrimsonLight._12
+      val gray1 = Tokens.Color.NeutralLight._1
+      val gray2 = Tokens.Color.NeutralLight._2
+      val gray3 = Tokens.Color.NeutralLight._3
+      val gray4 = Tokens.Color.NeutralLight._4
+      val gray5 = Tokens.Color.NeutralLight._5
+      val gray6 = Tokens.Color.NeutralLight._6
+      val gray7 = Tokens.Color.NeutralLight._7
+      val gray8 = Tokens.Color.NeutralLight._8
+      val gray9 = Tokens.Color.NeutralLight._9
+      val gray10 = Tokens.Color.NeutralLight._10
+      val gray11 = Tokens.Color.NeutralLight._11
+      val gray12 = Tokens.Color.NeutralLight._12
+      val bg = Tokens.Color.Base.white
+      val panelSolid = Tokens.Color.Base.white
+      val panelTranslucent = Tokens.Color.NeutralLight.a2
+      val surface = Tokens.Color.Base.white
+      val overlay = Tokens.Color.NeutralLight.a6
     }
     object Dark {
-      val accent1 = androidx.compose.ui.graphics.Color(0xFF014400)
-      val accent2 = androidx.compose.ui.graphics.Color(0xFF024400)
-      val accent3 = androidx.compose.ui.graphics.Color(0xFF034400)
-      val accent4 = androidx.compose.ui.graphics.Color(0xFF044400)
-      val accent5 = androidx.compose.ui.graphics.Color(0xFF054400)
-      val accent6 = androidx.compose.ui.graphics.Color(0xFF064400)
-      val accent7 = androidx.compose.ui.graphics.Color(0xFF074400)
-      val accent8 = androidx.compose.ui.graphics.Color(0xFF084400)
-      val accent9 = androidx.compose.ui.graphics.Color(0xFF094400)
-      val accent10 = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val accent11 = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val accent12 = androidx.compose.ui.graphics.Color(0xFF0C4400)
-      val gray1 = androidx.compose.ui.graphics.Color(0xFF014400)
-      val gray2 = androidx.compose.ui.graphics.Color(0xFF024400)
-      val gray3 = androidx.compose.ui.graphics.Color(0xFF034400)
-      val gray4 = androidx.compose.ui.graphics.Color(0xFF044400)
-      val gray5 = androidx.compose.ui.graphics.Color(0xFF054400)
-      val gray6 = androidx.compose.ui.graphics.Color(0xFF064400)
-      val gray7 = androidx.compose.ui.graphics.Color(0xFF074400)
-      val gray8 = androidx.compose.ui.graphics.Color(0xFF084400)
-      val gray9 = androidx.compose.ui.graphics.Color(0xFF094400)
-      val gray10 = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val gray11 = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val gray12 = androidx.compose.ui.graphics.Color(0xFF0C4400)
-      val bg = androidx.compose.ui.graphics.Color(0xFF014400)
-      val panelSolid = androidx.compose.ui.graphics.Color(0xFF024400)
-      val panelTranslucent = androidx.compose.ui.graphics.Color(0xFF0E4400)
-      val surface = androidx.compose.ui.graphics.Color(0xFF014400)
-      val overlay = androidx.compose.ui.graphics.Color(0xFF124400)
+      val accent1 = Tokens.Color.CrimsonDark._1
+      val accent2 = Tokens.Color.CrimsonDark._2
+      val accent3 = Tokens.Color.CrimsonDark._3
+      val accent4 = Tokens.Color.CrimsonDark._4
+      val accent5 = Tokens.Color.CrimsonDark._5
+      val accent6 = Tokens.Color.CrimsonDark._6
+      val accent7 = Tokens.Color.CrimsonDark._7
+      val accent8 = Tokens.Color.CrimsonDark._8
+      val accent9 = Tokens.Color.CrimsonDark._9
+      val accent10 = Tokens.Color.CrimsonDark._10
+      val accent11 = Tokens.Color.CrimsonDark._11
+      val accent12 = Tokens.Color.CrimsonDark._12
+      val gray1 = Tokens.Color.NeutralDark._1
+      val gray2 = Tokens.Color.NeutralDark._2
+      val gray3 = Tokens.Color.NeutralDark._3
+      val gray4 = Tokens.Color.NeutralDark._4
+      val gray5 = Tokens.Color.NeutralDark._5
+      val gray6 = Tokens.Color.NeutralDark._6
+      val gray7 = Tokens.Color.NeutralDark._7
+      val gray8 = Tokens.Color.NeutralDark._8
+      val gray9 = Tokens.Color.NeutralDark._9
+      val gray10 = Tokens.Color.NeutralDark._10
+      val gray11 = Tokens.Color.NeutralDark._11
+      val gray12 = Tokens.Color.NeutralDark._12
+      val bg = Tokens.Color.NeutralDark._1
+      val panelSolid = Tokens.Color.NeutralDark._2
+      val panelTranslucent = Tokens.Color.NeutralDark.a2
+      val surface = Tokens.Color.NeutralDark._1
+      val overlay = Tokens.Color.NeutralDark.a6
     }
   }
 }
@@ -1594,66 +1594,66 @@ enum Tokens {
   }
   enum Theme {
     enum Light {
-      static let accent1 = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let accent2 = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let accent3 = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let accent4 = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-      static let accent5 = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let accent6 = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let accent7 = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-      static let accent8 = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let accent9 = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let accent10 = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let accent11 = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let accent12 = SwiftUI.Color(red: 0.0471, green: 0.2667, blue: 0.0)
-      static let gray1 = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let gray2 = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let gray3 = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let gray4 = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-      static let gray5 = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let gray6 = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let gray7 = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-      static let gray8 = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let gray9 = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let gray10 = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let gray11 = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let gray12 = SwiftUI.Color(red: 0.0471, green: 0.2667, blue: 0.0)
-      static let bg = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let panelSolid = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let panelTranslucent = SwiftUI.Color(red: 0.0549, green: 0.2667, blue: 0.0)
-      static let surface = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let overlay = SwiftUI.Color(red: 0.0706, green: 0.2667, blue: 0.0)
+      static let accent1 = Tokens.Color.CrimsonLight._1
+      static let accent2 = Tokens.Color.CrimsonLight._2
+      static let accent3 = Tokens.Color.CrimsonLight._3
+      static let accent4 = Tokens.Color.CrimsonLight._4
+      static let accent5 = Tokens.Color.CrimsonLight._5
+      static let accent6 = Tokens.Color.CrimsonLight._6
+      static let accent7 = Tokens.Color.CrimsonLight._7
+      static let accent8 = Tokens.Color.CrimsonLight._8
+      static let accent9 = Tokens.Color.CrimsonLight._9
+      static let accent10 = Tokens.Color.CrimsonLight._10
+      static let accent11 = Tokens.Color.CrimsonLight._11
+      static let accent12 = Tokens.Color.CrimsonLight._12
+      static let gray1 = Tokens.Color.NeutralLight._1
+      static let gray2 = Tokens.Color.NeutralLight._2
+      static let gray3 = Tokens.Color.NeutralLight._3
+      static let gray4 = Tokens.Color.NeutralLight._4
+      static let gray5 = Tokens.Color.NeutralLight._5
+      static let gray6 = Tokens.Color.NeutralLight._6
+      static let gray7 = Tokens.Color.NeutralLight._7
+      static let gray8 = Tokens.Color.NeutralLight._8
+      static let gray9 = Tokens.Color.NeutralLight._9
+      static let gray10 = Tokens.Color.NeutralLight._10
+      static let gray11 = Tokens.Color.NeutralLight._11
+      static let gray12 = Tokens.Color.NeutralLight._12
+      static let bg = Tokens.Color.Base.white
+      static let panelSolid = Tokens.Color.Base.white
+      static let panelTranslucent = Tokens.Color.NeutralLight.a2
+      static let surface = Tokens.Color.Base.white
+      static let overlay = Tokens.Color.NeutralLight.a6
     }
     enum Dark {
-      static let accent1 = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let accent2 = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let accent3 = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let accent4 = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-      static let accent5 = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let accent6 = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let accent7 = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-      static let accent8 = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let accent9 = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let accent10 = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let accent11 = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let accent12 = SwiftUI.Color(red: 0.0471, green: 0.2667, blue: 0.0)
-      static let gray1 = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let gray2 = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let gray3 = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let gray4 = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-      static let gray5 = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let gray6 = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let gray7 = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-      static let gray8 = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let gray9 = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let gray10 = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let gray11 = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let gray12 = SwiftUI.Color(red: 0.0471, green: 0.2667, blue: 0.0)
-      static let bg = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let panelSolid = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let panelTranslucent = SwiftUI.Color(red: 0.0549, green: 0.2667, blue: 0.0)
-      static let surface = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let overlay = SwiftUI.Color(red: 0.0706, green: 0.2667, blue: 0.0)
+      static let accent1 = Tokens.Color.CrimsonDark._1
+      static let accent2 = Tokens.Color.CrimsonDark._2
+      static let accent3 = Tokens.Color.CrimsonDark._3
+      static let accent4 = Tokens.Color.CrimsonDark._4
+      static let accent5 = Tokens.Color.CrimsonDark._5
+      static let accent6 = Tokens.Color.CrimsonDark._6
+      static let accent7 = Tokens.Color.CrimsonDark._7
+      static let accent8 = Tokens.Color.CrimsonDark._8
+      static let accent9 = Tokens.Color.CrimsonDark._9
+      static let accent10 = Tokens.Color.CrimsonDark._10
+      static let accent11 = Tokens.Color.CrimsonDark._11
+      static let accent12 = Tokens.Color.CrimsonDark._12
+      static let gray1 = Tokens.Color.NeutralDark._1
+      static let gray2 = Tokens.Color.NeutralDark._2
+      static let gray3 = Tokens.Color.NeutralDark._3
+      static let gray4 = Tokens.Color.NeutralDark._4
+      static let gray5 = Tokens.Color.NeutralDark._5
+      static let gray6 = Tokens.Color.NeutralDark._6
+      static let gray7 = Tokens.Color.NeutralDark._7
+      static let gray8 = Tokens.Color.NeutralDark._8
+      static let gray9 = Tokens.Color.NeutralDark._9
+      static let gray10 = Tokens.Color.NeutralDark._10
+      static let gray11 = Tokens.Color.NeutralDark._11
+      static let gray12 = Tokens.Color.NeutralDark._12
+      static let bg = Tokens.Color.NeutralDark._1
+      static let panelSolid = Tokens.Color.NeutralDark._2
+      static let panelTranslucent = Tokens.Color.NeutralDark.a2
+      static let surface = Tokens.Color.NeutralDark._1
+      static let overlay = Tokens.Color.NeutralDark.a6
     }
   }
 }
@@ -1724,17 +1724,19 @@ object Tokens {
     }
   }
   val radius = 10.0f
-  val radiusNone = 0.0f
-  val radiusSm = 6.0f
-  val radiusMd = 8.0f
-  val radiusLg = Tokens.radius
-  val radiusXl = 14.0f
-  val radius2xl = 18.0f
-  val radius3xl = 22.0f
-  val radius4xl = 26.0f
+  object Radius {
+    val none = 0.0f
+    val sm = 6.0f
+    val md = 8.0f
+    val lg = Tokens.radius
+    val xl = 14.0f
+    val _2xl = 18.0f
+    val _3xl = 22.0f
+    val _4xl = 26.0f
+  }
   object Spacing {
     val _0 = 0.0f
-    val _1 = 4.0f
+    val _1 = Tokens.spacing
     val _2 = 8.0f
     val _3 = 12.0f
     val _4 = 16.0f
@@ -1744,12 +1746,13 @@ object Tokens {
     val _16 = 64.0f
     val _24 = 96.0f
     val _32 = 128.0f
+    val _48 = 192.0f
     val _64 = 256.0f
   }
+  val spacing = 4.0f
   object BorderWidth {
     val border = 1.0f
   }
-  val font = "Inter, ui-sans-serif, system-ui, sans-serif"
   object Text {
     object Xs {
       val fontSize = 12.0f
@@ -1777,48 +1780,49 @@ object Tokens {
     val medium = 500.0f
     val bold = 600.0f
   }
+  val fontSans = "Inter, ui-sans-serif, system-ui, sans-serif"
   object Theme {
     object Light {
-      val background = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val foreground = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val card = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val cardForeground = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val popover = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val popoverForeground = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val primary = androidx.compose.ui.graphics.Color(0xFF074400)
-      val primaryForeground = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val secondary = androidx.compose.ui.graphics.Color(0xFF024400)
-      val secondaryForeground = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val muted = androidx.compose.ui.graphics.Color(0xFF024400)
-      val mutedForeground = androidx.compose.ui.graphics.Color(0xFF064400)
-      val accent = androidx.compose.ui.graphics.Color(0xFF024400)
-      val accentForeground = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val destructive = androidx.compose.ui.graphics.Color(0xFF074400)
-      val destructiveForeground = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val border = androidx.compose.ui.graphics.Color(0xFF034400)
-      val input = androidx.compose.ui.graphics.Color(0xFF034400)
-      val ring = androidx.compose.ui.graphics.Color(0xFF064400)
+      val background = Tokens.Color.Base.white
+      val foreground = Tokens.Color.Neutral._950
+      val card = Tokens.Color.Base.white
+      val cardForeground = Tokens.Color.Neutral._950
+      val popover = Tokens.Color.Base.white
+      val popoverForeground = Tokens.Color.Neutral._950
+      val primary = Tokens.Color.Pink._600
+      val primaryForeground = Tokens.Color.Base.white
+      val secondary = Tokens.Color.Neutral._100
+      val secondaryForeground = Tokens.Color.Neutral._900
+      val muted = Tokens.Color.Neutral._100
+      val mutedForeground = Tokens.Color.Neutral._500
+      val accent = Tokens.Color.Neutral._100
+      val accentForeground = Tokens.Color.Neutral._900
+      val destructive = Tokens.Color.Pink._600
+      val destructiveForeground = Tokens.Color.Base.white
+      val border = Tokens.Color.Neutral._200
+      val input = Tokens.Color.Neutral._200
+      val ring = Tokens.Color.Pink._500
     }
     object Dark {
-      val background = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val foreground = androidx.compose.ui.graphics.Color(0xFF014400)
-      val card = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val cardForeground = androidx.compose.ui.graphics.Color(0xFF014400)
-      val popover = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val popoverForeground = androidx.compose.ui.graphics.Color(0xFF014400)
-      val primary = androidx.compose.ui.graphics.Color(0xFF054400)
-      val primaryForeground = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val secondary = androidx.compose.ui.graphics.Color(0xFF094400)
-      val secondaryForeground = androidx.compose.ui.graphics.Color(0xFF014400)
-      val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-      val mutedForeground = androidx.compose.ui.graphics.Color(0xFF054400)
-      val accent = androidx.compose.ui.graphics.Color(0xFF094400)
-      val accentForeground = androidx.compose.ui.graphics.Color(0xFF014400)
-      val destructive = androidx.compose.ui.graphics.Color(0xFF054400)
-      val destructiveForeground = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val border = androidx.compose.ui.graphics.Color(0xFF094400)
-      val input = androidx.compose.ui.graphics.Color(0xFF094400)
-      val ring = androidx.compose.ui.graphics.Color(0xFF064400)
+      val background = Tokens.Color.Neutral._950
+      val foreground = Tokens.Color.Neutral._50
+      val card = Tokens.Color.Neutral._900
+      val cardForeground = Tokens.Color.Neutral._50
+      val popover = Tokens.Color.Neutral._900
+      val popoverForeground = Tokens.Color.Neutral._50
+      val primary = Tokens.Color.Pink._400
+      val primaryForeground = Tokens.Color.Base.white
+      val secondary = Tokens.Color.Neutral._800
+      val secondaryForeground = Tokens.Color.Neutral._50
+      val muted = Tokens.Color.Neutral._800
+      val mutedForeground = Tokens.Color.Neutral._400
+      val accent = Tokens.Color.Neutral._800
+      val accentForeground = Tokens.Color.Neutral._50
+      val destructive = Tokens.Color.Pink._400
+      val destructiveForeground = Tokens.Color.Base.white
+      val border = Tokens.Color.Neutral._800
+      val input = Tokens.Color.Neutral._800
+      val ring = Tokens.Color.Pink._500
     }
   }
 }
@@ -1891,17 +1895,19 @@ enum Tokens {
     }
   }
   static let radius = 10.0
-  static let radiusNone = 0.0
-  static let radiusSm = 6.0
-  static let radiusMd = 8.0
-  static let radiusLg = Tokens.radius
-  static let radiusXl = 14.0
-  static let radius2xl = 18.0
-  static let radius3xl = 22.0
-  static let radius4xl = 26.0
+  enum Radius {
+    static let none = 0.0
+    static let sm = 6.0
+    static let md = 8.0
+    static let lg = Tokens.radius
+    static let xl = 14.0
+    static let _2xl = 18.0
+    static let _3xl = 22.0
+    static let _4xl = 26.0
+  }
   enum Spacing {
     static let _0 = 0.0
-    static let _1 = 4.0
+    static let _1 = Tokens.spacing
     static let _2 = 8.0
     static let _3 = 12.0
     static let _4 = 16.0
@@ -1911,12 +1917,13 @@ enum Tokens {
     static let _16 = 64.0
     static let _24 = 96.0
     static let _32 = 128.0
+    static let _48 = 192.0
     static let _64 = 256.0
   }
+  static let spacing = 4.0
   enum BorderWidth {
     static let border = 1.0
   }
-  static let font = "Inter, ui-sans-serif, system-ui, sans-serif"
   enum Text {
     enum Xs {
       static let fontSize = 12.0
@@ -1944,48 +1951,49 @@ enum Tokens {
     static let medium = 500.0
     static let bold = 600.0
   }
+  static let fontSans = "Inter, ui-sans-serif, system-ui, sans-serif"
   enum Theme {
     enum Light {
-      static let background = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let foreground = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let card = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let cardForeground = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let popover = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let popoverForeground = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let primary = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-      static let primaryForeground = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let secondary = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let secondaryForeground = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let muted = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let mutedForeground = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let accent = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let accentForeground = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let destructive = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-      static let destructiveForeground = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let border = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let input = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let ring = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
+      static let background = Tokens.Color.Base.white
+      static let foreground = Tokens.Color.Neutral._950
+      static let card = Tokens.Color.Base.white
+      static let cardForeground = Tokens.Color.Neutral._950
+      static let popover = Tokens.Color.Base.white
+      static let popoverForeground = Tokens.Color.Neutral._950
+      static let primary = Tokens.Color.Pink._600
+      static let primaryForeground = Tokens.Color.Base.white
+      static let secondary = Tokens.Color.Neutral._100
+      static let secondaryForeground = Tokens.Color.Neutral._900
+      static let muted = Tokens.Color.Neutral._100
+      static let mutedForeground = Tokens.Color.Neutral._500
+      static let accent = Tokens.Color.Neutral._100
+      static let accentForeground = Tokens.Color.Neutral._900
+      static let destructive = Tokens.Color.Pink._600
+      static let destructiveForeground = Tokens.Color.Base.white
+      static let border = Tokens.Color.Neutral._200
+      static let input = Tokens.Color.Neutral._200
+      static let ring = Tokens.Color.Pink._500
     }
     enum Dark {
-      static let background = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let foreground = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let card = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let cardForeground = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let popover = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let popoverForeground = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let primary = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let primaryForeground = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let secondary = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let secondaryForeground = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let mutedForeground = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let accent = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let accentForeground = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let destructive = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let destructiveForeground = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let border = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let input = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let ring = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
+      static let background = Tokens.Color.Neutral._950
+      static let foreground = Tokens.Color.Neutral._50
+      static let card = Tokens.Color.Neutral._900
+      static let cardForeground = Tokens.Color.Neutral._50
+      static let popover = Tokens.Color.Neutral._900
+      static let popoverForeground = Tokens.Color.Neutral._50
+      static let primary = Tokens.Color.Pink._400
+      static let primaryForeground = Tokens.Color.Base.white
+      static let secondary = Tokens.Color.Neutral._800
+      static let secondaryForeground = Tokens.Color.Neutral._50
+      static let muted = Tokens.Color.Neutral._800
+      static let mutedForeground = Tokens.Color.Neutral._400
+      static let accent = Tokens.Color.Neutral._800
+      static let accentForeground = Tokens.Color.Neutral._50
+      static let destructive = Tokens.Color.Pink._400
+      static let destructiveForeground = Tokens.Color.Base.white
+      static let border = Tokens.Color.Neutral._800
+      static let input = Tokens.Color.Neutral._800
+      static let ring = Tokens.Color.Pink._500
     }
   }
 }
@@ -2056,99 +2064,348 @@ object Tokens {
     }
   }
   val radius = 10.0f
-  val radiusNone = 0.0f
-  val radiusSm = 6.0f
-  val radiusMd = 8.0f
-  val radiusLg = Tokens.radius
-  val radiusXl = 14.0f
-  val radius2xl = 18.0f
-  val radius3xl = 22.0f
-  val radius4xl = 26.0f
+  object Radius {
+    val none = 0.0f
+    val sm = 6.0f
+    val md = 8.0f
+    val lg = Tokens.radius
+    val xl = 14.0f
+    val _2xl = 18.0f
+    val _3xl = 22.0f
+    val _4xl = 26.0f
+  }
+  object Spacing {
+    val _0 = 0.0f
+    val _1 = Tokens.spacing
+    val _2 = 8.0f
+    val _3 = 12.0f
+    val _4 = 16.0f
+    val _6 = 24.0f
+    val _8 = 32.0f
+    val _12 = 48.0f
+    val _16 = 64.0f
+    val _24 = 96.0f
+    val _32 = 128.0f
+    val _48 = 192.0f
+    val _64 = 256.0f
+  }
+  val spacing = 4.0f
   object BorderWidth {
     val border = 1.0f
   }
-  val font = "Inter, ui-sans-serif, system-ui, sans-serif"
   object FontWeight {
     val normal = 400.0f
     val medium = 500.0f
     val bold = 600.0f
   }
+  val fontSans = "Inter, ui-sans-serif, system-ui, sans-serif"
   object Scheme {
-    val primaryLight = androidx.compose.ui.graphics.Color(0xFF074400)
-    val primaryDark = androidx.compose.ui.graphics.Color(0xFF054400)
-    val primaryForeground = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-    val dimmedLight = androidx.compose.ui.graphics.Color(0xFF014400)
-    val dimmedDark = androidx.compose.ui.graphics.Color(0xFF0A4400)
-    val dimmedForegroundLight = androidx.compose.ui.graphics.Color(0xFF084400)
-    val dimmedForegroundDark = androidx.compose.ui.graphics.Color(0xFF054400)
-    val mutedLight = androidx.compose.ui.graphics.Color(0xFF024400)
-    val mutedDark = androidx.compose.ui.graphics.Color(0xFF094400)
-    val mutedForegroundLight = androidx.compose.ui.graphics.Color(0xFF094400)
-    val mutedForegroundDark = androidx.compose.ui.graphics.Color(0xFF054400)
-    val elevatedLight = androidx.compose.ui.graphics.Color(0xFF034400)
-    val elevatedDark = androidx.compose.ui.graphics.Color(0xFF084400)
-    val elevatedForegroundLight = androidx.compose.ui.graphics.Color(0xFF0A4400)
-    val elevatedForegroundDark = androidx.compose.ui.graphics.Color(0xFF044400)
-    val highlightedLight = androidx.compose.ui.graphics.Color(0xFF044400)
-    val highlightedDark = androidx.compose.ui.graphics.Color(0xFF074400)
-    val highlightedForeground = androidx.compose.ui.graphics.Color(0xFF0B4400)
+    val primaryLight = Tokens.Color.Pink._600
+    val primaryDark = Tokens.Color.Pink._400
+    val primaryForeground = Tokens.Color.Base.white
+    val dimmedLight = Tokens.Color.Pink._50
+    val dimmedDark = Tokens.Color.Pink._900
+    val dimmedForegroundLight = Tokens.Color.Pink._700
+    val dimmedForegroundDark = Tokens.Color.Pink._400
+    val mutedLight = Tokens.Color.Pink._100
+    val mutedDark = Tokens.Color.Pink._800
+    val mutedForegroundLight = Tokens.Color.Pink._800
+    val mutedForegroundDark = Tokens.Color.Pink._400
+    val elevatedLight = Tokens.Color.Pink._200
+    val elevatedDark = Tokens.Color.Pink._700
+    val elevatedForegroundLight = Tokens.Color.Pink._900
+    val elevatedForegroundDark = Tokens.Color.Pink._300
+    val highlightedLight = Tokens.Color.Pink._300
+    val highlightedDark = Tokens.Color.Pink._600
+    val highlightedForeground = Tokens.Color.Pink._950
+    object Pink {
+      val primaryLight = Tokens.Color.Pink._600
+      val primaryDark = Tokens.Color.Pink._400
+      val primaryForeground = Tokens.Color.Base.white
+      val dimmedLight = Tokens.Color.Pink._50
+      val dimmedDark = Tokens.Color.Pink._900
+      val dimmedForegroundLight = Tokens.Color.Pink._700
+      val dimmedForegroundDark = Tokens.Color.Pink._400
+      val mutedLight = Tokens.Color.Pink._100
+      val mutedDark = Tokens.Color.Pink._800
+      val mutedForegroundLight = Tokens.Color.Pink._800
+      val mutedForegroundDark = Tokens.Color.Pink._400
+      val elevatedLight = Tokens.Color.Pink._200
+      val elevatedDark = Tokens.Color.Pink._700
+      val elevatedForegroundLight = Tokens.Color.Pink._900
+      val elevatedForegroundDark = Tokens.Color.Pink._300
+      val highlightedLight = Tokens.Color.Pink._300
+      val highlightedDark = Tokens.Color.Pink._600
+      val highlightedForeground = Tokens.Color.Pink._950
+    }
+    object Neutral {
+      val primaryLight = Tokens.Color.Neutral._600
+      val primaryDark = Tokens.Color.Neutral._400
+      val primaryForeground = Tokens.Color.Base.white
+      val dimmedLight = Tokens.Color.Neutral._50
+      val dimmedDark = Tokens.Color.Neutral._900
+      val dimmedForegroundLight = Tokens.Color.Neutral._700
+      val dimmedForegroundDark = Tokens.Color.Neutral._400
+      val mutedLight = Tokens.Color.Neutral._100
+      val mutedDark = Tokens.Color.Neutral._800
+      val mutedForegroundLight = Tokens.Color.Neutral._800
+      val mutedForegroundDark = Tokens.Color.Neutral._400
+      val elevatedLight = Tokens.Color.Neutral._200
+      val elevatedDark = Tokens.Color.Neutral._700
+      val elevatedForegroundLight = Tokens.Color.Neutral._900
+      val elevatedForegroundDark = Tokens.Color.Neutral._300
+      val highlightedLight = Tokens.Color.Neutral._300
+      val highlightedDark = Tokens.Color.Neutral._600
+      val highlightedForeground = Tokens.Color.Neutral._950
+    }
+    object Red {
+      val primaryLight = Tokens.Color.Red._600
+      val primaryDark = Tokens.Color.Red._400
+      val primaryForeground = Tokens.Color.Base.white
+      val dimmedLight = Tokens.Color.Red._50
+      val dimmedDark = Tokens.Color.Red._900
+      val dimmedForegroundLight = Tokens.Color.Red._700
+      val dimmedForegroundDark = Tokens.Color.Red._400
+      val mutedLight = Tokens.Color.Red._100
+      val mutedDark = Tokens.Color.Red._800
+      val mutedForegroundLight = Tokens.Color.Red._800
+      val mutedForegroundDark = Tokens.Color.Red._400
+      val elevatedLight = Tokens.Color.Red._200
+      val elevatedDark = Tokens.Color.Red._700
+      val elevatedForegroundLight = Tokens.Color.Red._900
+      val elevatedForegroundDark = Tokens.Color.Red._300
+      val highlightedLight = Tokens.Color.Red._300
+      val highlightedDark = Tokens.Color.Red._600
+      val highlightedForeground = Tokens.Color.Red._950
+    }
+    object Crimson {
+      val primaryLight = Tokens.Color.Crimson._600
+      val primaryDark = Tokens.Color.Crimson._400
+      val primaryForeground = Tokens.Color.Base.white
+      val dimmedLight = Tokens.Color.Crimson._50
+      val dimmedDark = Tokens.Color.Crimson._900
+      val dimmedForegroundLight = Tokens.Color.Crimson._700
+      val dimmedForegroundDark = Tokens.Color.Crimson._400
+      val mutedLight = Tokens.Color.Crimson._100
+      val mutedDark = Tokens.Color.Crimson._800
+      val mutedForegroundLight = Tokens.Color.Crimson._800
+      val mutedForegroundDark = Tokens.Color.Crimson._400
+      val elevatedLight = Tokens.Color.Crimson._200
+      val elevatedDark = Tokens.Color.Crimson._700
+      val elevatedForegroundLight = Tokens.Color.Crimson._900
+      val elevatedForegroundDark = Tokens.Color.Crimson._300
+      val highlightedLight = Tokens.Color.Crimson._300
+      val highlightedDark = Tokens.Color.Crimson._600
+      val highlightedForeground = Tokens.Color.Crimson._950
+    }
   }
   object Theme {
     object Light {
-      val background = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val foreground = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val card = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val cardForeground = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val popover = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val popoverForeground = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val secondary = androidx.compose.ui.graphics.Color(0xFF024400)
-      val secondaryForeground = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val muted = androidx.compose.ui.graphics.Color(0xFF024400)
-      val mutedForeground = androidx.compose.ui.graphics.Color(0xFF064400)
-      val accent = androidx.compose.ui.graphics.Color(0xFF024400)
-      val accentForeground = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val destructive = androidx.compose.ui.graphics.Color(0xFF074400)
-      val destructiveForeground = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val border = androidx.compose.ui.graphics.Color(0xFF034400)
-      val input = androidx.compose.ui.graphics.Color(0xFF034400)
-      val ring = androidx.compose.ui.graphics.Color(0xFF064400)
-      val primary = androidx.compose.ui.graphics.Color(0xFF074400)
-      val dimmed = androidx.compose.ui.graphics.Color(0xFF014400)
-      val dimmedForeground = androidx.compose.ui.graphics.Color(0xFF084400)
-      val mutedScheme = androidx.compose.ui.graphics.Color(0xFF024400)
-      val mutedSchemeForeground = androidx.compose.ui.graphics.Color(0xFF094400)
-      val elevated = androidx.compose.ui.graphics.Color(0xFF034400)
-      val elevatedForeground = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val highlighted = androidx.compose.ui.graphics.Color(0xFF044400)
+      val background = Tokens.Color.Base.white
+      val foreground = Tokens.Color.Neutral._950
+      val card = Tokens.Color.Base.white
+      val cardForeground = Tokens.Color.Neutral._950
+      val popover = Tokens.Color.Base.white
+      val popoverForeground = Tokens.Color.Neutral._950
+      val secondary = Tokens.Color.Neutral._100
+      val secondaryForeground = Tokens.Color.Neutral._900
+      val muted = Tokens.Color.Neutral._100
+      val mutedForeground = Tokens.Color.Neutral._500
+      val accent = Tokens.Color.Neutral._100
+      val accentForeground = Tokens.Color.Neutral._900
+      val destructive = Tokens.Color.Pink._600
+      val destructiveForeground = Tokens.Color.Base.white
+      val border = Tokens.Color.Neutral._200
+      val input = Tokens.Color.Neutral._200
+      val ring = Tokens.Color.Pink._500
+      fun primary(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.primaryLight
+      fun dimmed(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.dimmedLight
+      fun dimmedForeground(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.dimmedForegroundLight
+      fun mutedScheme(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.mutedLight
+      fun mutedSchemeForeground(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.mutedForegroundLight
+      fun elevated(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.elevatedLight
+      fun elevatedForeground(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.elevatedForegroundLight
+      fun highlighted(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.highlightedLight
     }
     object Dark {
-      val background = androidx.compose.ui.graphics.Color(0xFF0B4400)
-      val foreground = androidx.compose.ui.graphics.Color(0xFF014400)
-      val card = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val cardForeground = androidx.compose.ui.graphics.Color(0xFF014400)
-      val popover = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val popoverForeground = androidx.compose.ui.graphics.Color(0xFF014400)
-      val secondary = androidx.compose.ui.graphics.Color(0xFF094400)
-      val secondaryForeground = androidx.compose.ui.graphics.Color(0xFF014400)
-      val muted = androidx.compose.ui.graphics.Color(0xFF094400)
-      val mutedForeground = androidx.compose.ui.graphics.Color(0xFF054400)
-      val accent = androidx.compose.ui.graphics.Color(0xFF094400)
-      val accentForeground = androidx.compose.ui.graphics.Color(0xFF014400)
-      val destructive = androidx.compose.ui.graphics.Color(0xFF054400)
-      val destructiveForeground = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-      val border = androidx.compose.ui.graphics.Color(0xFF094400)
-      val input = androidx.compose.ui.graphics.Color(0xFF094400)
-      val ring = androidx.compose.ui.graphics.Color(0xFF064400)
-      val primary = androidx.compose.ui.graphics.Color(0xFF054400)
-      val dimmed = androidx.compose.ui.graphics.Color(0xFF0A4400)
-      val dimmedForeground = androidx.compose.ui.graphics.Color(0xFF054400)
-      val mutedScheme = androidx.compose.ui.graphics.Color(0xFF094400)
-      val mutedSchemeForeground = androidx.compose.ui.graphics.Color(0xFF054400)
-      val elevated = androidx.compose.ui.graphics.Color(0xFF084400)
-      val elevatedForeground = androidx.compose.ui.graphics.Color(0xFF044400)
-      val highlighted = androidx.compose.ui.graphics.Color(0xFF074400)
+      val background = Tokens.Color.Neutral._950
+      val foreground = Tokens.Color.Neutral._50
+      val card = Tokens.Color.Neutral._900
+      val cardForeground = Tokens.Color.Neutral._50
+      val popover = Tokens.Color.Neutral._900
+      val popoverForeground = Tokens.Color.Neutral._50
+      val secondary = Tokens.Color.Neutral._800
+      val secondaryForeground = Tokens.Color.Neutral._50
+      val muted = Tokens.Color.Neutral._800
+      val mutedForeground = Tokens.Color.Neutral._400
+      val accent = Tokens.Color.Neutral._800
+      val accentForeground = Tokens.Color.Neutral._50
+      val destructive = Tokens.Color.Pink._400
+      val destructiveForeground = Tokens.Color.Base.white
+      val border = Tokens.Color.Neutral._800
+      val input = Tokens.Color.Neutral._800
+      val ring = Tokens.Color.Pink._500
+      fun primary(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.primaryDark
+      fun dimmed(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.dimmedDark
+      fun dimmedForeground(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.dimmedForegroundDark
+      fun mutedScheme(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.mutedDark
+      fun mutedSchemeForeground(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.mutedForegroundDark
+      fun elevated(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.elevatedDark
+      fun elevatedForeground(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.elevatedForegroundDark
+      fun highlighted(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.highlightedDark
     }
   }
+}
+
+enum class SchemeAxis {
+  Pink,
+  Neutral,
+  Red,
+  Crimson;
+
+  val primaryLight: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._600
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._600
+      SchemeAxis.Red -> Tokens.Color.Red._600
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._600
+    }
+
+  val primaryDark: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._400
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._400
+      SchemeAxis.Red -> Tokens.Color.Red._400
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._400
+    }
+
+  val primaryForeground: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Base.white
+      SchemeAxis.Neutral -> Tokens.Color.Base.white
+      SchemeAxis.Red -> Tokens.Color.Base.white
+      SchemeAxis.Crimson -> Tokens.Color.Base.white
+    }
+
+  val dimmedLight: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._50
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._50
+      SchemeAxis.Red -> Tokens.Color.Red._50
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._50
+    }
+
+  val dimmedDark: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._900
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._900
+      SchemeAxis.Red -> Tokens.Color.Red._900
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._900
+    }
+
+  val dimmedForegroundLight: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._700
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._700
+      SchemeAxis.Red -> Tokens.Color.Red._700
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._700
+    }
+
+  val dimmedForegroundDark: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._400
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._400
+      SchemeAxis.Red -> Tokens.Color.Red._400
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._400
+    }
+
+  val mutedLight: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._100
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._100
+      SchemeAxis.Red -> Tokens.Color.Red._100
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._100
+    }
+
+  val mutedDark: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._800
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._800
+      SchemeAxis.Red -> Tokens.Color.Red._800
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._800
+    }
+
+  val mutedForegroundLight: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._800
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._800
+      SchemeAxis.Red -> Tokens.Color.Red._800
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._800
+    }
+
+  val mutedForegroundDark: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._400
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._400
+      SchemeAxis.Red -> Tokens.Color.Red._400
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._400
+    }
+
+  val elevatedLight: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._200
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._200
+      SchemeAxis.Red -> Tokens.Color.Red._200
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._200
+    }
+
+  val elevatedDark: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._700
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._700
+      SchemeAxis.Red -> Tokens.Color.Red._700
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._700
+    }
+
+  val elevatedForegroundLight: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._900
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._900
+      SchemeAxis.Red -> Tokens.Color.Red._900
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._900
+    }
+
+  val elevatedForegroundDark: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._300
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._300
+      SchemeAxis.Red -> Tokens.Color.Red._300
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._300
+    }
+
+  val highlightedLight: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._300
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._300
+      SchemeAxis.Red -> Tokens.Color.Red._300
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._300
+    }
+
+  val highlightedDark: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._600
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._600
+      SchemeAxis.Red -> Tokens.Color.Red._600
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._600
+    }
+
+  val highlightedForeground: androidx.compose.ui.graphics.Color
+    get() = when (this) {
+      SchemeAxis.Pink -> Tokens.Color.Pink._950
+      SchemeAxis.Neutral -> Tokens.Color.Neutral._950
+      SchemeAxis.Red -> Tokens.Color.Red._950
+      SchemeAxis.Crimson -> Tokens.Color.Crimson._950
+    }
 }
 "
 `;
@@ -2219,97 +2476,364 @@ enum Tokens {
     }
   }
   static let radius = 10.0
-  static let radiusNone = 0.0
-  static let radiusSm = 6.0
-  static let radiusMd = 8.0
-  static let radiusLg = Tokens.radius
-  static let radiusXl = 14.0
-  static let radius2xl = 18.0
-  static let radius3xl = 22.0
-  static let radius4xl = 26.0
+  enum Radius {
+    static let none = 0.0
+    static let sm = 6.0
+    static let md = 8.0
+    static let lg = Tokens.radius
+    static let xl = 14.0
+    static let _2xl = 18.0
+    static let _3xl = 22.0
+    static let _4xl = 26.0
+  }
+  enum Spacing {
+    static let _0 = 0.0
+    static let _1 = Tokens.spacing
+    static let _2 = 8.0
+    static let _3 = 12.0
+    static let _4 = 16.0
+    static let _6 = 24.0
+    static let _8 = 32.0
+    static let _12 = 48.0
+    static let _16 = 64.0
+    static let _24 = 96.0
+    static let _32 = 128.0
+    static let _48 = 192.0
+    static let _64 = 256.0
+  }
+  static let spacing = 4.0
   enum BorderWidth {
     static let border = 1.0
   }
-  static let font = "Inter, ui-sans-serif, system-ui, sans-serif"
   enum FontWeight {
     static let normal = 400.0
     static let medium = 500.0
     static let bold = 600.0
   }
+  static let fontSans = "Inter, ui-sans-serif, system-ui, sans-serif"
   enum Scheme {
-    static let primaryLight = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-    static let primaryDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-    static let primaryForeground = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-    static let dimmedLight = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-    static let dimmedDark = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-    static let dimmedForegroundLight = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-    static let dimmedForegroundDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-    static let mutedLight = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-    static let mutedDark = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-    static let mutedForegroundLight = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-    static let mutedForegroundDark = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-    static let elevatedLight = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-    static let elevatedDark = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-    static let elevatedForegroundLight = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-    static let elevatedForegroundDark = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-    static let highlightedLight = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-    static let highlightedDark = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-    static let highlightedForeground = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
+    static let primaryLight = Tokens.Color.Pink._600
+    static let primaryDark = Tokens.Color.Pink._400
+    static let primaryForeground = Tokens.Color.Base.white
+    static let dimmedLight = Tokens.Color.Pink._50
+    static let dimmedDark = Tokens.Color.Pink._900
+    static let dimmedForegroundLight = Tokens.Color.Pink._700
+    static let dimmedForegroundDark = Tokens.Color.Pink._400
+    static let mutedLight = Tokens.Color.Pink._100
+    static let mutedDark = Tokens.Color.Pink._800
+    static let mutedForegroundLight = Tokens.Color.Pink._800
+    static let mutedForegroundDark = Tokens.Color.Pink._400
+    static let elevatedLight = Tokens.Color.Pink._200
+    static let elevatedDark = Tokens.Color.Pink._700
+    static let elevatedForegroundLight = Tokens.Color.Pink._900
+    static let elevatedForegroundDark = Tokens.Color.Pink._300
+    static let highlightedLight = Tokens.Color.Pink._300
+    static let highlightedDark = Tokens.Color.Pink._600
+    static let highlightedForeground = Tokens.Color.Pink._950
+    enum Pink {
+      static let primaryLight = Tokens.Color.Pink._600
+      static let primaryDark = Tokens.Color.Pink._400
+      static let primaryForeground = Tokens.Color.Base.white
+      static let dimmedLight = Tokens.Color.Pink._50
+      static let dimmedDark = Tokens.Color.Pink._900
+      static let dimmedForegroundLight = Tokens.Color.Pink._700
+      static let dimmedForegroundDark = Tokens.Color.Pink._400
+      static let mutedLight = Tokens.Color.Pink._100
+      static let mutedDark = Tokens.Color.Pink._800
+      static let mutedForegroundLight = Tokens.Color.Pink._800
+      static let mutedForegroundDark = Tokens.Color.Pink._400
+      static let elevatedLight = Tokens.Color.Pink._200
+      static let elevatedDark = Tokens.Color.Pink._700
+      static let elevatedForegroundLight = Tokens.Color.Pink._900
+      static let elevatedForegroundDark = Tokens.Color.Pink._300
+      static let highlightedLight = Tokens.Color.Pink._300
+      static let highlightedDark = Tokens.Color.Pink._600
+      static let highlightedForeground = Tokens.Color.Pink._950
+    }
+    enum Neutral {
+      static let primaryLight = Tokens.Color.Neutral._600
+      static let primaryDark = Tokens.Color.Neutral._400
+      static let primaryForeground = Tokens.Color.Base.white
+      static let dimmedLight = Tokens.Color.Neutral._50
+      static let dimmedDark = Tokens.Color.Neutral._900
+      static let dimmedForegroundLight = Tokens.Color.Neutral._700
+      static let dimmedForegroundDark = Tokens.Color.Neutral._400
+      static let mutedLight = Tokens.Color.Neutral._100
+      static let mutedDark = Tokens.Color.Neutral._800
+      static let mutedForegroundLight = Tokens.Color.Neutral._800
+      static let mutedForegroundDark = Tokens.Color.Neutral._400
+      static let elevatedLight = Tokens.Color.Neutral._200
+      static let elevatedDark = Tokens.Color.Neutral._700
+      static let elevatedForegroundLight = Tokens.Color.Neutral._900
+      static let elevatedForegroundDark = Tokens.Color.Neutral._300
+      static let highlightedLight = Tokens.Color.Neutral._300
+      static let highlightedDark = Tokens.Color.Neutral._600
+      static let highlightedForeground = Tokens.Color.Neutral._950
+    }
+    enum Red {
+      static let primaryLight = Tokens.Color.Red._600
+      static let primaryDark = Tokens.Color.Red._400
+      static let primaryForeground = Tokens.Color.Base.white
+      static let dimmedLight = Tokens.Color.Red._50
+      static let dimmedDark = Tokens.Color.Red._900
+      static let dimmedForegroundLight = Tokens.Color.Red._700
+      static let dimmedForegroundDark = Tokens.Color.Red._400
+      static let mutedLight = Tokens.Color.Red._100
+      static let mutedDark = Tokens.Color.Red._800
+      static let mutedForegroundLight = Tokens.Color.Red._800
+      static let mutedForegroundDark = Tokens.Color.Red._400
+      static let elevatedLight = Tokens.Color.Red._200
+      static let elevatedDark = Tokens.Color.Red._700
+      static let elevatedForegroundLight = Tokens.Color.Red._900
+      static let elevatedForegroundDark = Tokens.Color.Red._300
+      static let highlightedLight = Tokens.Color.Red._300
+      static let highlightedDark = Tokens.Color.Red._600
+      static let highlightedForeground = Tokens.Color.Red._950
+    }
+    enum Crimson {
+      static let primaryLight = Tokens.Color.Crimson._600
+      static let primaryDark = Tokens.Color.Crimson._400
+      static let primaryForeground = Tokens.Color.Base.white
+      static let dimmedLight = Tokens.Color.Crimson._50
+      static let dimmedDark = Tokens.Color.Crimson._900
+      static let dimmedForegroundLight = Tokens.Color.Crimson._700
+      static let dimmedForegroundDark = Tokens.Color.Crimson._400
+      static let mutedLight = Tokens.Color.Crimson._100
+      static let mutedDark = Tokens.Color.Crimson._800
+      static let mutedForegroundLight = Tokens.Color.Crimson._800
+      static let mutedForegroundDark = Tokens.Color.Crimson._400
+      static let elevatedLight = Tokens.Color.Crimson._200
+      static let elevatedDark = Tokens.Color.Crimson._700
+      static let elevatedForegroundLight = Tokens.Color.Crimson._900
+      static let elevatedForegroundDark = Tokens.Color.Crimson._300
+      static let highlightedLight = Tokens.Color.Crimson._300
+      static let highlightedDark = Tokens.Color.Crimson._600
+      static let highlightedForeground = Tokens.Color.Crimson._950
+    }
   }
   enum Theme {
     enum Light {
-      static let background = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let foreground = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let card = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let cardForeground = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let popover = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let popoverForeground = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let secondary = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let secondaryForeground = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let muted = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let mutedForeground = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let accent = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let accentForeground = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let destructive = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-      static let destructiveForeground = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let border = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let input = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let ring = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let primary = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
-      static let dimmed = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let dimmedForeground = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let mutedScheme = SwiftUI.Color(red: 0.0078, green: 0.2667, blue: 0.0)
-      static let mutedSchemeForeground = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let elevated = SwiftUI.Color(red: 0.0118, green: 0.2667, blue: 0.0)
-      static let elevatedForeground = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let highlighted = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
+      static let background = Tokens.Color.Base.white
+      static let foreground = Tokens.Color.Neutral._950
+      static let card = Tokens.Color.Base.white
+      static let cardForeground = Tokens.Color.Neutral._950
+      static let popover = Tokens.Color.Base.white
+      static let popoverForeground = Tokens.Color.Neutral._950
+      static let secondary = Tokens.Color.Neutral._100
+      static let secondaryForeground = Tokens.Color.Neutral._900
+      static let muted = Tokens.Color.Neutral._100
+      static let mutedForeground = Tokens.Color.Neutral._500
+      static let accent = Tokens.Color.Neutral._100
+      static let accentForeground = Tokens.Color.Neutral._900
+      static let destructive = Tokens.Color.Pink._600
+      static let destructiveForeground = Tokens.Color.Base.white
+      static let border = Tokens.Color.Neutral._200
+      static let input = Tokens.Color.Neutral._200
+      static let ring = Tokens.Color.Pink._500
+      static func primary(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.primaryLight }
+      static func dimmed(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.dimmedLight }
+      static func dimmedForeground(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.dimmedForegroundLight }
+      static func mutedScheme(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.mutedLight }
+      static func mutedSchemeForeground(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.mutedForegroundLight }
+      static func elevated(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.elevatedLight }
+      static func elevatedForeground(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.elevatedForegroundLight }
+      static func highlighted(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.highlightedLight }
     }
     enum Dark {
-      static let background = SwiftUI.Color(red: 0.0431, green: 0.2667, blue: 0.0)
-      static let foreground = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let card = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let cardForeground = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let popover = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let popoverForeground = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let secondary = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let secondaryForeground = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let muted = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let mutedForeground = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let accent = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let accentForeground = SwiftUI.Color(red: 0.0039, green: 0.2667, blue: 0.0)
-      static let destructive = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let destructiveForeground = SwiftUI.Color(red: 1.0, green: 1.0, blue: 1.0)
-      static let border = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let input = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let ring = SwiftUI.Color(red: 0.0235, green: 0.2667, blue: 0.0)
-      static let primary = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let dimmed = SwiftUI.Color(red: 0.0392, green: 0.2667, blue: 0.0)
-      static let dimmedForeground = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let mutedScheme = SwiftUI.Color(red: 0.0353, green: 0.2667, blue: 0.0)
-      static let mutedSchemeForeground = SwiftUI.Color(red: 0.0196, green: 0.2667, blue: 0.0)
-      static let elevated = SwiftUI.Color(red: 0.0314, green: 0.2667, blue: 0.0)
-      static let elevatedForeground = SwiftUI.Color(red: 0.0157, green: 0.2667, blue: 0.0)
-      static let highlighted = SwiftUI.Color(red: 0.0275, green: 0.2667, blue: 0.0)
+      static let background = Tokens.Color.Neutral._950
+      static let foreground = Tokens.Color.Neutral._50
+      static let card = Tokens.Color.Neutral._900
+      static let cardForeground = Tokens.Color.Neutral._50
+      static let popover = Tokens.Color.Neutral._900
+      static let popoverForeground = Tokens.Color.Neutral._50
+      static let secondary = Tokens.Color.Neutral._800
+      static let secondaryForeground = Tokens.Color.Neutral._50
+      static let muted = Tokens.Color.Neutral._800
+      static let mutedForeground = Tokens.Color.Neutral._400
+      static let accent = Tokens.Color.Neutral._800
+      static let accentForeground = Tokens.Color.Neutral._50
+      static let destructive = Tokens.Color.Pink._400
+      static let destructiveForeground = Tokens.Color.Base.white
+      static let border = Tokens.Color.Neutral._800
+      static let input = Tokens.Color.Neutral._800
+      static let ring = Tokens.Color.Pink._500
+      static func primary(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.primaryDark }
+      static func dimmed(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.dimmedDark }
+      static func dimmedForeground(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.dimmedForegroundDark }
+      static func mutedScheme(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.mutedDark }
+      static func mutedSchemeForeground(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.mutedForegroundDark }
+      static func elevated(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.elevatedDark }
+      static func elevatedForeground(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.elevatedForegroundDark }
+      static func highlighted(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.highlightedDark }
+    }
+  }
+}
+
+enum SchemeAxis {
+  case pink
+  case neutral
+  case red
+  case crimson
+
+  var primaryLight: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._600
+    case .neutral: return Tokens.Color.Neutral._600
+    case .red: return Tokens.Color.Red._600
+    case .crimson: return Tokens.Color.Crimson._600
+    }
+  }
+
+  var primaryDark: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._400
+    case .neutral: return Tokens.Color.Neutral._400
+    case .red: return Tokens.Color.Red._400
+    case .crimson: return Tokens.Color.Crimson._400
+    }
+  }
+
+  var primaryForeground: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Base.white
+    case .neutral: return Tokens.Color.Base.white
+    case .red: return Tokens.Color.Base.white
+    case .crimson: return Tokens.Color.Base.white
+    }
+  }
+
+  var dimmedLight: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._50
+    case .neutral: return Tokens.Color.Neutral._50
+    case .red: return Tokens.Color.Red._50
+    case .crimson: return Tokens.Color.Crimson._50
+    }
+  }
+
+  var dimmedDark: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._900
+    case .neutral: return Tokens.Color.Neutral._900
+    case .red: return Tokens.Color.Red._900
+    case .crimson: return Tokens.Color.Crimson._900
+    }
+  }
+
+  var dimmedForegroundLight: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._700
+    case .neutral: return Tokens.Color.Neutral._700
+    case .red: return Tokens.Color.Red._700
+    case .crimson: return Tokens.Color.Crimson._700
+    }
+  }
+
+  var dimmedForegroundDark: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._400
+    case .neutral: return Tokens.Color.Neutral._400
+    case .red: return Tokens.Color.Red._400
+    case .crimson: return Tokens.Color.Crimson._400
+    }
+  }
+
+  var mutedLight: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._100
+    case .neutral: return Tokens.Color.Neutral._100
+    case .red: return Tokens.Color.Red._100
+    case .crimson: return Tokens.Color.Crimson._100
+    }
+  }
+
+  var mutedDark: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._800
+    case .neutral: return Tokens.Color.Neutral._800
+    case .red: return Tokens.Color.Red._800
+    case .crimson: return Tokens.Color.Crimson._800
+    }
+  }
+
+  var mutedForegroundLight: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._800
+    case .neutral: return Tokens.Color.Neutral._800
+    case .red: return Tokens.Color.Red._800
+    case .crimson: return Tokens.Color.Crimson._800
+    }
+  }
+
+  var mutedForegroundDark: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._400
+    case .neutral: return Tokens.Color.Neutral._400
+    case .red: return Tokens.Color.Red._400
+    case .crimson: return Tokens.Color.Crimson._400
+    }
+  }
+
+  var elevatedLight: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._200
+    case .neutral: return Tokens.Color.Neutral._200
+    case .red: return Tokens.Color.Red._200
+    case .crimson: return Tokens.Color.Crimson._200
+    }
+  }
+
+  var elevatedDark: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._700
+    case .neutral: return Tokens.Color.Neutral._700
+    case .red: return Tokens.Color.Red._700
+    case .crimson: return Tokens.Color.Crimson._700
+    }
+  }
+
+  var elevatedForegroundLight: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._900
+    case .neutral: return Tokens.Color.Neutral._900
+    case .red: return Tokens.Color.Red._900
+    case .crimson: return Tokens.Color.Crimson._900
+    }
+  }
+
+  var elevatedForegroundDark: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._300
+    case .neutral: return Tokens.Color.Neutral._300
+    case .red: return Tokens.Color.Red._300
+    case .crimson: return Tokens.Color.Crimson._300
+    }
+  }
+
+  var highlightedLight: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._300
+    case .neutral: return Tokens.Color.Neutral._300
+    case .red: return Tokens.Color.Red._300
+    case .crimson: return Tokens.Color.Crimson._300
+    }
+  }
+
+  var highlightedDark: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._600
+    case .neutral: return Tokens.Color.Neutral._600
+    case .red: return Tokens.Color.Red._600
+    case .crimson: return Tokens.Color.Crimson._600
+    }
+  }
+
+  var highlightedForeground: SwiftUI.Color {
+    switch self {
+    case .pink: return Tokens.Color.Pink._950
+    case .neutral: return Tokens.Color.Neutral._950
+    case .red: return Tokens.Color.Red._950
+    case .crimson: return Tokens.Color.Crimson._950
     }
   }
 }

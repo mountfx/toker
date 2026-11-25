@@ -1,14 +1,15 @@
 import { camelName, createNameScope, escapeKeyword, pascalName, type NameScope } from './naming'
-import { isAliasString } from '../token'
-import type { WalkEntry } from './walk'
+import type { AxisEntries, WalkEntry } from './walk'
 
 /**
  * The code model the language emitters (SwiftUI, Kotlin) render from, built
- * from walked resolver entries: base entries nest into namespaces, and the
- * primary modifier's contexts become one namespace per context. Values are
- * baked (the construct resolved derivations; contexts resolved per input),
- * so there are no per-mode references to promote — identifiers are claimed
- * once, upfront, and references resolve through the flat semantic path.
+ * from walked resolver entries. Every axis nests modifier → context → tokens;
+ * earlier axes additionally keep their flat default-context leaves (the
+ * per-input defaults other layers reference). Identifiers are claimed once,
+ * upfront. References resolve through the flat semantic path — base leaves
+ * under their bare path, context leaves under their axis combination (a
+ * reference from within a combination resolves to that combination's token
+ * first, mirroring the resolver's per-input shadowing).
  */
 
 export interface CodeLeaf {
@@ -16,6 +17,12 @@ export interface CodeLeaf {
   path: string[]
   value: string | number | boolean | object
   type: string
+  /** this leaf's axis combination — context leaves only */
+  axisContext?: Record<string, string>
+  /** the axes this leaf's resolved value depends on (cross-axis references) */
+  dependsOn?: string[]
+  /** the axis whose selection resolves this leaf's cross-axis reference */
+  resolvesThrough?: string
   id: { single: string }
 }
 
@@ -32,16 +39,21 @@ export type CodeNode = CodeNamespace | CodeLeaf
 export interface CodeModel {
   root: CodeNamespace
   lookup(flat: string[]): CodeLeaf | undefined
+  /** context leaves across axes, later axes shadowing earlier ones */
+  lookupInCombination(from: Record<string, string>, flat: string[]): CodeLeaf | undefined
 }
 
 export function buildCodeModel(
   base: WalkEntry[],
-  primary: { name: string; contexts: { name: string; entries: WalkEntry[] }[] },
+  axes: AxisEntries[],
   warnings: string[],
   keywords: Set<string>
 ): CodeModel {
   const root: CodeNamespace = { kind: 'namespace', path: [], declared: 'Tokens', identifier: 'Tokens', children: [] }
   const lookupByFlat = new Map<string, CodeLeaf>()
+  const lookupByContext = new Map<string, CodeLeaf>()
+  const axisOrder = axes.map(a => a.name)
+  const axisDefaults: Record<string, string> = Object.fromEntries(axes.map(a => [a.name, a.default]))
 
   function ensureNamespace(parent: CodeNamespace, segment: string, path: string[]): CodeNamespace {
     const existing = parent.children.find(
@@ -53,46 +65,94 @@ export function buildCodeModel(
     return ns
   }
 
-  function addLeaf(ns: CodeNamespace, entry: WalkEntry, register: boolean): void {
-    const leaf: CodeLeaf = {
-      kind: 'leaf',
-      path: entry.path,
-      value: entry.value as string | number | boolean | object,
-      type: entry.type,
-      id: { single: '' }
-    }
-    ns.children.push(leaf)
-    if (!register) return
-    const key = entry.flat.join('.')
+  function register(leaf: CodeLeaf, flat: string, own: { axis: string; context: string } | undefined): void {
+    const key = own === undefined ? flat : `context:${own.axis}=${own.context}|${flat}`
     const existing = lookupByFlat.get(key)
     if (existing !== undefined && existing !== leaf) {
       warnings.push(`${key}: duplicate flat path — the earlier token wins for alias resolution`)
       return
     }
     lookupByFlat.set(key, leaf)
+    if (own !== undefined) {
+      // indexed under the leaf's OWN axis|context — combination lookups walk
+      // the axes of the requester's combination, later axes shadowing earlier
+      lookupByContext.set(`${own.axis}|${own.context}|${flat}`, leaf)
+    }
   }
 
-  // base entries nest by their presentation path; only base leaves
-  // participate in alias resolution — context values are baked
+  function addLeaf(ns: CodeNamespace, entry: WalkEntry, flat: string, own?: { axis: string; context: string }, combination?: Record<string, string>): void {
+    const leaf: CodeLeaf = {
+      kind: 'leaf',
+      path: entry.path,
+      value: entry.value as string | number | boolean | object,
+      type: entry.type,
+      ...(entry.dependsOn !== undefined ? { dependsOn: entry.dependsOn } : {}),
+      ...(entry.resolvesThrough !== undefined ? { resolvesThrough: entry.resolvesThrough } : {}),
+      ...(combination !== undefined ? { axisContext: combination } : {}),
+      id: { single: '' }
+    }
+    ns.children.push(leaf)
+    register(leaf, flat, own)
+  }
+
+  /** the full axis combination for a leaf of the given axis/context */
+  function combination(axisName: string, contextName: string): Record<string, string> {
+    const out: Record<string, string> = {}
+    for (const axis of axes) out[axis.name] = axis.default
+    out[axisName] = contextName
+    return out
+  }
+
+  /** nests an entry under modifier → context, skipping the modifier path segment */
+  function placeInSubtree(entry: WalkEntry, axis: AxisEntries, contextName: string, combination: Record<string, string>): void {
+    // the modifier segment must match the flat placement's stored segment
+    // (the walk prefixes entries with the Pascal modifier name); the declared
+    // forms come from claim()
+    const modifierSegment = pascalName(axis.name)
+    const modifierNs = ensureNamespace(root, modifierSegment, [modifierSegment])
+    const contextNs = ensureNamespace(modifierNs, contextName, [modifierSegment, contextName])
+    let ns = contextNs
+    for (let i = 1; i < entry.path.length - 1; i++) {
+      ns = ensureNamespace(ns, entry.path[i], [...contextNs.path, entry.path[i]])
+    }
+    addLeaf(ns, entry, entry.flat.join('.'), { axis: axis.name, context: contextName }, combination)
+  }
+
+  // pass 1 — the flat layer: sets, plus earlier axes' default-context
+  // entries (their per-input default form). The last axis's default entries
+  // live only in its default subtree (today's shape for the primary axis).
   for (const entry of base) {
+    const axis = entry.contextOf !== undefined ? axes.find(a => a.name === entry.contextOf) : undefined
+    if (axis === undefined || axis.name === axes[axes.length - 1]?.name) {
+      if (axis === undefined) {
+        let ns = root
+        for (let i = 0; i < entry.path.length - 1; i++) {
+          ns = ensureNamespace(ns, entry.path[i], entry.path.slice(0, i + 1))
+        }
+        addLeaf(ns, entry, entry.flat.join('.'))
+      }
+      continue
+    }
     let ns = root
     for (let i = 0; i < entry.path.length - 1; i++) {
       ns = ensureNamespace(ns, entry.path[i], entry.path.slice(0, i + 1))
     }
-    addLeaf(ns, entry, true)
+    addLeaf(ns, entry, entry.flat.join('.'))
   }
 
-  // the primary modifier nests modifier → context → tokens
-  const modifierNs = ensureNamespace(root, pascal(primary.name), [primary.name])
-  for (const context of primary.contexts) {
-    const contextNs = ensureNamespace(modifierNs, pascal(context.name), [primary.name, context.name])
-    for (const entry of context.entries) {
-      let ns = contextNs
-      // the first path segment repeats the modifier name — skip it
-      for (let i = 1; i < entry.path.length - 1; i++) {
-        ns = ensureNamespace(ns, entry.path[i], [...contextNs.path, entry.path[i]])
+  // pass 2 — per axis, in resolutionOrder: the default-context subtree (from
+  // the base entries of that axis), then every non-default context's subtree
+  for (const axis of axes) {
+    for (const entry of base) {
+      if (entry.contextOf === axis.name) {
+        placeInSubtree(entry, axis, axis.default, combination(axis.name, axis.default))
       }
-      addLeaf(ns, entry, false)
+    }
+    for (const mode of axis.modes) {
+      if (mode === axis.default) continue
+      for (const entry of axis.byContext[mode] ?? []) {
+        placeInSubtree(entry, axis, mode, combination(axis.name, mode))
+      }
     }
   }
 
@@ -103,6 +163,16 @@ export function buildCodeModel(
     root,
     lookup(flat: string[]): CodeLeaf | undefined {
       return lookupByFlat.get(flat.join('.'))
+    },
+    lookupInCombination(from: Record<string, string>, flat: string[]): CodeLeaf | undefined {
+      // later axes shadow earlier ones (resolutionOrder wins per input);
+      // axes absent from `from` resolve at their declared default
+      for (let i = axisOrder.length - 1; i >= 0; i--) {
+        const context = from[axisOrder[i]] ?? axisDefaults[axisOrder[i]]
+        const leaf = lookupByContext.get(`${axisOrder[i]}|${context}|${flat.join('.')}`)
+        if (leaf !== undefined) return leaf
+      }
+      return undefined
     }
   }
 }
@@ -133,15 +203,22 @@ function claim(ns: CodeNamespace, scope: NameScope, parentIdentifier: string | n
 
 /**
  * Resolves a `{dot.path}` reference to the identifier of the token it points
- * at. Only base tokens carry references — context values are baked.
+ * at. A reference from within an axis combination resolves to that
+ * combination's token first (contexts shadow the base, as the resolver's
+ * per-input flat structure does), then to the base.
  */
 export function resolveRefId(
   structure: CodeModel,
   refPath: string,
   warnings: string[],
-  label: string
+  label: string,
+  from?: Record<string, string>
 ): string | undefined {
   const segments = refPath.split('.').filter(s => s.length > 0)
+  if (from !== undefined) {
+    const contextual = structure.lookupInCombination(from, segments)
+    if (contextual !== undefined) return contextual.id.single
+  }
   const leaf = structure.lookup(segments)
   if (leaf === undefined) {
     warnings.push(`${label}: reference "{${refPath}}" does not resolve to a token — skipped`)
@@ -149,4 +226,3 @@ export function resolveRefId(
   }
   return leaf.id.single
 }
-

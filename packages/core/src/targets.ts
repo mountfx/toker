@@ -17,6 +17,8 @@ export interface SchemaTarget {
 
 interface FamilyTemplate {
   axis: string
+  /** the modifier whose contexts receive the generated tokens (default "theme") */
+  modifier?: string
   description?: string
   tokens: Record<string, Record<string, { $value: string }>>
 }
@@ -40,11 +42,31 @@ function modifierNames(doc: Record<string, unknown>): string[] {
   return Object.keys((doc.modifiers as Record<string, unknown> | undefined) ?? {})
 }
 
+/**
+ * whether the `{name}` placeholder appears in the document's functional
+ * surface — `$value` strings and object keys. Descriptions don't count:
+ * prose mentioning a role does not make the role required.
+ */
+function usesPlaceholder(doc: Record<string, unknown>, name: string): boolean {
+  const needle = `{${name}}`
+  const walk = (node: unknown): boolean => {
+    if (typeof node === 'string') return node.includes(needle)
+    if (Array.isArray(node)) return node.some(walk)
+    if (typeof node === 'object' && node !== null) {
+      return Object.entries(node).some(([key, value]) =>
+        key !== 'description' && (key.includes(needle) || walk(value))
+      )
+    }
+    return false
+  }
+  return walk(doc)
+}
+
 function target(name: string, label: string, definition: Record<string, unknown>): SchemaTarget {
   const profile = readProfile(definition)
   const mods = modifierNames(definition)
   // the first modifier is the "primary" switch; subsequent modifiers are secondary
-  const required = mods.length > 0 ? profile.roles.filter(r => JSON.stringify(definition).includes(`{${r}}`)) : []
+  const required = mods.length > 0 ? profile.roles.filter(r => usesPlaceholder(definition, r)) : []
   const optional = profile.roles.filter(r => !required.includes(r))
   return {
     name,
