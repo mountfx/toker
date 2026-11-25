@@ -68,6 +68,10 @@ export function isPointerRefValue(v: unknown): v is PointerRefValue {
   return typeof v === 'object' && v !== null && '$ref' in v
 }
 
+/** the declared scale roles (profile `scales`, §1.1) — the closed vocabulary,
+ *  one home; both the construct's validation and the targets read it */
+export const SCALE_ROLES = ['spacing', 'radius', 'type', 'font', 'font-weight'] as const
+
 /** the alias-value syntax has one home: parses a `{dot.path}` string to its path */
 export function parseAlias(v: unknown): string | undefined {
   if (typeof v !== 'string') return undefined

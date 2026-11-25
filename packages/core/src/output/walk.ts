@@ -1,4 +1,4 @@
-import { isTokenNode, isAliasString, isColorAliasValue, isPointerRefValue, colorRefSegments, tokenRefSegments, type ColorAliasValue, type TokenValue } from '../token'
+import { isTokenNode, isAliasString, isColorAliasValue, isPointerRefValue, colorRefSegments, tokenRefSegments, SCALE_ROLES, type ColorAliasValue, type TokenValue } from '../token'
 import { isColorValue, type Color } from '../color'
 import { remToPx } from '../units'
 import { resolve, expandSources, type ResolverDocument, type TokenSource } from '../resolver-doc'
@@ -51,8 +51,8 @@ export interface WalkResult {
 
 const KEY_SEP = '\u0000'
 
-/** the declared scale roles (§1.1) — closed vocabulary */
-export const SCALE_ROLES = ['spacing', 'radius', 'type', 'font', 'font-weight'] as const
+/** the declared scale roles (§1.1) — the closed vocabulary lives in token.ts */
+export { SCALE_ROLES } from '../token'
 
 /**
  * Reads the profile's `scales` declaration: set-qualified dotted group paths

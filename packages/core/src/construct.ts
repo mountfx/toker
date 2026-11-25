@@ -14,7 +14,7 @@
 import { hexToColor, mixOklab, adjustLightness, withAlpha, isHexColor, type Color, isColorValue } from './color'
 import { Parser } from 'expr-eval'
 import { deepClone } from './clone'
-import { parseAlias } from './token'
+import { parseAlias, SCALE_ROLES } from './token'
 
 export interface ConstructData {
   schemes: Record<string, string[]>
@@ -192,7 +192,7 @@ export function construct(schema: Record<string, unknown>, data: ConstructData):
 
   // ---- 2b. validate the profile's scales declaration (§1.1) ----
   const scales = (profile.scales as Record<string, unknown> | undefined) ?? {}
-  const SCALE_ROLES = new Set(['spacing', 'radius', 'type', 'font', 'font-weight'])
+  const knownRoles = new Set<string>(SCALE_ROLES)
   const resolveInSet = (sources: unknown[], segments: string[]): boolean => {
     let nodes = sources as Record<string, unknown>[]
     for (const segment of segments) {
@@ -208,8 +208,8 @@ export function construct(schema: Record<string, unknown>, data: ConstructData):
     return true
   }
   for (const [path, role] of Object.entries(scales)) {
-    if (typeof role !== 'string' || !SCALE_ROLES.has(role)) {
-      issues.push(`scales.${path}: unknown scale role ${JSON.stringify(role)} — expected one of ${[...SCALE_ROLES].join(', ')}`)
+    if (typeof role !== 'string' || !knownRoles.has(role)) {
+      issues.push(`scales.${path}: unknown scale role ${JSON.stringify(role)} — expected one of ${[...knownRoles].join(', ')}`)
       continue
     }
     const dot = path.indexOf('.')

@@ -9,5 +9,5 @@ export type { TokenNode, TokenValue, TokenLiteral, TokenExtensions, ColorAliasVa
 export type { Color, DimensionValue } from './color'
 export { isColorValue, hexToColor, isHex, isHexColor } from './color'
 export { PX_PER_REM, remToPx, pxToRem } from './units'
-export { SCALE_ROLES } from './output/walk'
+export { SCALE_ROLES } from './token'
 export { deepClone } from './clone'

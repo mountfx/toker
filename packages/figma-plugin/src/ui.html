@@ -23,7 +23,7 @@
     <label class="target-label" for="exportTarget">Target</label>
     <select id="exportTarget"></select>
     <h2>Scales</h2>
-    <p>Declare which variable groups are scales — a group mapped to a role renders in the target's idiom (an arithmetic spacing scale collapses to its base, native code derives steps from <code>root</code>). Unmapped groups render 1:1.</p>
+    <p>Pick which variable group is each scale — a group in the spacing slot renders in the target's idiom (an arithmetic spacing scale collapses to its base, native code derives steps from <code>root</code>). Unset slots render 1:1.</p>
     <div class="scales" id="scaleRows"><p class="hint">scanning…</p></div>
     <button id="export">Export tokens</button>
     <hr />
@@ -82,7 +82,10 @@
       var selectedTarget = null
       var selectedVariants = null
       var targetsListenerAttached = false
-      var scaleRoles = ['spacing', 'radius', 'type', 'font', 'font-weight']
+      // the scale SLOTS the export UI offers — the roles whose declaration is
+      // load-bearing for the targets (§4.2 collapse, §4.3 derivation); the
+      // schema profile's full role vocabulary stays schema-side
+      var scaleSlots = ['spacing', 'radius']
       var savedScales = {}
 
       function renderScaleRows(groups) {
@@ -90,28 +93,35 @@
           scaleRows.innerHTML = '<p class="hint">no variable groups found</p>'
           return
         }
+        // the reversed mapping: fixed role slots, each dropdown picks the
+        // group that fills the slot — at most one group per role, which is
+        // what the targets assume (one --spacing, one radius scale)
         scaleRows.innerHTML = ''
-        for (var i = 0; i < groups.length; i++) {
-          var group = groups[i]
-          var key = group.collection + '.' + group.path.split('/').join('.')
+        for (var s = 0; s < scaleSlots.length; s++) {
+          var role = scaleSlots[s]
           var label = document.createElement('label')
           var name = document.createElement('span')
           name.className = 'group'
-          name.textContent = group.collection + ' › ' + group.path
-          name.title = key
+          name.textContent = role + ' scale'
           var select = document.createElement('select')
-          select.dataset.key = key
+          select.dataset.role = role
           var none = document.createElement('option')
           none.value = ''
-          none.textContent = '— plain —'
+          none.textContent = '— none —'
           select.appendChild(none)
-          for (var r = 0; r < scaleRoles.length; r++) {
+          for (var i = 0; i < groups.length; i++) {
+            var group = groups[i]
+            var key = group.collection + '.' + group.path.split('/').join('.')
             var option = document.createElement('option')
-            option.value = scaleRoles[r]
-            option.textContent = scaleRoles[r]
+            option.value = key
+            option.textContent = group.collection + ' › ' + group.path
             select.appendChild(option)
           }
-          select.value = savedScales[key] || ''
+          var assigned = ''
+          for (var key in savedScales) {
+            if (savedScales[key] === role) assigned = key
+          }
+          select.value = assigned
           select.addEventListener('change', saveScales)
           label.appendChild(name)
           label.appendChild(select)
@@ -121,9 +131,9 @@
 
       function saveScales() {
         var scales = {}
-        var selects = scaleRows.querySelectorAll('select[data-key]')
+        var selects = scaleRows.querySelectorAll('select[data-role]')
         for (var i = 0; i < selects.length; i++) {
-          if (selects[i].value) scales[selects[i].dataset.key] = selects[i].value
+          if (selects[i].value) scales[selects[i].value] = selects[i].dataset.role
         }
         savedScales = scales
         parent.postMessage({ pluginMessage: { type: 'save-scales', scales: scales } }, '*')
@@ -326,7 +336,6 @@
             })
           }
         } else if (msg.type === 'scales-state') {
-          if (msg.roles) scaleRoles = msg.roles
           savedScales = msg.scales || {}
           renderScaleRows(msg.groups || [])
         } else if (msg.type === 'done') {

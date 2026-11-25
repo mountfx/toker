@@ -395,13 +395,17 @@ A figma alias is **collection-qualified** (`Collection/Variable`); the document'
 the variable name alone — export strips the collection qualifier, import re-attaches it.
 
 **The export's scales mapping**: the export tool owns its own scales configuration, authored in
-the plugin UI against the file's actual variable groups (a candidate is every proper prefix of
-a variable name) and persisted as the export tool's own plugin data. Export writes it into the
-exported document's `$extensions["dev.toker"].scales` (§1.1). **Import and export are
+the plugin UI as **role slots** — the mapping reversed: two fixed slots (the roles whose
+declaration is load-bearing for the targets, `spacing` and `radius`), each dropdown assigning
+*one* of the file's variable groups (a candidate is every proper prefix of a variable name) —
+at most one group per role, which is what the targets assume (tailwind has one `--spacing`
+namespace). Persisted as the export tool's own plugin data; export writes it into the exported
+document's `$extensions["dev.toker"].scales` (§1.1). **Import and export are
 independent tools**: the import stores nothing the export reads, and the export reads nothing
 an import stored — a figma-first file declares its scales in the export UI, a schema-first
-file carries them in its profile. Construct-side profile parts (`roles`, `palette`,
-`families`) are schema authoring artifacts; they do not round-trip through figma.
+file carries them in its profile (whose role vocabulary stays the full closed set, §1.1).
+Construct-side profile parts (`roles`, `palette`, `families`) are schema authoring artifacts;
+they do not round-trip through figma.
 
 | Figma | Document |
 | --- | --- |

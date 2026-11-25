@@ -1,5 +1,5 @@
 import type { Color } from '@toker/core'
-import { isColorValue, outputTargets, SCALE_ROLES, schemaTargets, validateResolverDocument, type ConstructData } from '@toker/core'
+import { isColorValue, outputTargets, schemaTargets, validateResolverDocument, type ConstructData } from '@toker/core'
 import { isAliasValue, isComposedValue, type FigmaAliasValue, type FigmaCollection, type FigmaOutput, type FigmaValue, type FigmaVariable, type FigmaVarType } from './figma-types'
 import { exportResolverDoc, type ExportStats } from './export'
 import { planImport, type ImportValue } from './import'
@@ -7,7 +7,7 @@ import type { ResolverDocument } from '@toker/core'
 
 /** bumps with every change — shows up in every figma notification so a stale
  * plugin session is immediately obvious */
-const BUILD = 'build-19'
+const BUILD = 'build-20'
 
 console.log('[toker]', BUILD, 'plugin code loaded')
 figma.showUI(__html__, { width: 420, height: 800 })
@@ -104,8 +104,7 @@ figma.ui.onmessage = async (msg: PluginMessage | NotifyMessage) => {
       figma.ui.postMessage({
         type: 'scales-state',
         groups,
-        scales: loadScales() ?? {},
-        roles: SCALE_ROLES
+        scales: loadScales() ?? {}
       })
     } else if (msg?.type === 'generate') {
       const target = schemaTargets.find(t => t.name === msg.target)
