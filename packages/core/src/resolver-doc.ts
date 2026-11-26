@@ -8,7 +8,7 @@
  *
  * Spec: https://www.designtokens.org/tr/2025.10/resolver/
  */
-import { deepClone } from './clone'
+import { deepClone } from './clone.ts'
 
 export const RESOLVER_VERSION = '2025.10'
 

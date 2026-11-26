@@ -1,5 +1,5 @@
-import type { ResolverDocument } from '../resolver-doc'
-import type { OutputTarget, RenderResult } from './types'
+import type { ResolverDocument } from '../resolver-doc.ts'
+import type { OutputTarget, RenderResult } from './types.ts'
 
 export const jsonTarget: OutputTarget = {
   name: 'json',

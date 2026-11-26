@@ -1,5 +1,5 @@
-import { camelName, createNameScope, escapeKeyword, pascalName, type NameScope } from './naming'
-import type { AxisEntries, WalkEntry } from './walk'
+import { camelName, createNameScope, escapeKeyword, pascalName, type NameScope } from './naming.ts'
+import type { AxisEntries, WalkEntry } from './walk.ts'
 
 /**
  * The code model the language emitters (SwiftUI, Kotlin) render from, built

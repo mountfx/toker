@@ -1,9 +1,9 @@
-import { construct, type ConstructData, type ConstructResult } from './construct'
-import shadcnDefinition from '../schema/shadcn.schema.json'
-import shadcnSchemeDefinition from '../schema/shadcn-scheme.schema.json'
-import nuxtUiDefinition from '../schema/nuxt-ui.schema.json'
-import chakraDefinition from '../schema/chakra.schema.json'
-import radixDefinition from '../schema/radix.schema.json'
+import { construct, type ConstructData, type ConstructResult } from './construct.ts'
+import shadcnDefinition from '../schema/shadcn.schema.json' with { type: 'json' }
+import shadcnSchemeDefinition from '../schema/shadcn-scheme.schema.json' with { type: 'json' }
+import nuxtUiDefinition from '../schema/nuxt-ui.schema.json' with { type: 'json' }
+import chakraDefinition from '../schema/chakra.schema.json' with { type: 'json' }
+import radixDefinition from '../schema/radix.schema.json' with { type: 'json' }
 
 export interface SchemaTarget {
   name: string

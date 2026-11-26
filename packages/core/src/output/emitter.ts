@@ -1,17 +1,17 @@
-import { isColorValue, type Color } from '../color'
-import { remToPx } from '../units'
-import { isAliasString, isColorAliasValue, colorRefSegments } from '../token'
-import { camelName, createNameScope, escapeKeyword, pascalName } from './naming'
+import { isColorValue, type Color } from '../color.ts'
+import { remToPx } from '../units.ts'
+import { isAliasString, isColorAliasValue, colorRefSegments } from '../token.ts'
+import { camelName, createNameScope, escapeKeyword, pascalName } from './naming.ts'
 import {
   buildCodeModel,
   resolveRefId,
   type CodeLeaf,
   type CodeModel,
   type CodeNamespace
-} from './code-model'
-import type { OutputTarget, RenderResult } from './types'
-import { walkResolver, type Analysis, type AxisEntries, type WalkEntry } from './walk'
-import type { ResolverDocument } from '../resolver-doc'
+} from './code-model.ts'
+import type { OutputTarget, RenderResult } from './types.ts'
+import { walkResolver, type Analysis, type AxisEntries, type WalkEntry } from './walk.ts'
+import type { ResolverDocument } from '../resolver-doc.ts'
 
 /**
  * The shared code emitter: renders a code model into namespace-nested source

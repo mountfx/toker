@@ -96,6 +96,7 @@ format and targets; `@toker/studio` is the figma plugin (all figma knowledge liv
 pnpm install
 pnpm -r build     # tsup (core) + esbuild (studio)
 pnpm -r test
+deno publish --dry-run   # from packages/core — the JSR gate for @mountfx/toker
 ```
 
 When code and spec disagree, one of them is a bug — fix both together.

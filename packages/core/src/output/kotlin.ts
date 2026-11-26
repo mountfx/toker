@@ -1,8 +1,8 @@
-import { KOTLIN_KEYWORDS, pascalName } from './naming'
-import { renderCode, type CodeLanguage } from './emitter'
-import type { OutputTarget, RenderResult } from './types'
-import type { ResolverDocument } from '../resolver-doc'
-import type { Color } from '../color'
+import { KOTLIN_KEYWORDS, pascalName } from './naming.ts'
+import { renderCode, type CodeLanguage } from './emitter.ts'
+import type { OutputTarget, RenderResult } from './types.ts'
+import type { ResolverDocument } from '../resolver-doc.ts'
+import type { Color } from '../color.ts'
 
 /**
  * Kotlin (Jetpack Compose) language descriptor: nested `object`s, `val`

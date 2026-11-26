@@ -1,11 +1,11 @@
-import { type Color } from '../color'
-import { pxToRem, remToPx } from '../units'
-import { colorToOklch } from './oklch'
-import { kebabPath, modifierNamespace } from './naming'
-import type { OutputTarget, RenderResult } from './types'
-import { walkResolver, type WalkEntry } from './walk'
-import { isAliasString, isColorAliasValue, colorRefSegments, type TokenValue } from '../token'
-import type { ResolverDocument } from '../resolver-doc'
+import { type Color } from '../color.ts'
+import { pxToRem, remToPx } from '../units.ts'
+import { colorToOklch } from './oklch.ts'
+import { kebabPath, modifierNamespace } from './naming.ts'
+import type { OutputTarget, RenderResult } from './types.ts'
+import { walkResolver, type WalkEntry } from './walk.ts'
+import { isAliasString, isColorAliasValue, colorRefSegments, type TokenValue } from '../token.ts'
+import type { ResolverDocument } from '../resolver-doc.ts'
 
 /**
  * Tailwind CSS (`globals.css`), shaped like a shadcn/ui globals.css

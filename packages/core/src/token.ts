@@ -5,7 +5,7 @@
  * the sanctioned `$extensions` payload carries provenance across the
  * figma boundary.
  */
-import { Color, DimensionValue } from './color'
+import { Color, DimensionValue } from './color.ts'
 
 export const EXT_KEY = 'dev.toker'
 

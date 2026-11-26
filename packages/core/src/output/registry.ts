@@ -1,8 +1,8 @@
-import type { OutputTarget } from './types'
-import { jsonTarget } from './json'
-import { tailwindTarget } from './tailwind'
-import { swiftuiTarget } from './swiftui'
-import { kotlinTarget } from './kotlin'
+import type { OutputTarget } from './types.ts'
+import { jsonTarget } from './json.ts'
+import { tailwindTarget } from './tailwind.ts'
+import { swiftuiTarget } from './swiftui.ts'
+import { kotlinTarget } from './kotlin.ts'
 
 /**
  * The output-target registry — every translation from a token tree into

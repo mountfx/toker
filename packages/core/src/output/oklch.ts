@@ -2,7 +2,7 @@
  * OKLCH formatting for the tailwind target (shadcn emits oklch()). Conversion
  * math lives in color.ts; this module only formats.
  */
-import { srgbToOklab, type Color } from '../color'
+import { srgbToOklab, type Color } from '../color.ts'
 
 /** rounds to 3 decimals and trims trailing zeros the way shadcn prints values */
 function format(n: number): string {

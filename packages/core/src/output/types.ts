@@ -1,4 +1,4 @@
-import type { ResolverDocument } from '../resolver-doc'
+import type { ResolverDocument } from '../resolver-doc.ts'
 
 /** one generated artifact: a filename and its full text content */
 export interface RenderedFile {

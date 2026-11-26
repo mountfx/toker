@@ -1,8 +1,8 @@
-import { SWIFT_KEYWORDS, camelName } from './naming'
-import { renderCode, type CodeLanguage } from './emitter'
-import type { OutputTarget, RenderResult } from './types'
-import type { ResolverDocument } from '../resolver-doc'
-import type { Color } from '../color'
+import { SWIFT_KEYWORDS, camelName } from './naming.ts'
+import { renderCode, type CodeLanguage } from './emitter.ts'
+import type { OutputTarget, RenderResult } from './types.ts'
+import type { ResolverDocument } from '../resolver-doc.ts'
+import type { Color } from '../color.ts'
 
 /**
  * SwiftUI language descriptor: nested `enum`s, `static let` values, computed

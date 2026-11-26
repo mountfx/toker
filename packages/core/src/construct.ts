@@ -11,10 +11,10 @@
  * 3. Evaluate math expressions and color ops → concrete values
  * 4. The output is a resolver document with concrete values everywhere
  */
-import { hexToColor, mixOklab, adjustLightness, withAlpha, isHexColor, type Color, isColorValue } from './color'
+import { hexToColor, mixOklab, adjustLightness, withAlpha, isHexColor, type Color, isColorValue } from './color.ts'
 import { Parser } from 'expr-eval'
-import { deepClone } from './clone'
-import { parseAlias, SCALE_ROLES } from './token'
+import { deepClone } from './clone.ts'
+import { parseAlias, SCALE_ROLES } from './token.ts'
 
 export interface ConstructData {
   schemes: Record<string, string[]>
