@@ -355,6 +355,36 @@ constant**:
   context per axis and calling the resolved accessors; the generated resolver functions are
   what make that bridge trivial.
 
+### 4.4 react-native (`tokens.ts`)
+
+React Native has no cascade and no variables — the idiomatic currency is plain objects selected
+at runtime through React context. The target emits framework-free TypeScript whose values are
+RN-shaped:
+
+- **The token tree** nests into `export const Tokens` by path (`Tokens.Color.Pink._50`) —
+  numbers are dp (the spec's px ≡ dp equation, §1.6; rem ×`PX_PER_REM`), colors are
+  RN-parseable strings (hex; `rgba()` when the value carries alpha), `fontWeight` renders as
+  the string form react-native's `TextStyle` expects (`'400'`).
+- **Every axis is a string-literal union + a per-case object** — `type ThemeAxis = 'light' |
+  'dark'`, `const Theme = { light: {…}, dark: {…} }`: the axis's owned paths per context,
+  references resolved per combination. A dep-ful accessor is an arrow function of the axes it
+  depends on; call sites forward the enclosing scope's axes and default the rest — resolver
+  §6 as code, the §4.3 contract in TS idiom.
+- **References survive as identifier chains** — `primary: Tokens.Color.Pink._600` — and
+  because an object literal cannot read its own members during initialization, every member
+  whose value reaches back into `Tokens` (or derives from a scale sibling) is a **getter**:
+  lazy evaluation resolves after the literal is complete. This is the JS `var()` chain.
+- **Declared scales** follow the §4.3 gate: integer-factor steps render base-relative through
+  getters (`get _2() { return this.root * 2 }`); fractional and divergent steps stay literal.
+- **Composed §7.3 colors** keep their reference via a generated `withAlpha(hex, alpha)`
+  helper — emitted only when the file uses it.
+- **Unrepresentable values warn, never silently**: gradients (component territory —
+  `expo-linear-gradient` props, not `StyleSheet`) and a shadow's Android `elevation` (no
+  token source — the iOS shadow props emit, `elevation` does not).
+- **App-side note (not generated)**: runtime switching composes through React context — one
+  context holding the selected case per axis; the per-case objects index by it, so the
+  consumption hook is one line (`const theme = Theme[useColorScheme() ?? 'light']`).
+
 ## 5. The figma boundary (Toker Studio)
 
 Figma's model has one mode axis per collection, literal values only, and no unit concept. The

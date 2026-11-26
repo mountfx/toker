@@ -5,13 +5,14 @@ import { renderJson, jsonTarget } from './json.ts'
 import { renderTailwind, tailwindTarget } from './tailwind.ts'
 import { renderSwiftUI, swiftuiTarget } from './swiftui.ts'
 import { renderKotlin, kotlinTarget } from './kotlin.ts'
+import { renderReactNative, reactNativeTarget } from './react-native.ts'
 
 /** the output manifest — for consumers that enumerate (the figma plugin's
  *  target picker, CLIs that render everything and write to each `filename`).
  *  For a statically known target, call {@linkcode render.tailwind} & co.
  *  directly. Both views compose from the same functions — they cannot
  *  drift. Adding a target is one module plus one entry here. */
-export const outputTargets: OutputTarget[] = [jsonTarget, tailwindTarget, swiftuiTarget, kotlinTarget]
+export const outputTargets: OutputTarget[] = [jsonTarget, tailwindTarget, swiftuiTarget, kotlinTarget, reactNativeTarget]
 
 /** render the document into one target's artifact — pure, a function of the
  *  document alone (§0 rule 9): no schema, no data, no input at render time.
@@ -28,6 +29,10 @@ export const render: {
   swiftui(doc: ResolverDocument): RenderResult
   /** Kotlin/Compose — `Tokens.kt`: the same axis model in Compose idiom */
   kotlin(doc: ResolverDocument): RenderResult
+  /** React Native — `tokens.ts` (§4.4): nested `const` objects (dp numbers,
+   *  RN color strings), axis selection as string-literal unions + per-case
+   *  objects, scale derivations as getters, composed colors via `withAlpha` */
+  reactNative(doc: ResolverDocument): RenderResult
   /** the document verbatim, stamped with the official resolver schema's
    *  `$schema` — this IS `tokens.json` */
   json(doc: ResolverDocument): RenderResult
@@ -35,5 +40,6 @@ export const render: {
   tailwind: renderTailwind,
   swiftui: renderSwiftUI,
   kotlin: renderKotlin,
+  reactNative: renderReactNative,
   json: renderJson
 }

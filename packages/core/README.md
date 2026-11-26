@@ -26,6 +26,7 @@ const { tokens, warnings } = resolve(document, { theme: "light" });
 const globalsCss = render.tailwind(document);   // globals.css
 const swift      = render.swiftui(document);    // Tokens.swift
 const kotlin     = render.kotlin(document);     // Tokens.kt
+const rn         = render.reactNative(document); // tokens.ts
 const tokensJson = render.json(document);       // tokens.json — the interchange verbatim
 ```
 

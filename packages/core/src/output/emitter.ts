@@ -29,8 +29,9 @@ export interface CodeLanguage {
   name: string
   filename: string
   keywords: Set<string>
-  /** the namespace keyword at every level: 'enum' (swift) | 'object' (kotlin) */
-  namespaceKind: 'enum' | 'object'
+  /** the namespace shape at every level: 'enum' (swift) | 'object' (kotlin) |
+   *  'const' (react-native — object-literal nesting, comma-separated members) */
+  namespaceKind: 'enum' | 'object' | 'const'
   header: string
   number(n: number, warnings: string[], label: string): string
   string(s: string): string
@@ -43,18 +44,54 @@ export interface CodeLanguage {
   funcDecl(name: string, params: { name: string; type: string; case: string }[], returnType: string, expr: string): string
   /** the declared name of an axis selection case (swift camelCase, kotlin PascalCase) */
   caseName(context: string): string
+  /** the default-value expression for an axis case in this language — swift
+   *  `.pink`, kotlin `SchemeAxis.pink`, react-native `'pink'`. The shared
+   *  type-qualified form compiles in both enum languages. */
+  caseExpr?(type: string, caseName: string): string
   valueDecl(name: string, expr: string): string
-  /** a per-axis enum: selection cases + one accessor per reachable token */
+  /** a per-axis enum: selection cases + one accessor per reachable token.
+   *  `deps`/`params` carry the accessor's own axis dependencies — a dep-ful
+   *  accessor is a function of those axes (its call sites forward them);
+   *  a dep-less one is a plain case property. */
   axisEnum(
     name: string,
     cases: string[],
-    accessors: { name: string; returnType: string; perCase: { case: string; expr: string }[] }[]
+    accessors: {
+      name: string
+      returnType: string
+      deps: string[]
+      params: { name: string; type: string; case: string }[]
+      perCase: { case: string; expr: string }[]
+    }[]
   ): string
+  /** the call expression for a reference through an axis. Default: the
+   *  enum-property form (`scheme.primaryLight`) — react-native overrides it:
+   *  its axis selection is a string-literal union, so the per-case object is
+   *  indexed (`Theme[theme].primary`). */
+  accessorCall?(
+    axis: { name: string; paramName: string; defaultCase: string },
+    accessor: { name: string; deps: string[] },
+    scopeAxes: string[] | undefined,
+    axisEnums: Map<string, AxisEnumBuild>
+  ): string
+  /** the base expression for a declared scale's derived step. Default: the
+   *  resolved identifier (`Tokens.Layout.Spacing.root`) — react-native
+   *  overrides it: an object literal cannot reference its own siblings
+   *  during initialization, so the step reads `this.root` inside a getter. */
+  scaleBase?(step: { factor: number; base: string }, model: CodeModel, from: Record<string, string> | undefined): string | undefined
+  /** a DTCG `fontWeight` value in the language's idiom — react-native
+   *  renders the string form (`'400'`); undefined = the numeric default */
+  fontWeight?(n: number, warnings: string[], label: string): string
+  /** appended after the axis enums when the rendered content references it
+   *  (react-native's `withAlpha` helper); null = unused, nothing appended */
+  footer?(content: string): string | null
 }
 
 interface Ctx {
   warnings: string[]
   label: string
+  /** the token's declared DTCG type — fontWeight renders per language idiom */
+  type?: string
 }
 
 export function renderCode(doc: ResolverDocument, language: CodeLanguage): RenderResult {
@@ -93,7 +130,10 @@ export function renderCode(doc: ResolverDocument, language: CodeLanguage): Rende
   }
   let content = language.header
   if (lines.length > 0) {
-    content += `\n${language.namespaceKind} Tokens {\n` + lines.join('\n') + '\n}\n'
+    // the root declaration: a keyword-namespaced type (swift/kotlin) or an
+    // object literal (react-native — its members are comma-separated)
+    const rootOpen = language.namespaceKind === 'const' ? 'export const Tokens = {' : `${language.namespaceKind} Tokens {`
+    content += `\n${rootOpen}\n` + lines.join('\n') + '\n}\n'
   }
   for (const axisEnum of axisEnums.values()) {
     const decl = language.axisEnum(
@@ -102,20 +142,30 @@ export function renderCode(doc: ResolverDocument, language: CodeLanguage): Rende
       [...axisEnum.accessors.values()].map(a => ({
         name: a.name,
         returnType: a.returnType,
+        deps: a.deps,
+        params: a.params,
         perCase: a.perCase.map(({ case: c, expr }) => ({ case: c, expr }))
       }))
     )
     content += '\n' + decl + '\n'
   }
+  const footer = language.footer?.(content) ?? null
+  if (footer !== null) content += '\n' + footer + '\n'
   return { files: [{ name: language.filename, content }], warnings }
 }
 
-interface AxisEnumBuild {
+export interface AxisEnumBuild {
   name: string
   paramName: string
   defaultCase: string
   cases: string[]
-  accessors: Map<string, { name: string; returnType: string; deps: string[]; perCase: { case: string; expr: string }[] }>
+  accessors: Map<string, {
+    name: string
+    returnType: string
+    deps: string[]
+    params: { name: string; type: string; case: string }[]
+    perCase: { case: string; expr: string }[]
+  }>
 }
 
 /**
@@ -161,7 +211,7 @@ function buildAxisEnums(
     const contexts = perContext.get(axis.name)!
 
     const accessorScope = createNameScope(warnings, name)
-    const accessors = new Map<string, { name: string; returnType: string; deps: string[]; perCase: { case: string; expr: string }[] }>()
+    const accessors = new Map<string, { name: string; returnType: string; deps: string[]; params: { name: string; type: string; case: string }[]; perCase: { case: string; expr: string }[] }>()
     // the axis's own paths, in first-seen order across its contexts
     const flats: string[] = []
     const seen = new Set<string>()
@@ -184,12 +234,7 @@ function buildAxisEnums(
         const entry = contexts.get(mode)?.get(flat)
         if (entry === undefined) continue
         entryType ??= entry.type
-        const ctx: Ctx = { warnings, label: `${axis.name}/${mode}/${flat}` }
-        if (entry.dependsOn !== undefined && entry.dependsOn.length > 0) {
-          // cyclic layering — an upstream axis referencing a downstream one;
-          // the accessor pins the default combination and says so
-          ctx.warnings.push(`${ctx.label}: references axis ${entry.dependsOn.join(', ')} — cyclic layering; the accessor pins the default combination`)
-        }
+        const ctx: Ctx = { warnings, label: `${axis.name}/${mode}/${flat}`, type: entry.type }
         const combination: Record<string, string> = { [axis.name]: mode }
         const expr = valueExpr(entry.value, model, ctx, language, out, {
           dependsOn: entry.dependsOn,
@@ -209,7 +254,17 @@ function buildAxisEnums(
         continue
       }
       const accessorName = accessorScope.claim(camelName(flat), `${axis.name}/${flat}`)
-      accessors.set(flat, { name: accessorName, returnType: language.returnType(entryType), deps: sortByOrder(signature), perCase })
+      // the accessor's own axis dependencies become its parameters — a
+      // dep-ful accessor is a function of those axes (its call sites forward
+      // them); the default for a non-forwarded dep is that axis's default
+      // context, derived from the axes list (a later-axis dep has no built
+      // enum yet — the cyclic-layering case)
+      const deps = sortByOrder(signature)
+      const params = deps.map(dep => {
+        const depDefault = axes.find(a => a.name === dep)?.default ?? ''
+        return { name: camelName(dep), type: `${pascalName(dep)}Axis`, case: language.caseName(depDefault) }
+      })
+      accessors.set(flat, { name: accessorName, returnType: language.returnType(entryType), deps, params, perCase })
     }
 
     out.set(axis.name, { name, paramName, defaultCase: defaultCase ?? '', cases, accessors })
@@ -227,7 +282,8 @@ function renderNamespace(
   axisEnums: Map<string, AxisEnumBuild>
 ): void {
   const pad = '  '.repeat(depth)
-  out.push(`${pad}${language.namespaceKind} ${ns.declared} {`)
+  const open = language.namespaceKind === 'const' ? `${ns.declared}: {` : `${language.namespaceKind} ${ns.declared} {`
+  out.push(`${pad}${open}`)
   for (const child of ns.children) {
     if (child.kind === 'namespace') {
       renderNamespace(child, depth + 1, out, model, language, warnings, axisEnums)
@@ -235,7 +291,9 @@ function renderNamespace(
       renderLeaf(child, '  '.repeat(depth + 1), model, language, warnings, axisEnums, out)
     }
   }
-  out.push(`${pad}}`)
+  // object-literal members are comma-separated — the trailing comma is
+  // legal and keeps every close uniform
+  out.push(language.namespaceKind === 'const' ? `${pad}},` : `${pad}}`)
 }
 
 interface RefScope {
@@ -262,7 +320,8 @@ function renderLeaf(
 ): void {
   const ctx: Ctx = {
     warnings,
-    label: leaf.path.join('.')
+    label: leaf.path.join('.'),
+    type: leaf.type
   }
   const name = lastName(leaf.id.single)
   const expr = valueExpr(leaf.value, model, ctx, language, axisEnums, {
@@ -289,15 +348,21 @@ function lastName(identifier: string): string {
   return dot === -1 ? identifier : identifier.slice(dot + 1)
 }
 
-/** the accessor-call expression for a reference through an axis, forwarding
- *  the accessor's own axis dependencies from the enclosing scope (defaults
- *  fill the rest) */
+/** the call expression for a reference through an axis, forwarding the
+ *  accessor's own axis dependencies from the enclosing scope (defaults fill
+ *  the rest). Languages override the shape: swift/kotlin select through the
+ *  enum case (`season.tint(brand)`), react-native indexes the per-case
+ *  object (`Season[season].tint(brand)`). */
 function accessorCall(
+  language: CodeLanguage,
   axisEnum: AxisEnumBuild,
   accessor: { name: string; deps: string[] },
   scopeAxes: string[] | undefined,
   axisEnums: Map<string, AxisEnumBuild>
 ): string {
+  if (language.accessorCall !== undefined) {
+    return language.accessorCall(axisEnum, accessor, scopeAxes, axisEnums)
+  }
   if (accessor.deps.length === 0) return `${axisEnum.paramName}.${accessor.name}`
   const args = accessor.deps.map(dep => {
     const depEnum = axisEnums.get(dep)
@@ -323,7 +388,10 @@ function valueExpr(
   // as it qualifies every other reference; no factor → the literal value
   const numeric = (px: number): string => {
     if (refs.scaleStep === undefined) return language.number(px, ctx.warnings, ctx.label)
-    const baseId = resolveRefId(model, refs.scaleStep.base, ctx.warnings, ctx.label, refs.from)
+    let baseId = language.scaleBase?.(refs.scaleStep, model, refs.from)
+    if (baseId === undefined) {
+      baseId = resolveRefId(model, refs.scaleStep.base, ctx.warnings, ctx.label, refs.from)
+    }
     if (baseId === undefined) {
       ctx.warnings.push(`${ctx.label}: scale base "${refs.scaleStep?.base}" does not resolve — rendering the literal value`)
       return language.number(px, ctx.warnings, ctx.label)
@@ -345,15 +413,24 @@ function valueExpr(
         const axisEnum = axisEnums.get(refs.resolvesThrough)
         const accessor = axisEnum?.accessors.get(refPath)
         if (axisEnum !== undefined && accessor !== undefined) {
-          return accessorCall(axisEnum, accessor, refs.scopeAxes, axisEnums)
+          return accessorCall(language, axisEnum, accessor, refs.scopeAxes, axisEnums)
         }
       }
       const id = resolveRefId(model, refPath, ctx.warnings, ctx.label, refs.from)
-      return id ?? null
+      if (id === undefined) return null
+      // the referenced leaf may itself be an axis-dependent function — the
+      // reference is then a call, forwarding the enclosing scope's axes and
+      // defaulting the rest
+      return id + functionCallArgs(model, refPath, refs, axisEnums, language)
     }
     return language.string(value)
   }
-  if (typeof value === 'number') return numeric(value)
+  if (typeof value === 'number') {
+    if (ctx.type === 'fontWeight' && language.fontWeight !== undefined) {
+      return language.fontWeight(value, ctx.warnings, ctx.label)
+    }
+    return numeric(value)
+  }
   if (typeof value === 'boolean') return String(value)
   if (isColorAliasValue(value)) {
     const segments = colorRefSegments(value.components.$ref)
@@ -366,12 +443,13 @@ function valueExpr(
       const axisEnum = axisEnums.get(refs.resolvesThrough)
       const accessor = axisEnum?.accessors.get(segments.join('.'))
       if (axisEnum !== undefined && accessor !== undefined) {
-        refExpr = accessorCall(axisEnum, accessor, refs.scopeAxes, axisEnums)
+        refExpr = accessorCall(language, axisEnum, accessor, refs.scopeAxes, axisEnums)
       }
     }
     if (refExpr === null) {
-      refExpr = resolveRefId(model, segments.join('.'), ctx.warnings, ctx.label, refs.from) ?? null
-      if (refExpr === null) return null
+      const id = resolveRefId(model, segments.join('.'), ctx.warnings, ctx.label, refs.from)
+      if (id === undefined) return null
+      refExpr = id + functionCallArgs(model, segments.join('.'), refs, axisEnums, language)
     }
     if (value.alpha === 1) return refExpr
     return language.colorWithAlpha(refExpr, value.alpha, ctx.warnings, ctx.label)
@@ -379,4 +457,30 @@ function valueExpr(
   if (isColorValue(value)) return language.color(value)
   ctx.warnings.push(`${ctx.label}: unsupported value — skipped`)
   return null
+}
+
+/** the argument list for referencing an axis-dependent token: its own axis
+ *  dependencies become the call's arguments — the enclosing scope forwards
+ *  the axes it holds, the rest take their default case */
+function functionCallArgs(
+  model: CodeModel,
+  refPath: string,
+  refs: RefScope,
+  axisEnums: Map<string, AxisEnumBuild>,
+  language: CodeLanguage
+): string {
+  const segments = refPath.split('.').filter(s => s.length > 0)
+  const target = (refs.from !== undefined ? model.lookupInCombination(refs.from, segments) : undefined) ?? model.lookup(segments)
+  const deps = target?.dependsOn
+  if (deps === undefined || deps.length === 0) return ''
+  const args = deps.map(dep => {
+    const depEnum = axisEnums.get(dep)
+    if (refs.scopeAxes !== undefined && refs.scopeAxes.includes(dep)) {
+      return depEnum?.paramName ?? camelName(dep)
+    }
+    const type = depEnum?.name ?? `${pascalName(dep)}Axis`
+    const caseName = depEnum?.defaultCase ?? ''
+    return language.caseExpr !== undefined ? language.caseExpr(type, caseName) : `${type}.${caseName}`
+  })
+  return `(${args.join(', ')})`
 }

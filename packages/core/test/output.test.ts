@@ -46,9 +46,9 @@ const DOC: ResolverDocument = {
 }
 
 describe('registry', () => {
-  it('exposes json, tailwind, swiftui and kotlin', () => {
-    expect(outputTargets.map(t => t.name)).toEqual(['json', 'tailwind', 'swiftui', 'kotlin'])
-    expect(outputTargets.map(t => t.filename)).toEqual(['tokens.json', 'globals.css', 'Tokens.swift', 'Tokens.kt'])
+  it('exposes json, tailwind, swiftui, kotlin and react-native', () => {
+    expect(outputTargets.map(t => t.name)).toEqual(['json', 'tailwind', 'swiftui', 'kotlin', 'react-native'])
+    expect(outputTargets.map(t => t.filename)).toEqual(['tokens.json', 'globals.css', 'Tokens.swift', 'Tokens.kt', 'tokens.ts'])
   })
 })
 
@@ -287,6 +287,20 @@ describe('three-axis documents (the resolution chain, reconstructed)', () => {
     expect(swift).toContain('enum BrandAxis {')
     expect(swift).toContain('enum SeasonAxis {')
     expect(swift).not.toContain('ModeAxis')
+    // a dep-ful accessor is a function of the axes it depends on — a
+    // computed property would reference its deps out of scope
+    expect(swift).toContain('func tint(_ brand: BrandAxis = .a) -> SwiftUI.Color {')
+    expect(swift).not.toContain('var tint:')
+  })
+
+  it('react-native: axis selection is a string union + per-case objects, the chain forwards', () => {
+    const ts = find('react-native').render(doc).files[0]?.content ?? ''
+    expect(ts).toContain("export type BrandAxis = 'a' | 'b'")
+    expect(ts).toContain("export type SeasonAxis = 'summer' | 'winter'")
+    // the per-case objects index by the selection; a dep-ful accessor is an
+    // arrow function of the axes it depends on
+    expect(ts).toContain('tint: (brand: BrandAxis = \'a\'): string => Brand[brand].accent,')
+    expect(ts).toContain("cta: (brand: BrandAxis = 'a', season: SeasonAxis = 'summer'): string => Season[season].tint(brand),")
   })
 
   it('kotlin mirrors the chain', () => {
@@ -485,6 +499,68 @@ describe('the namespaces and the manifests are the same functions', () => {
     expect(schemas.radix(data)).toEqual(schemaTargets.find(t => t.name === 'radix')!.construct(data))
     // the full set — every namespace member has a manifest entry and vice versa
     expect(Object.keys(schemas).sort()).toEqual(['chakra', 'nuxtUi', 'radix', 'shadcn', 'shadcnScheme'])
-    expect(Object.keys(render).sort()).toEqual(['json', 'kotlin', 'swiftui', 'tailwind'])
+    expect(Object.keys(render).sort()).toEqual(['json', 'kotlin', 'reactNative', 'swiftui', 'tailwind'])
+  })
+})
+
+describe('react-native target', () => {
+  it('theme contexts become plain objects with live identifier references — no cascade, so getters carry the chain', () => {
+    const ts = find('react-native').render(DOC).files[0]?.content ?? ''
+    expect(ts).toContain('export const Tokens = {')
+    // the light theme references the palette — the reference survives as
+    // an identifier chain, lazy because the object literal cannot read
+    // its own members during initialization
+    expect(ts).toContain('get background() { return Tokens.Color.Base.white }')
+    expect(ts).not.toContain('var(')
+  })
+
+  it('declared scales derive through getters; the zero step and fractional factors stay literal', () => {
+    const dim = (v: number) => ({ $type: 'dimension', $value: { value: v, unit: 'px' } })
+    const doc: ResolverDocument = {
+      version: '2025.10',
+      sets: { layout: { sources: [{ gap: { $root: dim(4), 4: dim(16), 2: dim(9) } }] } },
+      resolutionOrder: [{ $ref: '#/sets/layout' }],
+      $extensions: { 'dev.toker': { scales: { 'layout.gap': 'spacing' } } }
+    }
+    const ts = find('react-native').render(doc).files[0]?.content ?? ''
+    expect(ts).toContain('root: 4,')
+    expect(ts).toContain('get _4() { return this.root * 4 },')
+    // the drift gate: 9 is not a multiple of 4 — the literal is the truth
+    expect(ts).toContain('_2: 9,')
+  })
+
+  it('colors render as RN-parseable strings; composed colors keep their reference via withAlpha', () => {
+    const doc: ResolverDocument = {
+      version: '2025.10',
+      sets: {
+        s: {
+          sources: [{
+            base: { $type: 'color', $value: '#0b57d0' },
+            wash: { $type: 'color', $value: { colorSpace: 'srgb', components: { $ref: '#/base/$value/components' }, alpha: 0.05 } },
+            soft: { $type: 'color', $value: { colorSpace: 'srgb', components: [1, 0, 0], alpha: 0.5 } }
+          }]
+        }
+      },
+      resolutionOrder: [{ $ref: '#/sets/s' }]
+    }
+    const ts = find('react-native').render(doc).files[0]?.content ?? ''
+    expect(ts).toContain('base: "#0b57d0"')
+    // the composed color keeps its reference — lazy, because the object
+    // literal cannot read its own members during initialization — and the
+    // helper is emitted because the file uses it
+    expect(ts).toContain('get wash() { return withAlpha(Tokens.base, 0.05) },')
+    expect(ts).toContain('function withAlpha(hex: string, alpha: number): string {')
+    // a literal color with alpha renders as an rgba() string RN parses
+    expect(ts).toContain('"rgba(255, 0, 0, 0.5)"')
+  })
+
+  it('fontWeight renders in the string form react-native expects', () => {
+    const doc: ResolverDocument = {
+      version: '2025.10',
+      sets: { s: { sources: [{ weight: { $type: 'fontWeight', $value: 400 } }] } },
+      resolutionOrder: [{ $ref: '#/sets/s' }]
+    }
+    const ts = find('react-native').render(doc).files[0]?.content ?? ''
+    expect(ts).toContain("weight: '400'")
   })
 })

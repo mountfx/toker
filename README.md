@@ -57,6 +57,7 @@ imported.
 | `tailwind` | `globals.css` | shadcn-style: flat names, oklch colors, `:root`/`.dark`, `@theme static` (declared scales + namespace tokens; an arithmetic spacing scale collapses to the `--spacing` multiplier), `@theme inline`, `@custom-variant dark`; every modifier renders as a cascade layer (default context at `:root`, others as class blocks), references stay live `var()`, composed colors render as `color-mix(in oklab, …)` |
 | `swiftui` | `Tokens.swift` | nested `enum`s; references stay live (cross-layer ones become axis functions — `primary(_ scheme: SchemeAxis = .pink)`), composed colors render as reference + `.opacity()`; `rem` → px |
 | `kotlin` | `Tokens.kt` | nested `object`s, `val`s, Compose `Color` fully qualified; `rem` → px |
+| `react-native` | `tokens.ts` | nested `export const` objects (dp numbers, RN color strings), axis selection as string-literal unions + per-case objects, scale derivations as getters, composed colors via a generated `withAlpha`; `rem` → px |
 
 Units: the schema declares `rem` for scalable lengths and `px` for hairlines; CSS emits units
 verbatim, figma and native convert rem→px via the one shared constant (`PX_PER_REM = 16`).

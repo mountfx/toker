@@ -60,7 +60,7 @@ format and targets; `@toker/studio` is the figma plugin (all figma knowledge liv
 | `core/src/units.ts` | `PX_PER_REM`, `remToPx`, `pxToRem` — the only unit conversions |
 | `core/src/clone.ts` | `deepClone` — the sandbox-safe cloning mechanism |
 | `core/src/output/walk.ts` | resolver document → renderable entries + the axis-dependency analysis (references survive; shadowed paths warn) |
-| `core/src/output/tailwind.ts` · `code-model.ts` · `emitter.ts` · `swiftui.ts` · `kotlin.ts` · `json.ts` | the output targets |
+| `core/src/output/tailwind.ts` · `code-model.ts` · `emitter.ts` · `swiftui.ts` · `kotlin.ts` · `react-native.ts` · `json.ts` | the output targets |
 | `core/src/targets.ts` | the 5 schema-target contracts (`shadcn`, `shadcn-scheme`, `nuxt-ui`, `chakra`, `radix`) |
 | `studio/src/import.ts` | resolver document → figma plan (flat-path alias index, composed → alias+alpha) |
 | `studio/src/export.ts` | figma → resolver document (§7.3 JSON Pointers, name round-trip rules) |

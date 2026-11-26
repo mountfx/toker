@@ -76,7 +76,13 @@ const kotlin: CodeLanguage = {
   axisEnum(
     name: string,
     cases: string[],
-    accessors: { name: string; returnType: string; perCase: { case: string; expr: string }[] }[]
+    accessors: {
+      name: string
+      returnType: string
+      deps: string[]
+      params: { name: string; type: string; case: string }[]
+      perCase: { case: string; expr: string }[]
+    }[]
   ): string {
     const lines = [
       `enum class ${name} {`,
@@ -85,12 +91,22 @@ const kotlin: CodeLanguage = {
     ]
     for (const [i, accessor] of accessors.entries()) {
       if (i > 0) lines.push('')
-      lines.push(
-        `  val ${accessor.name}: ${accessor.returnType}`,
-        '    get() = when (this) {',
-        ...accessor.perCase.map(({ case: c, expr }) => `      ${name}.${c} -> ${expr}`),
-        '    }'
-      )
+      // a dep-ful accessor is a function of the axes it depends on — its
+      // call sites forward them; a dep-less one is a computed property
+      if (accessor.deps.length > 0) {
+        lines.push(
+          `  fun ${accessor.name}(${accessor.params.map(p => `${p.name}: ${p.type} = ${p.type}.${p.case}`).join(', ')}): ${accessor.returnType} = when (this) {`,
+          ...accessor.perCase.map(({ case: c, expr }) => `      ${name}.${c} -> ${expr}`),
+          '    }'
+        )
+      } else {
+        lines.push(
+          `  val ${accessor.name}: ${accessor.returnType}`,
+          '    get() = when (this) {',
+          ...accessor.perCase.map(({ case: c, expr }) => `      ${name}.${c} -> ${expr}`),
+          '    }'
+        )
+      }
     }
     lines.push('}')
     return lines.join('\n')

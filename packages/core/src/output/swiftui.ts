@@ -65,13 +65,22 @@ const swift: CodeLanguage = {
   caseName(context: string): string {
     return camelName(context)
   },
+  caseExpr(_type: string, caseName: string): string {
+    return `.${caseName}`
+  },
   valueDecl(name: string, expr: string): string {
     return `static let ${name} = ${expr}`
   },
   axisEnum(
     name: string,
     cases: string[],
-    accessors: { name: string; returnType: string; perCase: { case: string; expr: string }[] }[]
+    accessors: {
+      name: string
+      returnType: string
+      deps: string[]
+      params: { name: string; type: string; case: string }[]
+      perCase: { case: string; expr: string }[]
+    }[]
   ): string {
     const lines = [
       `enum ${name} {`,
@@ -80,8 +89,13 @@ const swift: CodeLanguage = {
     ]
     for (const [i, accessor] of accessors.entries()) {
       if (i > 0) lines.push('')
+      // a dep-ful accessor is a method of the axes it depends on — its
+      // call sites forward them; a dep-less one is a case property
+      const header = accessor.deps.length > 0
+        ? `  func ${accessor.name}(${accessor.params.map(p => `_ ${p.name}: ${p.type} = .${p.case}`).join(', ')}) -> ${accessor.returnType} {`
+        : `  var ${accessor.name}: ${accessor.returnType} {`
       lines.push(
-        `  var ${accessor.name}: ${accessor.returnType} {`,
+        header,
         '    switch self {',
         ...accessor.perCase.map(({ case: c, expr }) => `    case .${c}: return ${expr}`),
         '    }',

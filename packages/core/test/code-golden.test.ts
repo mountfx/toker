@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { outputTargets, schemaTargets, type ConstructData } from '../src/index'
 
 /**
- * Golden output for the two code targets, rendered from every schema target.
+ * Golden output for the three code targets, rendered from every schema target.
  * The emitter unification (and any future rendering change) must keep these
  * byte-identical — that is what the snapshots pin.
  */
@@ -21,17 +21,13 @@ const DATA: Record<string, ConstructData> = {
 
 describe('golden code output', () => {
   for (const targetName of Object.keys(DATA)) {
-    it(`${targetName}: swiftui`, () => {
-      const { document, issues } = schemaTargets.find(t => t.name === targetName)!.construct(DATA[targetName])
-      expect(issues).toEqual([])
-      const result = outputTargets.find(t => t.name === 'swiftui')!.render(document as never)
-      expect(result.files[0]?.content).toMatchSnapshot()
-    })
-    it(`${targetName}: kotlin`, () => {
-      const { document, issues } = schemaTargets.find(t => t.name === targetName)!.construct(DATA[targetName])
-      expect(issues).toEqual([])
-      const result = outputTargets.find(t => t.name === 'kotlin')!.render(document as never)
-      expect(result.files[0]?.content).toMatchSnapshot()
-    })
+    for (const codeTarget of ['swiftui', 'kotlin', 'react-native'] as const) {
+      it(`${targetName}: ${codeTarget}`, () => {
+        const { document, issues } = schemaTargets.find(t => t.name === targetName)!.construct(DATA[targetName])
+        expect(issues).toEqual([])
+        const result = outputTargets.find(t => t.name === codeTarget)!.render(document as never)
+        expect(result.files[0]?.content).toMatchSnapshot()
+      })
+    }
   }
 })
