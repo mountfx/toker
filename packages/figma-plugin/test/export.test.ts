@@ -395,15 +395,15 @@ describe('the export tool owns its scales mapping', () => {
     const scales = (document.$extensions as Record<string, Record<string, unknown>>)?.['dev.toker']?.scales
     expect(scales).toEqual({ 'Layout.spacing': 'spacing' })
     const swift = renderSwift(document)
-    expect(swift).toContain('static let root = 4.0')
-    expect(swift).toContain('static let _2 = Tokens.Spacing.root * 2')
+    expect(swift).toContain('static let spacing = 4.0')
+    expect(swift).toContain('static let spacing2 = Tokens.spacing * 2')
   })
 
   it('no mapping — the export is 1:1: structure yes, idiom no', () => {
     const { document } = exportResolverDoc(output)
     expect(document.$extensions).toBeUndefined()
     const swift = renderSwift(document)
-    expect(swift).toContain('static let root = 4.0')
-    expect(swift).toContain('static let _2 = 8.0')
+    expect(swift).toContain('static let spacing = 4.0')
+    expect(swift).toContain('static let spacing2 = 8.0')
   })
 })

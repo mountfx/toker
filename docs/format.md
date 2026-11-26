@@ -311,7 +311,7 @@ The same axis model as CSS, in each platform's idiom — **a token whose value (
 references another modifier's layer becomes a function of that axis; everything else stays a
 constant**:
 
-- Base tokens nest into namespaces by path (`Tokens.Color.Pink._50`).
+- Base tokens nest into namespaces by path under the digit-merge below (`Tokens.Color.pink500`).
 - **Scale groups** (a `$root` base with steps, format §6.2) render as a namespace carrying the
   base as **`root`** followed by the steps — mirroring the document structure, figma's
   group-path variable and CSS's `--spacing`; there is no case-distinct sibling leaf. When the
@@ -343,13 +343,23 @@ constant**:
   references warn.
 - **Composed §7.3 colors** keep their color reference and apply the alpha on top —
   `scheme.primaryLight.opacity(0.5)` (swift) / `scheme.primaryLight.copy(alpha = 0.5f)` (kotlin)
-  when the color is axis-dependent, `Tokens.Color.Pink._500.opacity(0.5)` when it is not; an
+  when the color is axis-dependent, `Tokens.Color.pink500.opacity(0.5)` when it is not; an
   aliased alpha resolves to its number (figma's percentage). Only when the referenced color is
   unreachable does the composed value bake to a concrete color.
 - `rem` converts to its px equivalent (§1.6) — the spec's own px ≡ dp/pt equation.
-- Naming: PascalCase namespaces, camelCase leaves, digit-leading segments get a `_` prefix,
-  keywords backtick-escaped (swift) / escaped (kotlin), collisions get numeric suffixes — all
-  warned. Axis selection enums are `{Modifier}Axis` (swift camelCase cases, kotlin PascalCase).
+- Naming: PascalCase namespaces, camelCase leaves. **A digit-leading name merges into its parent
+  segment** — the number becomes a suffix of a real word (Material's `primary40`): the palette
+  steps flatten into the hue's parent (`Tokens.Color.pink500`) and a scale group dissolves into
+  its parent with the base as the bare group name — `--spacing`'s counterpart is `spacing`,
+  `--spacing-4`'s is `spacing4`, `--radius-2xl`'s is `radius2xl`. The merge is recursive and
+  uniform (a group containing one digit-leading child dissolves entirely); non-numeric groups
+  keep their nesting (`Color.Base`, `Theme.Light`). Digit-leading names at the document root
+  have no parent to merge into — they warn and render verbatim. Keywords escape per language
+  (backticks in swift/kotlin), collisions get numeric suffixes — all warned. The base precedes
+  its readers: kotlin's object initialization is order-sensitive, and an initializer reading a
+  later-declared property yields zero — silently wrong is still wrong, so every base hoists
+  before its first reader. Axis selection enums are `{Modifier}Axis` (swift camelCase cases,
+  kotlin PascalCase).
 - App-side note (not generated): runtime axis switching composes through the platform's
   environment mechanism — SwiftUI `Environment` / Compose `CompositionLocal` — by selecting one
   context per axis and calling the resolved accessors; the generated resolver functions are
@@ -361,7 +371,8 @@ React Native has no cascade and no variables — the idiomatic currency is plain
 at runtime through React context. The target emits framework-free TypeScript whose values are
 RN-shaped:
 
-- **The token tree** nests into `export const Tokens` by path (`Tokens.Color.Pink._50`) —
+- **The token tree** nests into `export const Tokens` by path under the §4.3 digit-merge
+  (`Tokens.Color.pink500`, the scale base as the bare group name) —
   numbers are dp (the spec's px ≡ dp equation, §1.6; rem ×`PX_PER_REM`), colors are
   RN-parseable strings (hex; `rgba()` when the value carries alpha), `fontWeight` renders as
   the string form react-native's `TextStyle` expects (`'400'`).
@@ -370,7 +381,7 @@ RN-shaped:
   references resolved per combination. A dep-ful accessor is an arrow function of the axes it
   depends on; call sites forward the enclosing scope's axes and default the rest — resolver
   §6 as code, the §4.3 contract in TS idiom.
-- **References survive as identifier chains** — `primary: Tokens.Color.Pink._600` — and
+- **References survive as identifier chains** — `primary: Tokens.Color.pink600` — and
   because an object literal cannot read its own members during initialization, every member
   whose value reaches back into `Tokens` (or derives from a scale sibling) is a **getter**:
   lazy evaluation resolves after the literal is complete. This is the JS `var()` chain.

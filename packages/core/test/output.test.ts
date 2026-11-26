@@ -228,13 +228,13 @@ describe('two-axis documents (shadcn-scheme)', () => {
     expect(dark).toContain('static func primary(_ scheme: SchemeAxis = .pink) -> SwiftUI.Color { scheme.primaryDark }')
     // the selection enum resolves the reference per scheme
     expect(swift).toContain('enum SchemeAxis {')
-    expect(swift).toContain('case .blue: return Tokens.Color.Blue._600')
+    expect(swift).toContain('case .blue: return Tokens.Color.blue600')
   })
 
   it('kotlin mirrors the shape with pascal-case entries', () => {
     const kt = find('kotlin').render(document).files[0]?.content ?? ''
     expect(kt).toContain('fun primary(scheme: SchemeAxis = SchemeAxis.Pink): androidx.compose.ui.graphics.Color = scheme.primaryLight')
-    expect(kt).toContain('SchemeAxis.Blue -> Tokens.Color.Blue._600')
+    expect(kt).toContain('SchemeAxis.Blue -> Tokens.Color.blue600')
   })
 })
 
@@ -352,15 +352,15 @@ describe('composed §7.3 colors', () => {
   it('swiftui renders the reference with .opacity() instead of deconstructing the color', () => {
     const result = find('swiftui').render(doc)
     const light = result.files[0]!.content.slice(result.files[0]!.content.indexOf('enum Light {'))
-    expect(light).toContain('static let backdrop = Tokens.Color.Pink._500.opacity(0.5)')
-    expect(light).toContain('static let wash = Tokens.Color.Pink._500.opacity(0.5)')
+    expect(light).toContain('static let backdrop = Tokens.Color.pink500.opacity(0.5)')
+    expect(light).toContain('static let wash = Tokens.Color.pink500.opacity(0.5)')
     expect(light).not.toContain('NaN')
   })
 
   it('kotlin renders the reference with .copy(alpha =) and the ARGB fallback only off-base', () => {
     const result = find('kotlin').render(doc)
     const light = result.files[0]!.content.slice(result.files[0]!.content.indexOf('object Light {'))
-    expect(light).toContain('val backdrop = Tokens.Color.Pink._500.copy(alpha = 0.5f)')
+    expect(light).toContain('val backdrop = Tokens.Color.pink500.copy(alpha = 0.5f)')
     expect(light).not.toContain('NaN')
   })
 })
@@ -418,41 +418,40 @@ describe('native scale rendering (§4.3 — structure from the document, idiom f
       }
     }, { 'layout.spacing': 'spacing' })
     const swift = find('swiftui').render(doc).files[0]?.content ?? ''
-    const spacing = swift.slice(swift.indexOf('enum Spacing {'), swift.indexOf('}', swift.indexOf('enum Spacing {')))
-    const rootAt = spacing.indexOf('static let root = 4.0')
+    const rootAt = swift.indexOf('static let spacing = 4.0')
     expect(rootAt).toBeGreaterThan(-1)
-    // root precedes every step — kotlin's object initialization is order-sensitive
-    expect(rootAt).toBeLessThan(spacing.indexOf('static let _2'))
-    expect(spacing).toContain('static let _2 = Tokens.Spacing.root * 2')
-    expect(spacing).toContain('static let _1 = Tokens.Spacing.root')
+    // the base precedes every step — kotlin's object initialization is order-sensitive
+    expect(rootAt).toBeLessThan(swift.indexOf('static let spacing2'))
+    expect(swift).toContain('static let spacing2 = Tokens.spacing * 2')
+    expect(swift).toContain('static let spacing1 = Tokens.spacing')
     // the drift gate: 13 is not a multiple of 4 — the literal is the truth
-    expect(spacing).toContain('static let _3 = 13.0')
-    // the sibling leaf is gone — the base lives inside the namespace
-    expect(swift).not.toContain('static let spacing =')
+    expect(swift).toContain('static let spacing3 = 13.0')
+    // the nested group is gone — the scale flattened into its parent
+    expect(swift).not.toContain('enum Spacing {')
     const kt = find('kotlin').render(doc).files[0]?.content ?? ''
-    expect(kt).toContain('val _2 = Tokens.Spacing.root * 2')
-    expect(kt).toContain('val _3 = 13.0f')
+    expect(kt).toContain('val spacing2 = Tokens.spacing * 2')
+    expect(kt).toContain('val spacing3 = 13.0f')
   })
 
   it('an undeclared $root group keeps the structure but renders literals — idiom needs the declaration', () => {
     const doc = scaleDoc({ spacing: { '2': dim(8), $root: dim(4) } })
     const swift = find('swiftui').render(doc).files[0]?.content ?? ''
-    expect(swift).toContain('static let root = 4.0')
-    expect(swift).toContain('static let _2 = 8.0')
+    expect(swift).toContain('static let spacing = 4.0')
+    expect(swift).toContain('static let spacing2 = 8.0')
   })
 
   it('shadcn schema: spacing derives, radius keeps its fractional factors as literals', () => {
     const schemes = Object.fromEntries(['pink', 'neutral'].map(n => [n, Array.from({ length: 11 }, (_, i) => '#' + (i + 1).toString(16).padStart(2, '0') + '4400')]))
     const { document } = schemaTargets.find(t => t.name === 'shadcn')!.construct({ schemes, roles: { primary: 'pink', neutral: 'neutral', destructive: 'pink' } })
     const swift = find('swiftui').render(document).files[0]?.content ?? ''
-    expect(swift).toContain('static let _2 = Tokens.Spacing.root * 2')
-    expect(swift).toContain('static let _64 = Tokens.Spacing.root * 64')
+    expect(swift).toContain('static let spacing2 = Tokens.spacing * 2')
+    expect(swift).toContain('static let spacing64 = Tokens.spacing * 64')
     // radius: 0.6/1.4/1.8 factors are not integers — literals, and the
     // exact-base step stays a live reference
-    expect(swift).toContain('static let sm = 6.0')
-    expect(swift).toContain('static let lg = Tokens.Radius.root')
+    expect(swift).toContain('static let radiusSm = 6.0')
+    expect(swift).toContain('static let radiusLg = Tokens.radius')
     const kt = find('kotlin').render(document).files[0]?.content ?? ''
-    expect(kt).toContain('val _2 = Tokens.Spacing.root * 2')
+    expect(kt).toContain('val spacing2 = Tokens.spacing * 2')
   })
 
   it('a context that redefines the scale factors against its own base', () => {
@@ -472,9 +471,9 @@ describe('native scale rendering (§4.3 — structure from the document, idiom f
     }
     const swift = find('swiftui').render(doc).files[0]?.content ?? ''
     expect(swift).toContain('enum Compact {')
-    expect(swift).toContain('static let _2 = Tokens.Density.Compact.Spacing.root * 2')
-    expect(swift).toContain('static let _4 = Tokens.Density.Compact.Spacing.root * 4')
-    expect(swift).toContain('static let _4 = Tokens.Density.Regular.Spacing.root * 4')
+    expect(swift).toContain('static let spacing2 = Tokens.Density.Compact.spacing * 2')
+    expect(swift).toContain('static let spacing4 = Tokens.Density.Compact.spacing * 4')
+    expect(swift).toContain('static let spacing4 = Tokens.Density.Regular.spacing * 4')
   })
 })
 
@@ -523,10 +522,10 @@ describe('react-native target', () => {
       $extensions: { 'dev.toker': { scales: { 'layout.gap': 'spacing' } } }
     }
     const ts = find('react-native').render(doc).files[0]?.content ?? ''
-    expect(ts).toContain('root: 4,')
-    expect(ts).toContain('get _4() { return this.root * 4 },')
+    expect(ts).toContain('gap: 4,')
+    expect(ts).toContain('get gap4() { return this.gap * 4 },')
     // the drift gate: 9 is not a multiple of 4 — the literal is the truth
-    expect(ts).toContain('_2: 9,')
+    expect(ts).toContain('gap2: 9,')
   })
 
   it('colors render as RN-parseable strings; composed colors keep their reference via withAlpha', () => {

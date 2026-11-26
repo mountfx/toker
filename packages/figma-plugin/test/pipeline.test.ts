@@ -232,10 +232,10 @@ describe('round trip: construct → import plan → figma state → export → r
     const swift = outputTargets.find(t => t.name === 'swiftui')!.render(document).files[0]!.content
     const light = swift.slice(swift.indexOf('enum Light {'), swift.indexOf('enum Dark {'))
     // plain aliases → identifier references
-    expect(light).toContain('static let background = Tokens.Neutral._950')
+    expect(light).toContain('static let background = Tokens.neutral950')
     // composed → reference + alpha (never deconstructed, never NaN)
-    expect(light).toContain('static let backdrop = Tokens.Neutral._950.opacity(0.5)')
-    expect(light).toContain('static let brand = Tokens.Yellow._500')
+    expect(light).toContain('static let backdrop = Tokens.neutral950.opacity(0.5)')
+    expect(light).toContain('static let brand = Tokens.yellow500')
     // the same-context chain stays a reference into the sibling group
     expect(light).toContain('static let onBrand = Tokens.Mode.Light.Custom.brand')
     expect(swift).not.toContain('NaN')

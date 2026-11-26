@@ -4,9 +4,10 @@
  * legal identifiers in its own style, deterministically.
  */
 
-/** splits a name into its alphanumeric word chunks ("border-radius" → [border, radius]) */
+/** splits a name into its alphanumeric word chunks — camel boundaries split
+ *  too, so the mappers are idempotent: "radiusSm" → [radius, Sm] */
 function chunks(s: string): string[] {
-  return s.match(/[A-Za-z0-9]+/g) ?? []
+  return s.replace(/([a-z0-9])([A-Z])/g, '$1\u0000$2').match(/[A-Za-z0-9]+/g) ?? []
 }
 
 function capitalize(s: string): string {
@@ -21,22 +22,28 @@ export function kebabPath(segments: string[]): string {
     .join('-')
 }
 
-/** camelCase for a leaf identifier: "Primary" → "primary", "500" → "_500" */
+/** camelCase for a leaf identifier: "Primary" → "primary", "50" → "50" */
 export function camelName(s: string): string {
   const parts = chunks(s)
   if (parts.length === 0) return ''
-  let out = parts[0].toLowerCase() + parts.slice(1).map(capitalize).join('')
-  if (/^\d/.test(out)) out = `_${out}`
-  return out
+  return parts[0].toLowerCase() + parts.slice(1).map(capitalize).join('')
 }
 
-/** PascalCase for type/namespace names: "border radius" → "BorderRadius", "3xl" → "_3xl" */
+/** PascalCase for type/namespace names: "border radius" → "BorderRadius" */
 export function pascalName(s: string): string {
   const parts = chunks(s)
   if (parts.length === 0) return ''
-  let out = parts.map(capitalize).join('')
-  if (/^\d/.test(out)) out = `_${out}`
-  return out
+  return parts.map(capitalize).join('')
+}
+
+/** merges a digit-leading child into its parent segment — the identifier
+ *  form every code target uses for numeric steps (Material's primary40,
+ *  tailwind's pink-500): "pink" + "50" → "pink50", "radius" + "2xl" →
+ *  "radius2xl", "radius" + "sm" → "radiusSm" */
+export function mergeName(parent: string, child: string): string {
+  const c = chunks(child)
+  if (c.length === 0) return camelName(parent)
+  return camelName(parent) + c.map(capitalize).join('')
 }
 
 /** the presentation namespace for a modifier name: "my-theme" → "MyTheme" */

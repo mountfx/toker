@@ -1,7 +1,7 @@
 import { isColorValue, type Color } from '../color.ts'
 import { remToPx } from '../units.ts'
 import { isAliasString, isColorAliasValue, colorRefSegments } from '../token.ts'
-import { camelName, createNameScope, escapeKeyword, pascalName } from './naming.ts'
+import { camelName, createNameScope, escapeKeyword, mergeName, pascalName } from './naming.ts'
 import {
   buildCodeModel,
   resolveRefId,
@@ -92,6 +92,12 @@ interface Ctx {
   label: string
   /** the token's declared DTCG type — fontWeight renders per language idiom */
   type?: string
+}
+
+/** digit-leading names cannot be identifiers — the code targets merge them
+ *  into their parent segment instead of escaping them */
+function digitLeadingName(s: string): boolean {
+  return /^\d/.test(s)
 }
 
 export function renderCode(doc: ResolverDocument, language: CodeLanguage): RenderResult {
@@ -253,7 +259,9 @@ function buildAxisEnums(
         warnings.push(`${axis.name}/${flat}: not defined in every context — no accessor emitted`)
         continue
       }
-      const accessorName = accessorScope.claim(camelName(flat), `${axis.name}/${flat}`)
+      // a digit-leading path merges into the axis — its parent segment
+      const rawName = camelName(flat)
+      const accessorName = accessorScope.claim(digitLeadingName(rawName) ? mergeName(axis.name, flat) : rawName, `${axis.name}/${flat}`)
       // the accessor's own axis dependencies become its parameters — a
       // dep-ful accessor is a function of those axes (its call sites forward
       // them); the default for a non-forwarded dep is that axis's default

@@ -1,4 +1,5 @@
-import { camelName, createNameScope, escapeKeyword, pascalName, type NameScope } from './naming.ts'
+import { camelName, createNameScope, escapeKeyword, mergeName, pascalName, type NameScope } from './naming.ts'
+import { parseAlias } from '../token.ts'
 import type { AxisEntries, WalkEntry } from './walk.ts'
 
 /**
@@ -182,12 +183,80 @@ export function buildCodeModel(
     }
   }
 
-  // a scale group's base must precede the steps that reference it — kotlin's
-  // object initialization is order-sensitive; walk order follows the document,
-  // which may place the base after its steps (a figma round-trip can)
+  // the digit-merge: a namespace containing a digit-leading child dissolves —
+  // every member re-parents one level up as camel(group)+camel(child), the
+  // group's `$root` base as the bare group name. The number stops being an
+  // identifier problem by becoming a suffix of a real word (Material's
+  // primary40, tailwind's --spacing-4): Tokens.Color.Pink._50 →
+  // Tokens.Color.pink50, Tokens.Layout.Spacing.root → Tokens.Layout.spacing.
+  // Bottom-up, recursive; the root never dissolves (no parent segment to
+  // merge into — digit-leading names there warn, never silently break).
+  const digitLeading = (s: string): boolean => /^\d/.test(s)
+  const lastSegment = (n: CodeNode): string => n.path[n.path.length - 1]
+  const repath = (ns: CodeNamespace, prefix: string[]): void => {
+    ns.path = prefix
+    for (const child of ns.children) {
+      if (child.kind === 'namespace') repath(child, [...prefix, lastSegment(child)])
+      else child.path = [...prefix, lastSegment(child)]
+    }
+  }
+  const dissolve = (parent: CodeNamespace | null, ns: CodeNamespace): void => {
+    for (const child of [...ns.children]) {
+      if (child.kind === 'namespace') dissolve(ns, child)
+    }
+    if (parent === null) {
+      for (const child of ns.children) {
+        if (digitLeading(lastSegment(child))) {
+          warnings.push(`${lastSegment(child)}: digit-leading name at the root cannot merge into a parent segment — emitted verbatim`)
+        }
+      }
+      return
+    }
+    const nsName = ns.path[ns.path.length - 1]
+    // a digit-leading child-NAMESPACE merges on its own: it keeps its
+    // subtree, only its name needed the parent's prefix (Color.3d →
+    // Tokens.color3d)
+    for (const child of [...ns.children]) {
+      if (child.kind === 'namespace' && digitLeading(lastSegment(child))) {
+        repath(child, [...parent.path, mergeName(nsName, lastSegment(child))])
+        parent.children.splice(parent.children.indexOf(ns) + 1, 0, child)
+        ns.children.splice(ns.children.indexOf(child), 1)
+      }
+    }
+    // digit-leading LEAF children dissolve the whole group uniformly — a
+    // scale whose steps split between nested and flat would be incoherent
+    if (ns.children.some(c => c.kind === 'leaf' && digitLeading(lastSegment(c)))) {
+      const index = parent.children.indexOf(ns)
+      const moved: CodeNode[] = []
+      for (const child of ns.children) {
+        const isBase = child.kind === 'leaf' && child.flat.endsWith('.$root')
+        const merged = isBase ? camelName(nsName) : mergeName(nsName, lastSegment(child))
+        if (child.kind === 'leaf') child.path = [...parent.path, merged]
+        else repath(child, [...parent.path, merged])
+        moved.push(child)
+      }
+      parent.children.splice(index, 1, ...moved)
+    }
+  }
+  dissolve(null, root)
+
+  // a scale group's base must precede everything that reads it — kotlin's
+  // object initialization is order-sensitive (an initializer reading a
+  // later-declared property yields zero, never an error); walk order follows
+  // the document, which may place the base after its steps (a figma
+  // round-trip can). Every base in the namespace is hoisted before its first
+  // reader: a derived step (scaleStep) or an alias to the base itself.
   const hoistScaleBase = (ns: CodeNamespace): void => {
-    const baseIndex = ns.children.findIndex(c => c.kind === 'leaf' && c.flat.endsWith('.$root'))
-    if (baseIndex > 0) ns.children.unshift(...ns.children.splice(baseIndex, 1))
+    for (const base of ns.children.filter((c): c is CodeLeaf => c.kind === 'leaf' && c.flat.endsWith('.$root'))) {
+      const readsBase = (c: CodeNode): boolean =>
+        c.kind === 'leaf' && (c.scaleStep?.base === base.flat || (typeof c.value === 'string' && parseAlias(c.value) === base.flat))
+      const baseIndex = ns.children.indexOf(base)
+      const firstReader = ns.children.findIndex(readsBase)
+      if (firstReader !== -1 && firstReader < baseIndex) {
+        ns.children.splice(baseIndex, 1)
+        ns.children.splice(firstReader, 0, base)
+      }
+    }
     for (const child of ns.children) {
       if (child.kind === 'namespace') hoistScaleBase(child)
     }
