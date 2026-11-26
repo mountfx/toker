@@ -11,7 +11,8 @@
  *   the flat token structure that input resolves to (DTCG resolver §6).
  * - `render` — the document alone → rendered artifacts: `render.tailwind()`
  *   (Tailwind CSS `globals.css`), `render.swiftui()` (`Tokens.swift`),
- *   `render.kotlin()` (`Tokens.kt`), `render.json()` (the document verbatim).
+ *   `render.kotlin()` (`Tokens.kt`), `render.reactNative()` (`tokens.ts`),
+ *   `render.json()` (the document verbatim).
  *   `outputTargets` is the manifest for consumers that enumerate;
  *   `schemas.shadcn()` & co. construct from the ready-made schema contracts.
  *
