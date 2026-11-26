@@ -5,6 +5,9 @@
  * adjust lightness on the OKLab L channel.
  */
 
+/** the DTCG color value — gamma-encoded sRGB components (0–1) with an
+ *  optional alpha; `hex` carries the normalized 6-digit form when the value
+ *  originated from one. Derivations interpolate in OKLab (§1.5). */
 export interface Color {
   colorSpace: 'srgb'
   components: [number, number, number]
@@ -12,17 +15,25 @@ export interface Color {
   hex?: string
 }
 
+/** a length: the DTCG dimension's closed unit set. Schemas declare the
+ *  semantically correct unit per token (§1.6 — `rem` scales, `px` hairlines);
+ *  CSS emits the unit verbatim, figma and native code convert via
+ *  {@linkcode PX_PER_REM}. */
 export interface DimensionValue {
   value: number
   unit: 'px' | 'rem'
 }
 
+/** type guard: the DTCG color object form (`{ colorSpace, components, … }`) */
 export function isColorValue(v: unknown): v is Color {
   return typeof v === 'object' && v !== null && 'colorSpace' in v
 }
 
 const HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
 
+/** type guard: any CSS hex form — 3, 6, or 8 digits. The DTCG-representable
+ *  subset is the 6/8-digit form ({@linkcode isHexColor}); 3-digit shorthand
+ *  is CSS-only and is normalized by {@linkcode hexToColor}. */
 export function isHex(v: unknown): v is string {
   return typeof v === 'string' && HEX_RE.test(v)
 }

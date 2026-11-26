@@ -1,26 +1,21 @@
-/**
- * The v3 construct: takes a schema (a DTCG resolver document with data
- * placeholders) plus project data and produces a fully resolved resolver
- * document. This IS the interchange — no figma-shaped tree, no invented
- * structure. The figma plugin derives figma collections/modes from the
- * resolver's sets/modifiers.
- *
- * The construct's jobs:
- * 1. Fill set placeholders (palette generation from project data)
- * 2. Resolve {role} placeholders in modifier contexts and set sources
- * 3. Evaluate math expressions and color ops → concrete values
- * 4. The output is a resolver document with concrete values everywhere
- */
 import { hexToColor, mixOklab, adjustLightness, withAlpha, isHexColor, type Color, isColorValue } from './color.ts'
 import { Parser } from 'expr-eval'
 import { deepClone } from './clone.ts'
 import { parseAlias, SCALE_ROLES } from './token.ts'
 
+/** the project's data — the closed input model (§0 rule 10): the construct
+ *  supplies values, never structure */
 export interface ConstructData {
+  /** scheme name → palette colors, one per declared step (or one array per
+   *  variant when the profile declares `palette.variants`) */
   schemes: Record<string, string[]>
+  /** role name → the scheme that role binds to — `{role}` placeholders and
+   *  family templates resolve against these */
   roles: Record<string, string>
 }
 
+/** the construct's result: the resolver document (the interchange) plus
+ *  every issue — empty issues means the document is clean */
 export interface ConstructResult {
   document: Record<string, unknown>
   issues: string[]
@@ -28,6 +23,29 @@ export interface ConstructResult {
 
 const PLACEHOLDER_RE = /\{([^{}.]+)\}/g
 
+/**
+ * `construct(schema, data)` — the interpreter (§2): turns a schema (a DTCG
+ * document with `{placeholder}`s and a `dev.toker` profile) plus the
+ * project's data into the resolver document — the interchange, what
+ * `tokens.json` is.
+ *
+ * 1. **Palette fill** — generates one token group per data scheme into the
+ *    profile's target set
+ * 2. **Context expansion** — `{axis}` context keys expand to one context per
+ *    data value
+ * 3. **Role binding** — `{role}` placeholders resolve to the bound scheme;
+ *    family templates generate per-role groups
+ * 4. **Derivations bake** — math expressions and color ops evaluate to
+ *    concrete values (documents never carry formulas)
+ *
+ * Pure: `schema` and `data` are never mutated. A broken schema or data
+ * produces *issues* on the result — never a partially-broken document and
+ * never a throw.
+ *
+ * @param schema — the authoring artifact: DTCG document + `dev.toker` profile
+ * @param data — the closed input model: `{ schemes, roles }`
+ * @returns the resolver document plus every issue (empty issues = clean)
+ */
 export function construct(schema: Record<string, unknown>, data: ConstructData): ConstructResult {
   const issues: string[] = []
   const doc = deepClone(schema)

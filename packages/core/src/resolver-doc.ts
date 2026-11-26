@@ -20,6 +20,8 @@ export interface TokenSource {
   [name: string]: unknown
 }
 
+/** a named set: the axis-independent token layer. Single-mode in figma
+ *  terms — a set carries no switchable contexts. */
 export interface ResolverSet {
   description?: string
   /** inline DTCG token groups and/or set references (we always inline — no file refs) */
@@ -27,24 +29,42 @@ export interface ResolverSet {
   $extensions?: Record<string, unknown>
 }
 
+/** a named modifier (an axis): one context per value, and the resolution
+ *  order decides which context's tokens win. Every modifier is an axis in
+ *  every target (§4) — nothing is ever frozen to its default. */
 export interface ResolverModifier {
   description?: string
   /** context value name → inline DTCG token groups for that context (an empty array is valid) */
   contexts: Record<string, TokenSource[]>
+  /** the context selected when an input omits this axis (defaults to the first declared) */
   default?: string
   $extensions?: Record<string, unknown>
 }
 
+/** one resolution-order item: a reference to a declared set or modifier */
 export type ResolverOrderRef = { $ref: string }
 
+/** the interchange (§3): a DTCG 2025.10 resolver document. This is what
+ *  `tokens.json` is — sets and modifiers declare the token structure, the
+ *  resolution order declares how layers compose, and every value is
+ *  concrete (derivations bake at construct time). Validate with
+ *  {@linkcode validateResolverDocument}, flatten per input with
+ *  {@linkcode resolve}, render with `outputTargets`. */
 export interface ResolverDocument {
+  /** the format version — `"2025.10"` */
   version: string
   name?: string
   description?: string
+  /** named token groups — the axis-independent layer */
   sets?: Record<string, ResolverSet>
+  /** named axes, each with one context per value — the switchable layers */
   modifiers?: Record<string, ResolverModifier>
+  /** the composition order: sets and modifiers, in priority order — the
+   *  last item whose selected layer defines a path owns that path (§6) */
   resolutionOrder: ResolverOrderRef[]
+  /** the DTCG format stamp written by the json target */
   $schema?: string
+  /** vendor extensions — the toker profile rides `["dev.toker"]` (§1.1) */
   $extensions?: Record<string, unknown>
 }
 

@@ -5,10 +5,16 @@ import nuxtUiDefinition from '../schema/nuxt-ui.schema.json' with { type: 'json'
 import chakraDefinition from '../schema/chakra.schema.json' with { type: 'json' }
 import radixDefinition from '../schema/radix.schema.json' with { type: 'json' }
 
+/** one built-in schema contract: a ready-made authoring schema (bundled with
+ *  the package) plus the metadata its Generate UI needs — which roles are
+ *  required, which are optional, and whether the palette carries per-variant
+ *  palettes. `construct` runs the full pipeline (§2) with the bundled schema. */
 export interface SchemaTarget {
   name: string
   label: string
+  /** roles the target's functional surface requires — the Generate UI demands a binding for each */
   required: string[]
+  /** roles that may stay unbound — binding one generates its token family */
   optional: string[]
   /** when the target's palette declares per-variant palettes ({light, dark}), their names */
   paletteVariants: string[] | null
@@ -80,6 +86,10 @@ function target(name: string, label: string, definition: Record<string, unknown>
   }
 }
 
+/** the five built-in schema contracts — `shadcn`, `shadcn-scheme`, `nuxt-ui`,
+ *  `chakra`, `radix` — each bundled with its schema, scales declaration and
+ *  profile. These are authoring starting points: run {@linkcode construct}
+ *  with project data, or use a schema as the base for your own. */
 export const schemaTargets: SchemaTarget[] = [
   target('shadcn', 'shadcn', shadcnDefinition as Record<string, unknown>),
   target('shadcn-scheme', 'shadcn-scheme', shadcnSchemeDefinition as Record<string, unknown>),

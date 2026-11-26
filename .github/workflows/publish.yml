@@ -1,0 +1,33 @@
+name: Publish
+
+# publish @mountfx/toker to JSR from a version tag — GitHub OIDC gives the
+# publish its provenance (transparency log entry), no stored token needed.
+# Cut a release: bump jsr.json + package.json, commit, tag vX.Y.Z, push.
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # the release gate is the repo's own policy: everything stays green
+      - run: pnpm -r test
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Publish to JSR (with provenance)
+        run: deno publish
+        working-directory: packages/core

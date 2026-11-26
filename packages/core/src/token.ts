@@ -7,6 +7,9 @@
  */
 import { Color, DimensionValue } from './color.ts'
 
+/** the vendor extension key the toker profile rides: `$extensions["dev.toker"]`
+ *  (format §5.2.3) — roles, palette generation, family templates and the
+ *  declared scales (§1.1). Changing it is a wire-format change. */
 export const EXT_KEY = 'dev.toker'
 
 /** DTCG literals plus the profile's string/boolean types (Figma requires them) */
@@ -24,7 +27,11 @@ export interface PointerRefValue {
   $ref: string
 }
 
-export type TokenValue = TokenLiteral | ColorAliasValue | PointerRefValue | string /* `{dot.path}` alias */
+/** everything a token's `$value` may carry: the literals ({@linkcode
+ *  TokenLiteral}), the §7.3 composed forms ({@linkcode ColorAliasValue},
+ *  {@linkcode PointerRefValue}), and a `{dot.path}` alias string — resolved
+ *  per input by {@linkcode resolve} (§3.3) */
+export type TokenValue = TokenLiteral | ColorAliasValue | PointerRefValue | string
 
 /** RFC 6901 pointer → document segments: '#/a/b' → ['a', 'b'], with ~0/~1 unescaped */
 export function pointerToSegments(pointer: string): string[] | undefined {
@@ -56,6 +63,9 @@ export function tokenRefSegments(pointer: string): string[] | undefined {
   return segments
 }
 
+/** type guard: DTCG §7.3 composed color — aliased components with an
+ *  optional numeric or aliased alpha. Kept as a *reference* by the render
+ *  targets when the referenced color is reachable (§4). */
 export function isColorAliasValue(v: unknown): v is ColorAliasValue {
   return (
     typeof v === 'object' && v !== null && 'colorSpace' in v &&
@@ -64,6 +74,8 @@ export function isColorAliasValue(v: unknown): v is ColorAliasValue {
   )
 }
 
+/** type guard: a property-level reference `{ $ref: '#/…' }` (format §7.3) —
+ *  how composed colors point at another token's components or alpha */
 export function isPointerRefValue(v: unknown): v is PointerRefValue {
   return typeof v === 'object' && v !== null && '$ref' in v
 }
@@ -84,6 +96,7 @@ export function isAliasString(v: unknown): boolean {
   return parseAlias(v) !== undefined
 }
 
+/** the toker extension payload riding a node's `$extensions[EXT_KEY]` */
 export interface TokenExtensions {
   /** alpha override on an alias: 0–1 fraction or `{alias}` to a numeric token */
   alpha?: number | string
@@ -100,11 +113,14 @@ export interface TokenNode extends WithExtensions {
   $description?: string
 }
 
+/** reads a node's toker extensions (`$extensions[EXT_KEY]`), if any */
 export function extOf(node: unknown): TokenExtensions | undefined {
   const box = (node as WithExtensions).$extensions
   return box?.[EXT_KEY]
 }
 
+/** type guard: an object carrying `$value` is a token; without one, a group
+ *  (§1.3) — the leaf-vs-branch distinction every layer walks on */
 export function isTokenNode(node: unknown): node is TokenNode {
   return typeof node === 'object' && node !== null && '$value' in node
 }
