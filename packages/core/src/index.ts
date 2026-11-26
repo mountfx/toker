@@ -1,6 +1,6 @@
 export { construct, type ConstructData, type ConstructResult } from './construct.ts'
-export { schemaTargets, type SchemaTarget } from './targets.ts'
-export { outputTargets } from './output/registry.ts'
+export { schemaTargets, schemas, type SchemaTarget } from './targets.ts'
+export { outputTargets, render } from './output/registry.ts'
 export type { OutputTarget, RenderResult, RenderedFile } from './output/types.ts'
 export { resolve, expandSources, isResolverDocument, validateResolverDocument } from './resolver-doc.ts'
 export type { ResolverDocument, ResolverSet, ResolverModifier, TokenSource, ResolverOrderRef } from './resolver-doc.ts'

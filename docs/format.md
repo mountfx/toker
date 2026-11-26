@@ -224,7 +224,7 @@ test-suite pins (the official format schema covers token trees, not resolver doc
 
 ## 4. Targets
 
-`outputTargets.render(document)` — no schema, no data required at render time (§0 rule 2).
+`render.tailwind(document)` & co. — no schema, no data required at render time (§0 rule 2).
 Targets may interpret the document's naming conventions (§4.2) but must never require a
 particular one, and schemas never reference output syntax. Everything unrepresentable is
 **dropped with a warning, never silently**.

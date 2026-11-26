@@ -97,11 +97,14 @@ const kotlin: CodeLanguage = {
   },
 }
 
+/** renders the Kotlin/Compose code model — `Tokens.kt` */
+export function renderKotlin(doc: ResolverDocument): RenderResult {
+  return renderCode(doc, kotlin)
+}
+
 export const kotlinTarget: OutputTarget = {
   name: kotlin.name,
   label: 'Kotlin',
   filename: kotlin.filename,
-  render(doc: ResolverDocument): RenderResult {
-    return renderCode(doc, kotlin)
-  }
+  render: renderKotlin
 }

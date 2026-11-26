@@ -98,11 +98,14 @@ function frac(v: number): string {
   return /^-?\d+$/.test(String(rounded)) ? `${rounded}.0` : String(rounded)
 }
 
+/** renders the SwiftUI code model — `Tokens.swift` */
+export function renderSwiftUI(doc: ResolverDocument): RenderResult {
+  return renderCode(doc, swift)
+}
+
 export const swiftuiTarget: OutputTarget = {
   name: swift.name,
   label: 'SwiftUI',
   filename: swift.filename,
-  render(doc: ResolverDocument): RenderResult {
-    return renderCode(doc, swift)
-  }
+  render: renderSwiftUI
 }

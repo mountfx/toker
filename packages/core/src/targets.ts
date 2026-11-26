@@ -68,7 +68,7 @@ function usesPlaceholder(doc: Record<string, unknown>, name: string): boolean {
   return walk(doc)
 }
 
-function target(name: string, label: string, definition: Record<string, unknown>): SchemaTarget {
+function target(name: string, label: string, definition: Record<string, unknown>, constructDocument: (data: ConstructData) => ConstructResult): SchemaTarget {
   const profile = readProfile(definition)
   const mods = modifierNames(definition)
   // the first modifier is the "primary" switch; subsequent modifiers are secondary
@@ -80,20 +80,74 @@ function target(name: string, label: string, definition: Record<string, unknown>
     required,
     optional,
     paletteVariants: profile.paletteVariants,
-    construct(data: ConstructData): ConstructResult {
-      return construct(definition, data)
-    }
+    construct: constructDocument
   }
+}
+
+/** constructs the resolver document from the bundled shadcn schema — the
+ *  shadcn/ui token set: palette schemes, a theme modifier, the `$root`
+ *  layout scales (§4.2's source document) */
+export function constructShadcn(data: ConstructData): ConstructResult {
+  return construct(shadcnDefinition as Record<string, unknown>, data)
+}
+
+/** constructs the resolver document from the bundled shadcn-scheme schema —
+ *  the multi-scheme variant: every declared scheme renders as its own theme
+ *  context, one document carries them all */
+export function constructShadcnScheme(data: ConstructData): ConstructResult {
+  return construct(shadcnSchemeDefinition as Record<string, unknown>, data)
+}
+
+/** constructs the resolver document from the bundled nuxt-ui schema */
+export function constructNuxtUi(data: ConstructData): ConstructResult {
+  return construct(nuxtUiDefinition as Record<string, unknown>, data)
+}
+
+/** constructs the resolver document from the bundled chakra schema — the
+ *  semantic-roles-first contract: family templates generate one token group
+ *  per bound role (§1.1) */
+export function constructChakra(data: ConstructData): ConstructResult {
+  return construct(chakraDefinition as Record<string, unknown>, data)
+}
+
+/** constructs the resolver document from the bundled radix schema — the
+ *  radix-ui color contract with its 12-step scales and alpha steps */
+export function constructRadix(data: ConstructData): ConstructResult {
+  return construct(radixDefinition as Record<string, unknown>, data)
 }
 
 /** the five built-in schema contracts — `shadcn`, `shadcn-scheme`, `nuxt-ui`,
  *  `chakra`, `radix` — each bundled with its schema, scales declaration and
- *  profile. These are authoring starting points: run {@linkcode construct}
- *  with project data, or use a schema as the base for your own. */
+ *  profile. For a statically known contract call {@linkcode schemas.shadcn}
+ *  & co. directly; enumerate this when the consumer discovers targets at
+ *  runtime. Both views compose from the same functions — they cannot drift. */
 export const schemaTargets: SchemaTarget[] = [
-  target('shadcn', 'shadcn', shadcnDefinition as Record<string, unknown>),
-  target('shadcn-scheme', 'shadcn-scheme', shadcnSchemeDefinition as Record<string, unknown>),
-  target('nuxt-ui', 'nuxt-ui', nuxtUiDefinition as Record<string, unknown>),
-  target('chakra', 'chakra', chakraDefinition as Record<string, unknown>),
-  target('radix', 'radix', radixDefinition as Record<string, unknown>)
+  target('shadcn', 'shadcn', shadcnDefinition as Record<string, unknown>, constructShadcn),
+  target('shadcn-scheme', 'shadcn-scheme', shadcnSchemeDefinition as Record<string, unknown>, constructShadcnScheme),
+  target('nuxt-ui', 'nuxt-ui', nuxtUiDefinition as Record<string, unknown>, constructNuxtUi),
+  target('chakra', 'chakra', chakraDefinition as Record<string, unknown>, constructChakra),
+  target('radix', 'radix', radixDefinition as Record<string, unknown>, constructRadix)
 ]
+
+/** construct the resolver document from one bundled schema contract — the
+ *  same pipeline as {@linkcode construct}, with the contract's schema and
+ *  profile as the authoring artifact (§2). Pure; issues on the result, never
+ *  throws. */
+export const schemas: {
+  /** shadcn/ui — the single-scheme token set */
+  shadcn(data: ConstructData): ConstructResult
+  /** shadcn/ui with one theme context per declared scheme */
+  shadcnScheme(data: ConstructData): ConstructResult
+  /** nuxt-ui's token contract */
+  nuxtUi(data: ConstructData): ConstructResult
+  /** chakra-ui's semantic-roles contract */
+  chakra(data: ConstructData): ConstructResult
+  /** radix-ui's color contract */
+  radix(data: ConstructData): ConstructResult
+} = {
+  shadcn: constructShadcn,
+  shadcnScheme: constructShadcnScheme,
+  nuxtUi: constructNuxtUi,
+  chakra: constructChakra,
+  radix: constructRadix
+}

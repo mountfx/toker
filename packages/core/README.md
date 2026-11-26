@@ -13,20 +13,20 @@ platform's idiom:
 ## Example
 
 ```ts
-import { construct, resolve, outputTargets } from "@mountfx/toker";
+import { schemas, render, resolve } from "@mountfx/toker";
 
-const { document, issues } = construct(schema, {
+const { document, issues } = schemas.shadcn({
   schemes: { pink: ["#fcf6ff", /* …one color per step */] },
   roles: { primary: "pink", neutral: "neutral", destructive: "pink" },
 });
 
 const { tokens, warnings } = resolve(document, { theme: "light" });
 
-// every output target renders from the document alone
-for (const target of outputTargets) {
-  const { files, warnings } = target.render(document);
-  // files: [{ name: "globals.css" | "Tokens.swift" | "Tokens.kt" | "tokens.json", content }]
-}
+// every target renders from the document alone
+const globalsCss = render.tailwind(document);   // globals.css
+const swift      = render.swiftui(document);    // Tokens.swift
+const kotlin     = render.kotlin(document);     // Tokens.kt
+const tokensJson = render.json(document);       // tokens.json — the interchange verbatim
 ```
 
 `schemaTargets` provide the ready-made schema contracts (`shadcn`, `shadcn-scheme`,

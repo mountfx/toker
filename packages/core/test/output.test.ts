@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { construct, outputTargets, schemaTargets } from '../src/index'
+import { construct, outputTargets, render, schemas, schemaTargets } from '../src/index'
 import type { ResolverDocument } from '../src/resolver-doc'
 
 function find(name: string) {
@@ -461,5 +461,30 @@ describe('native scale rendering (§4.3 — structure from the document, idiom f
     expect(swift).toContain('static let _2 = Tokens.Density.Compact.Spacing.root * 2')
     expect(swift).toContain('static let _4 = Tokens.Density.Compact.Spacing.root * 4')
     expect(swift).toContain('static let _4 = Tokens.Density.Regular.Spacing.root * 4')
+  })
+})
+
+describe('the namespaces and the manifests are the same functions', () => {
+  const WHITE = { colorSpace: 'srgb', components: [1, 1, 1] }
+  const doc: ResolverDocument = {
+    version: '2025.10',
+    sets: { s: { sources: [{ a: { $type: 'color', $value: WHITE } }] } },
+    resolutionOrder: [{ $ref: '#/sets/s' }]
+  }
+
+  it('render.tailwind renders exactly as its manifest entry', () => {
+    expect(render.tailwind(doc)).toEqual(outputTargets.find(t => t.name === 'tailwind')!.render(doc))
+    expect(render.swiftui(doc)).toEqual(outputTargets.find(t => t.name === 'swiftui')!.render(doc))
+    expect(render.kotlin(doc)).toEqual(outputTargets.find(t => t.name === 'kotlin')!.render(doc))
+    expect(render.json(doc)).toEqual(outputTargets.find(t => t.name === 'json')!.render(doc))
+  })
+
+  it('schemas.shadcn constructs exactly as its manifest entry', () => {
+    const data = { schemes: { pink: Array(11).fill('#fcf6ff') }, roles: { primary: 'pink', neutral: 'pink', destructive: 'pink' } }
+    expect(schemas.shadcn(data)).toEqual(schemaTargets.find(t => t.name === 'shadcn')!.construct(data))
+    expect(schemas.radix(data)).toEqual(schemaTargets.find(t => t.name === 'radix')!.construct(data))
+    // the full set — every namespace member has a manifest entry and vice versa
+    expect(Object.keys(schemas).sort()).toEqual(['chakra', 'nuxtUi', 'radix', 'shadcn', 'shadcnScheme'])
+    expect(Object.keys(render).sort()).toEqual(['json', 'kotlin', 'swiftui', 'tailwind'])
   })
 })

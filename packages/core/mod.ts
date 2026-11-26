@@ -9,20 +9,21 @@
  *   binding, derivations baked to concrete values.
  * - {@linkcode resolve} — the document + one input (one context per axis) →
  *   the flat token structure that input resolves to (DTCG resolver §6).
- * - `outputTargets` — the document alone → rendered artifacts: Tailwind CSS
- *   (`globals.css`), SwiftUI, Kotlin/Compose, and the document verbatim.
- *   `schemaTargets` provide the ready-made shadcn/ui-family schemas.
+ * - `render` — the document alone → rendered artifacts: `render.tailwind()`
+ *   (Tailwind CSS `globals.css`), `render.swiftui()` (`Tokens.swift`),
+ *   `render.kotlin()` (`Tokens.kt`), `render.json()` (the document verbatim).
+ *   `outputTargets` is the manifest for consumers that enumerate;
+ *   `schemas.shadcn()` & co. construct from the ready-made schema contracts.
  *
  * ```ts
- * import { construct, resolve, outputTargets } from "@mountfx/toker";
+ * import { schemas, render } from "@mountfx/toker";
  *
- * const { document } = construct(schema, {
+ * const { document } = schemas.shadcn({
  *   schemes: { pink: ["#fcf6ff", "…"], neutral: ["#f8f7f8", "…"] },
  *   roles: { primary: "pink", neutral: "neutral", destructive: "pink" }
  * });
  *
- * const { tokens } = resolve(document, { theme: "light" });
- * const globalsCss = outputTargets.find(t => t.name === "tailwind")!.render(document);
+ * const globalsCss = render.tailwind(document);
  * ```
  *
  * Everything unresolvable or unrepresentable produces an issue (construct)
