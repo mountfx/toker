@@ -23,6 +23,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm -r build
       # the release gate is the repo's own policy: everything stays green
       - run: pnpm -r test
       - uses: denoland/setup-deno@v2
